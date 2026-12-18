@@ -1,0 +1,343 @@
+package switchyard.ide
+
+import com.intellij.ide.util.PropertiesComponent
+import com.intellij.openapi.application.ApplicationInfo
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.fileChooser.FileChooser
+import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
+import com.intellij.openapi.project.Project
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import switchyard.core.Agents
+import switchyard.core.BridgeRequest
+import switchyard.core.Naming
+import switchyard.core.Repo
+import switchyard.core.TaskStatus
+import switchyard.core.UiState
+import switchyard.core.Workspace
+import switchyard.git.CompletionRunner
+import switchyard.git.CreateResult
+import switchyard.git.NewTaskRequest
+import switchyard.review.PickedElement
+import switchyard.review.ReviewFormatter
+import java.io.File
+import java.util.UUID
+
+/** Executes the requests the web UI sends. Every method returns plain maps/lists that [switchyard.core.Json] can write. */
+class BridgeHandler(
+    private val project: Project,
+    private val terminal: TerminalAdapter,
+    private val diff: DiffReview,
+    private val designMode: (taskId: String, url: String) -> Unit,
+    private val progress: (event: String, payload: Any?) -> Unit,
+) {
+    private val app get() = SwitchyardApp.get()
+    private val props get() = PropertiesComponent.getInstance()
+
+    suspend fun handle(req: BridgeRequest): Any? {
+        val p = req.payload
+        return when (req.type) {
+            "getState" -> state()
+            "setActiveWorkspace" -> { props.setValue(ACTIVE_WS, p.s("id")); state() }
+            "createWorkspace" -> createWorkspace(p.s("name"))
+            "deleteWorkspace" -> deleteWorkspace(p.s("id"))
+            "pickFolder" -> pickFolder()
+            "addRepo" -> addRepo(p.s("workspaceId"), p.s("path"), p.sOrNull("name"))
+            "removeRepo" -> removeRepo(p.s("workspaceId"), p.s("repoId"))
+            "setRepoInstructions" -> setRepoInstructions(p.s("workspaceId"), p.s("repoId"), p.sOrNull("text") ?: "")
+            "planTask" -> planTask(p)
+            "createTask" -> createTask(p)
+            "openTask" -> openTask(p.s("taskId"), p.sOrNull("mode") ?: "auto")
+            "stopTask" -> { terminal.close(p.s("taskId")); app.chat.stop(p.s("taskId")); null }
+            "chatOpen" -> chatOpen(p.s("taskId"), p.bool("fresh", false))
+            "chatGet" -> app.chat.snapshot(p.s("taskId"))
+            "chatSend" -> { app.chat.send(p.s("taskId"), p.sOrNull("text").orEmpty(), attachments(p))?.let { error(it) }; null }
+            "setDesignDir" -> setDesignDir(p.s("taskId"), p.sOrNull("path").orEmpty())
+            "chatCancel" -> { app.chat.cancel(p.s("taskId")); null }
+            "chatAnswer" -> { app.chat.answer(p.s("taskId"), p["requestId"], p.sOrNull("optionId")); null }
+            "chatStop" -> { app.chat.stop(p.s("taskId")); null }
+            "discardTask" -> discardTask(p.s("taskId"))
+            "getChanges" -> changes(p.s("taskId"))
+            "openDiff" -> { diff.open(p.s("taskId"), p.s("repoId"), p.s("path")); null }
+            "addComment" -> addComment(p)
+            "removeComment" -> { app.review.remove(p.s("id")); app.fireCommentsChanged(); null }
+            "getComments" -> UiState.comments(app.review.forTask(p.s("taskId")))
+            "sendReview" -> sendReview(p.s("taskId"))
+            "completePlan" -> completePlan(p.s("taskId"))
+            "completeTask" -> completeTask(p)
+            "hooksStatus" -> hooks()
+            "hooksPreview" -> app.hookInstaller().files().map { mapOf("path" to it.path.toString(), "content" to it.content) }
+            "hooksInstall" -> { app.hookInstaller().install(); app.fireChanged(); hooks() }
+            "hooksUninstall" -> { app.hookInstaller().uninstall(); app.fireChanged(); hooks() }
+            "getSettings" -> settings()
+            "setSettings" -> {
+                p.sOrNull("copilotExe")?.let { props.setValue(COPILOT_EXE, it.trim().ifEmpty { "copilot" }) }
+                p.sOrNull("claudeAcp")?.let { props.setValue(CLAUDE_ACP, it.trim().ifEmpty { Agents.DEFAULT_CLAUDE_ACP }) }
+                p.sOrNull("ideMcpUrl")?.let { props.setValue(IDE_MCP_URL, it.trim()) }
+                p.sOrNull("claudeExe")?.let { props.setValue(CLAUDE_EXE, it.trim().ifEmpty { Agents.DEFAULT_CLAUDE_EXE }) }
+                settings()
+            }
+            "designOpen" -> { designMode(p.s("taskId"), p.s("url")); null }
+            else -> error("Unknown request '${req.type}'")
+        }
+    }
+
+    // ---- state ---------------------------------------------------------------------------------------------------
+
+    fun state(): Map<String, Any?> = UiState.build(
+        app.registry(),
+        props.getValue(ACTIVE_WS),
+        statusOf = app::statusOf,
+        sourceOf = app::sourceOf,
+        liveOf = app::liveOf,
+        unsentComments = { app.review.unsent(it.id).size },
+        hooks = hooks() + settings(),
+        ide = ApplicationInfo.getInstance().versionName,
+        inTerminal = { terminal.isOpen(it.id) },
+    )
+
+    private fun hooks(): Map<String, Any?> {
+        val h = app.hookInstaller()
+        return mapOf(
+            "installed" to h.isInstalled(),
+            "disabledBySettings" to h.hooksDisabledBySettings(),
+            "configFile" to h.configFile.toString(),
+        )
+    }
+
+    private fun settings(): Map<String, Any?> = mapOf("copilotExe" to copilotExe(), "claudeAcp" to claudeAcp(), "claudeExe" to claudeExe(), "ideMcpUrl" to ideMcpUrl())
+
+    private fun copilotExe(): String = props.getValue(COPILOT_EXE, "copilot")
+    private fun claudeAcp(): String = props.getValue(CLAUDE_ACP, Agents.DEFAULT_CLAUDE_ACP)
+    @Suppress("UNCHECKED_CAST")
+    private fun attachments(p: Map<String, Any?>): List<ChatService.Attachment> =
+        (p["images"] as? List<Map<String, Any?>>).orEmpty().mapNotNull { m ->
+            val data = m["data"] as? String ?: return@mapNotNull null
+            ChatService.Attachment((m["name"] as? String).orEmpty().ifBlank { "image" }, (m["mime"] as? String).orEmpty().ifBlank { "image/png" }, data)
+        }
+
+    private fun setDesignDir(taskId: String, path: String): Any? {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val dir = path.trim()
+        if (dir.isNotEmpty()) require(File(dir).isDirectory) { "$dir is not a folder." }
+        app.replaceTask(task.copy(designDir = dir))
+        return state()
+    }
+
+    private fun ideMcpUrl(): String = props.getValue(IDE_MCP_URL, "")
+    private fun claudeExe(): String = props.getValue(CLAUDE_EXE, Agents.DEFAULT_CLAUDE_EXE)
+
+    // ---- workspaces and repos --------------------------------------------------------------------------------------
+
+    private fun createWorkspace(name: String): Any? {
+        require(name.isNotBlank()) { "Give the Workspace a name." }
+        val ws = Workspace(newId(), name.trim())
+        app.update { it.copy(workspaces = it.workspaces + ws) }
+        props.setValue(ACTIVE_WS, ws.id)
+        return state()
+    }
+
+    private fun deleteWorkspace(id: String): Any? {
+        require(app.registry().tasks.none { it.workspaceId == id }) { "Remove or complete this Workspace's Tasks first." }
+        app.update { r -> r.copy(workspaces = r.workspaces.filterNot { it.id == id }) }
+        return state()
+    }
+
+    private suspend fun pickFolder(): Any? = withContext(Dispatchers.EDT) {
+        // Modal chooser; returns null when the user cancels.
+        FileChooser.chooseFile(FileChooserDescriptorFactory.createSingleFolderDescriptor(), project, null)?.let { mapOf("path" to it.path) }
+    }
+
+    private fun addRepo(workspaceId: String, path: String, name: String?): Any? {
+        val ws = app.registry().workspace(workspaceId) ?: error("Unknown Workspace.")
+        val dir = File(path).canonicalFile
+        require(app.worktrees.isGitRepo(dir.path)) { "${dir.path} is not a git repository." }
+        require(ws.repos.none { File(it.path).canonicalFile == dir }) { "That Repo is already in this Workspace." }
+        val branch = app.worktrees.currentBranch(dir.path).ifBlank { "main" }
+        val repo = Repo(newId(), name?.takeIf { it.isNotBlank() } ?: dir.name, dir.path, branch)
+        app.update { r -> r.copy(workspaces = r.workspaces.map { if (it.id == workspaceId) it.copy(repos = it.repos + repo) else it }) }
+        return state()
+    }
+
+    private fun setRepoInstructions(workspaceId: String, repoId: String, text: String): Any? {
+        require(app.registry().workspace(workspaceId)?.repo(repoId) != null) { "Unknown Repo." }
+        val clean = text.replace("\r\n", "\n").trim().take(Agents.MAX_INSTRUCTIONS)
+        app.update { r -> r.copy(workspaces = r.workspaces.map { w -> if (w.id == workspaceId) w.copy(repos = w.repos.map { x -> if (x.id == repoId) x.copy(instructions = clean) else x }) else w }) }
+        return state()
+    }
+
+    private fun removeRepo(workspaceId: String, repoId: String): Any? {
+        require(app.registry().tasks.none { t -> t.workspaceId == workspaceId && t.worktree(repoId) != null && t.status != TaskStatus.DONE }) {
+            "A Task still uses this Repo."
+        }
+        app.update { r -> r.copy(workspaces = r.workspaces.map { if (it.id == workspaceId) it.copy(repos = it.repos.filterNot { x -> x.id == repoId }) else it }) }
+        return state()
+    }
+
+    // ---- tasks -----------------------------------------------------------------------------------------------------
+
+    private fun request(p: Map<String, Any?>): Pair<Workspace, NewTaskRequest> {
+        val ws = app.registry().workspace(p.s("workspaceId")) ?: error("Unknown Workspace.")
+        @Suppress("UNCHECKED_CAST")
+        val bases = (p["baseBranches"] as? Map<String, Any?>)?.mapValues { it.value.toString() } ?: emptyMap()
+        val ids = (p["repoIds"] as? List<*>)?.map { it.toString() } ?: emptyList()
+        return ws to NewTaskRequest(p.s("ticket"), p.sOrNull("title") ?: "", ids, p.sOrNull("primaryRepoId") ?: ids.firstOrNull().orEmpty(), bases, Agents.normalize(p.sOrNull("agent")),
+            (p["readOnlyRepoIds"] as? List<*>)?.map { it.toString() }?.filter { it !in ids }.orEmpty(),
+            p["ideDatabase"] == true, p.sOrNull("databaseHint").orEmpty(), p.sOrNull("designDir").orEmpty())
+    }
+
+    private fun planTask(p: Map<String, Any?>): Any? {
+        val (ws, req) = request(p)
+        val plan = app.worktrees.plan(ws, req)
+        return mapOf(
+            "slug" to plan.slug,
+            "branch" to plan.branch,
+            "worktrees" to plan.worktrees.map { mapOf("repoId" to it.repoId, "repoName" to it.repoName, "path" to it.path, "baseBranch" to it.baseBranch) },
+        )
+    }
+
+    private suspend fun createTask(p: Map<String, Any?>): Any? {
+        val (ws, req) = request(p)
+        require(req.ticket.isNotBlank()) { "Enter a ticket id or a short name." }
+        val offset = Naming.allocatePortOffset(app.registry().tasks.map { it.portOffset })
+        val result = withContext(Dispatchers.IO) { app.worktrees.create(ws, req, newId(), System.currentTimeMillis(), offset) }
+        when (result) {
+            is CreateResult.Failed -> error(result.message)
+            is CreateResult.Created -> {
+                app.update { it.copy(tasks = it.tasks + result.task) }
+                if (p.bool("start", true)) runCatching { chatOpen(result.task.id, true) } // the Task exists either way; the chat reports its own error
+                return mapOf("taskId" to result.task.id)
+            }
+        }
+    }
+
+    private suspend fun openTask(taskId: String, mode: String): Any? {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        require(task.status != TaskStatus.DONE) { "This Task is done." }
+        val resume = when (mode) {
+            "new" -> null
+            "picker" -> ""
+            "resume" -> task.agentSessionId ?: ""
+            else -> task.agentSessionId // auto: resume the known session, otherwise start a new one
+        }
+        app.chat.stop(taskId) // two Copilot processes in one worktree would fight each other
+        terminal.openAgent(task, app.registry().workspace(task.workspaceId), Agents.terminalExe(task.agent, copilotExe(), claudeExe()), resume)
+        return null
+    }
+
+    private suspend fun chatOpen(taskId: String, fresh: Boolean): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        require(task.status != TaskStatus.DONE) { "This Task is done." }
+        terminal.close(taskId) // switching back to the chat: two agents in one worktree would fight, so the terminal tab goes
+        app.chat.ensure(task, app.registry().workspace(task.workspaceId), copilotExe(), claudeAcp(), fresh, ideMcpUrl())
+        app.chat.snapshot(taskId)
+    }
+
+    private suspend fun discardTask(taskId: String): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        terminal.close(taskId)
+        app.chat.stop(taskId)
+        val ws = app.registry().workspace(task.workspaceId)
+        for (wt in task.worktrees) {
+            val repo = ws?.repo(wt.repoId) ?: continue
+            if (!wt.merged) app.worktrees.removeWorktree(repo.path, wt.worktreePath)
+            if (!wt.merged) app.worktrees.deleteBranch(repo.path, task.branch)
+        }
+        app.review.clearTask(taskId)
+        app.update { r -> r.copy(tasks = r.tasks.filterNot { it.id == taskId }) }
+        state()
+    }
+
+    private suspend fun changes(taskId: String): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        task.worktrees.map { wt ->
+            mapOf(
+                "repoId" to wt.repoId,
+                "merged" to wt.merged,
+                "files" to if (wt.merged) emptyList() else UiState.changedFiles(app.worktrees.changedFiles(wt.worktreePath, wt.baseBranch)),
+            )
+        }
+    }
+
+    // ---- review ----------------------------------------------------------------------------------------------------
+
+    private fun addComment(p: Map<String, Any?>): Any? {
+        val text = p.s("text")
+        require(text.isNotBlank()) { "Write a comment first." }
+        val c = app.review.add(p.s("taskId"), p.s("repoId"), p.s("path"), p.int("line", 1), text)
+        app.fireCommentsChanged()
+        return UiState.comments(listOf(c)).single()
+    }
+
+    private suspend fun sendReview(taskId: String): Any? {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val unsent = app.review.unsent(taskId)
+        require(unsent.isNotEmpty()) { "There are no unsent comments." }
+        val text = ReviewFormatter.format(task, app.registry().workspace(task.workspaceId), unsent)
+        val via = deliver(taskId, text) ?: error("The agent is not running. Open the chat or the terminal first, and wait until it is ready.")
+        app.review.markSent(unsent.map { it.id })
+        app.fireCommentsChanged()
+        return mapOf("sent" to unsent.size, "via" to via)
+    }
+
+    /** Called by the Design Mode pane after the user wrote a note for the picked element. */
+    suspend fun sendPick(taskId: String, pick: PickedElement): Boolean = deliver(taskId, ReviewFormatter.format(pick)) != null
+
+    /**
+     * Gets [text] to the agent: as a chat message when the chat is ready, otherwise typed (not submitted) into the agent terminal.
+     * Returns "chat" or "terminal", or null when neither can take it.
+     */
+    private suspend fun deliver(taskId: String, text: String): String? = when {
+        app.chat.state(taskId) == switchyard.chat.ChatState.READY -> if (app.chat.send(taskId, text) == null) "chat" else null
+        terminal.paste(taskId, text) -> "terminal"
+        else -> null
+    }
+
+    // ---- completing ------------------------------------------------------------------------------------------------
+
+    private fun completePlan(taskId: String): Any? {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val ws = app.registry().workspace(task.workspaceId)
+        val order = CompletionRunner(app.worktrees).normalizeOrder(task, task.mergeOrder)
+        return mapOf(
+            "order" to order.map { id ->
+                val wt = task.worktree(id)!!
+                mapOf("repoId" to id, "name" to (ws?.repo(id)?.name ?: id), "baseBranch" to wt.baseBranch, "merged" to wt.merged)
+            },
+            "message" to "Switchyard: ${task.ticket}${if (task.title.isNotBlank()) " " + task.title else ""}",
+            "unsentComments" to app.review.unsent(taskId).size,
+        )
+    }
+
+    private suspend fun completeTask(p: Map<String, Any?>): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(p.s("taskId")) ?: error("Unknown Task.")
+        val ws = app.registry().workspace(task.workspaceId) ?: error("Unknown Workspace.")
+        val order = (p["order"] as? List<*>)?.map { it.toString() } ?: emptyList()
+        terminal.close(task.id)
+        app.chat.stop(task.id)
+        val result = CompletionRunner(app.worktrees).run(ws, task, order, p.sOrNull("message") ?: "Switchyard: ${task.ticket}") { r ->
+            progress("completionProgress", mapOf("taskId" to task.id, "repoId" to r.repoId, "outcome" to r.outcome.name, "message" to r.message, "conflictFiles" to r.conflictFiles))
+        }
+        app.replaceTask(result.task)
+        if (result.completed) app.review.clearTask(task.id)
+        mapOf(
+            "completed" to result.completed,
+            "results" to result.results.map { mapOf("repoId" to it.repoId, "outcome" to it.outcome.name, "message" to it.message, "conflictFiles" to it.conflictFiles, "committed" to it.committed) },
+        )
+    }
+
+    private fun newId(): String = UUID.randomUUID().toString().take(8)
+
+    companion object {
+        const val ACTIVE_WS = "switchyard.activeWorkspace"
+        const val COPILOT_EXE = "switchyard.copilotExe"
+        const val CLAUDE_ACP = "switchyard.claudeAcp"
+        const val CLAUDE_EXE = "switchyard.claudeExe"
+        const val IDE_MCP_URL = "switchyard.ideMcpUrl"
+    }
+}
+
+private fun Map<String, Any?>.s(key: String): String = this[key]?.toString() ?: error("Missing '$key'.")
+private fun Map<String, Any?>.sOrNull(key: String): String? = this[key]?.toString()
+private fun Map<String, Any?>.int(key: String, def: Int): Int = (this[key] as? Number)?.toInt() ?: def
+private fun Map<String, Any?>.bool(key: String, def: Boolean): Boolean = this[key] as? Boolean ?: def

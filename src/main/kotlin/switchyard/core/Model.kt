@@ -1,0 +1,91 @@
+package switchyard.core
+
+/** Vocabulary follows CONTEXT.md: Workspace, Repo, Task, Primary repo, Agent session. */
+
+enum class TaskStatus(val label: String) {
+    WORKING("Working"),
+    WAITING("Waiting on you"),
+    DONE("Done"),
+    ERROR("Error"),
+    STOPPED("Stopped"),
+
+    /** Polling fallback only: the agent has been quiet for a while. */
+    IDLE("Idle");
+
+    companion object {
+        fun parse(value: String?): TaskStatus =
+            entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: STOPPED
+    }
+}
+
+/** One git repository inside a Workspace. [path] is the main checkout. */
+data class Repo(
+    val id: String,
+    val name: String,
+    val path: String,
+    val defaultBranch: String = "main",
+    /** Standing instructions for this repo ("use the Result pattern", "UI uses Angular Material"). Sent to the agent on every task that includes it. */
+    val instructions: String = "",
+)
+
+/** A named group of Repos that belong together. */
+data class Workspace(
+    val id: String,
+    val name: String,
+    val repos: List<Repo> = emptyList(),
+) {
+    fun repo(id: String): Repo? = repos.firstOrNull { it.id == id }
+}
+
+/** The worktree a Task owns for one Repo. */
+data class RepoWorktree(
+    val repoId: String,
+    val worktreePath: String,
+    val baseBranch: String,
+    /** True once the Task branch has been merged into [baseBranch] and pushed. */
+    val merged: Boolean = false,
+)
+
+/** One ticket's worth of work: a worktree per Repo on the same branch, and one Agent session. */
+data class SwitchTask(
+    val id: String,
+    val workspaceId: String,
+    val ticket: String,
+    val title: String,
+    val slug: String,
+    val branch: String,
+    val primaryRepoId: String,
+    val worktrees: List<RepoWorktree>,
+    val status: TaskStatus = TaskStatus.STOPPED,
+    val createdAt: Long = 0,
+    val portOffset: Int = 0,
+    /** Copilot session id, filled in from hook events when known. Used to resume the right session. */
+    val agentSessionId: String? = null,
+    /** Order the user chose for merging; empty until the Complete task flow is used. */
+    val mergeOrder: List<String> = emptyList(),
+    /** Which agent runs this Task: "copilot" or "claude". Chosen when the Task is created. */
+    val agent: String = "copilot",
+    /** Repos the agent may read for context but must not change. They get no worktree and no branch: the agent reads the repo's own checkout. */
+    val readOnlyRepoIds: List<String> = emptyList(),
+    /** The agent also gets WebStorm's database tools through the IDE MCP server. [databaseHint] names the data source to use, if the user said. */
+    val ideDatabase: Boolean = false,
+    val databaseHint: String = "",
+    /** A folder of design images/mock-ups the agent should look at. Empty when none. */
+    val designDir: String = "",
+) {
+    fun worktree(repoId: String): RepoWorktree? = worktrees.firstOrNull { it.repoId == repoId }
+    val primaryWorktree: RepoWorktree? get() = worktree(primaryRepoId)
+}
+
+data class Registry(
+    val version: Int = CURRENT_VERSION,
+    val workspaces: List<Workspace> = emptyList(),
+    val tasks: List<SwitchTask> = emptyList(),
+) {
+    fun workspace(id: String): Workspace? = workspaces.firstOrNull { it.id == id }
+    fun task(id: String): SwitchTask? = tasks.firstOrNull { it.id == id }
+
+    companion object {
+        const val CURRENT_VERSION = 1
+    }
+}

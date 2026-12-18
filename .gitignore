@@ -1,0 +1,24 @@
+.gradle/
+build/
+.intellijPlatform/
+.idea/
+*.iml
+out/
+ui/node_modules/
+ui/dist/
+ui/.angular/
+src/main/resources/web/
+
+# signing material: never commit
+*.pem
+*.crt
+*.p12
+*.jks
+*.key
+.env*
+local.properties
+
+# keep documentation and design mock-ups out of the public repo
+*.md
+docs/
+prototypes/

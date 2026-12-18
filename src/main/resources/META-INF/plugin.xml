@@ -1,0 +1,31 @@
+<idea-plugin>
+    <!-- The id is permanent once the plugin is published. -->
+    <id>dev.switchyard.ide</id>
+    <name>Switchyard</name>
+    <vendor>Switchyard</vendor>
+    <description><![CDATA[
+        Run several tickets at once with GitHub Copilot CLI or Claude Code, each in its own git worktree, across more than one repository.
+        <ul>
+          <li><b>Workspaces and multi-repo tasks:</b> group the repositories that belong together (front end, APIs) and give each task a worktree and branch in every repo it edits. Add other repos as read-only references.</li>
+          <li><b>Chat with the agent</b> inside the IDE: streamed replies, tool calls, permission prompts, a live plan with progress, slash commands and image attachments. The terminal is always available as a fallback.</li>
+          <li><b>Review:</b> open changes in the IDE diff viewer, leave inline comments and send them to the agent.</li>
+          <li><b>Context:</b> per-repo standing instructions, a design-images folder and optional read-only database access through the IDE's MCP server.</li>
+          <li><b>Tiled panes:</b> drag tasks next to each other to watch up to four at once.</li>
+          <li><b>Complete a task</b> by committing, merging and pushing each repository in the order you choose.</li>
+        </ul>
+        Status hooks are optional and are installed only after you review the files and click Enable.
+        Requires GitHub Copilot CLI and/or Claude Code to be installed and signed in. Switchyard is an independent open-source project and is not affiliated with, or endorsed by, GitHub, Anthropic or JetBrains.
+        <br/><br/>Source and issues: see the project repository.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.jcef</depends>
+    <depends>org.jetbrains.plugins.terminal</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="Switchyard" anchor="right" secondary="false" icon="AllIcons.Toolwindows.ToolWindowRun"
+                    factoryClass="switchyard.ide.SwitchyardToolWindowFactory"/>
+        <applicationService serviceImplementation="switchyard.ide.SwitchyardApp"/>
+        <diff.DiffExtension implementation="switchyard.ide.ReviewDiffExtension"/>
+    </extensions>
+</idea-plugin>
