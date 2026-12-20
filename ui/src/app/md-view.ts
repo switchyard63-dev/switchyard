@@ -1,0 +1,58 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { Store } from './store';
+import { Inline, parseMd } from './md';
+
+/** Renders an agent reply: headings, lists, task checkboxes, tables, quotes, code, and links with the site's icon that open in the browser. */
+@Component({
+  selector: 'sy-md',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgTemplateOutlet],
+  template: `
+  @for (b of blocks(); track $index) {
+    @switch (b.k) {
+      @case ('code') { <div class="md-code">@if (b.lang) { <span class="md-lang">{{ b.lang }}</span> }<pre class="codeblk">{{ b.v }}</pre></div> }
+      @case ('h') { <div class="md-h" [class]="'md-h md-h' + b.level"><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: b.inl }" /></div> }
+      @case ('hr') { <hr class="md-hr" /> }
+      @case ('quote') { <blockquote class="md-q"><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: b.inl }" /></blockquote> }
+      @case ('list') {
+        <div class="md-list">
+          @for (it of b.items; track $index) {
+            <div class="md-li" [style.margin-left.px]="it.d * 18">
+              @if (it.checked !== null) { <span class="md-box" [class.on]="it.checked">{{ it.checked ? '✓' : '' }}</span> } @else { <span class="md-mark">{{ it.mark }}</span> }
+              <span class="md-lt" [class.done]="it.checked === true"><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: it.inl }" /></span>
+            </div>
+          }
+        </div>
+      }
+      @case ('table') {
+        <div class="md-tw"><table class="md-t">
+          <thead><tr>@for (c of b.head; track $index) { <th [style.text-align]="b.align[$index]"><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: c }" /></th> }</tr></thead>
+          <tbody>@for (r of b.rows; track $index) { <tr>@for (c of r; track $index) { <td [style.text-align]="b.align[$index]"><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: c }" /></td> }</tr> }</tbody>
+        </table></div>
+      }
+      @default { <p><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: $any(b).inl }" /></p> }
+    }
+  }
+  <ng-template #inl let-list="list">@for (t of list; track $index) {
+    @switch (t.k) {
+      @case ('code') { <code>{{ t.v }}</code> }
+      @case ('b') { <b>{{ t.v }}</b> }
+      @case ('i') { <i>{{ t.v }}</i> }
+      @case ('s') { <s>{{ t.v }}</s> }
+      @case ('a') { <a class="md-a" [href]="t.href" [title]="t.href" (click)="open($event, t.href)"><img class="md-fav" [src]="icon(t.href)" alt="" width="14" height="14" (error)="hide($event)" />{{ t.v }}</a> }
+      @default { {{ t.v }} }
+    }
+  }</ng-template>
+  `,
+})
+export class MdView {
+  private readonly store = inject(Store);
+  readonly text = input.required<string>();
+  readonly blocks = computed(() => parseMd(this.text()));
+  icon(href: string) { try { return 'https://www.google.com/s2/favicons?sz=32&domain=' + new URL(href).hostname; } catch { return ''; } }
+  hide(e: Event) { (e.target as HTMLElement).style.display = 'none'; }
+  open(e: Event, href: string) { e.preventDefault(); this.store.run('openLink', { url: href }); }
+}
+
+export type { Inline };

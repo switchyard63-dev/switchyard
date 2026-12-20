@@ -24,7 +24,7 @@ object RegistryCodec {
             linkedMapOf(
                 "id" to w.id,
                 "name" to w.name,
-                "repos" to w.repos.map { linkedMapOf("id" to it.id, "name" to it.name, "path" to it.path, "defaultBranch" to it.defaultBranch, "instructions" to it.instructions) },
+                "repos" to w.repos.map { linkedMapOf("id" to it.id, "name" to it.name, "path" to it.path, "defaultBranch" to it.defaultBranch, "instructions" to it.instructions, "runCommand" to it.runCommand, "runUrl" to it.runUrl) },
             )
         },
         "tasks" to r.tasks.map { t ->
@@ -38,6 +38,7 @@ object RegistryCodec {
                 "primaryRepoId" to t.primaryRepoId,
                 "status" to t.status.name,
                 "createdAt" to t.createdAt,
+                "doneAt" to t.doneAt,
                 "portOffset" to t.portOffset,
                 "agentSessionId" to t.agentSessionId,
                 "mergeOrder" to t.mergeOrder,
@@ -47,7 +48,7 @@ object RegistryCodec {
                 "databaseHint" to t.databaseHint,
                 "designDir" to t.designDir,
                 "worktrees" to t.worktrees.map {
-                    linkedMapOf("repoId" to it.repoId, "worktreePath" to it.worktreePath, "baseBranch" to it.baseBranch, "merged" to it.merged)
+                    linkedMapOf("repoId" to it.repoId, "worktreePath" to it.worktreePath, "baseBranch" to it.baseBranch, "merged" to it.merged, "pushed" to it.pushed, "mrUrl" to it.mrUrl)
                 },
             )
         },
@@ -64,7 +65,7 @@ object RegistryCodec {
                 val rm = r as? Map<String, Any?> ?: return@mapNotNull null
                 val rid = rm.str("id") ?: return@mapNotNull null
                 val path = rm.str("path") ?: return@mapNotNull null
-                Repo(rid, rm.str("name") ?: rid, path, rm.str("defaultBranch") ?: "main", rm.str("instructions") ?: "")
+                Repo(rid, rm.str("name") ?: rid, path, rm.str("defaultBranch") ?: "main", rm.str("instructions") ?: "", rm.str("runCommand") ?: "", rm.str("runUrl") ?: "")
             },
         )
     }
@@ -86,10 +87,11 @@ object RegistryCodec {
                 val wm = w as? Map<String, Any?> ?: return@mapNotNull null
                 val repoId = wm.str("repoId") ?: return@mapNotNull null
                 val path = wm.str("worktreePath") ?: return@mapNotNull null
-                RepoWorktree(repoId, path, wm.str("baseBranch") ?: "main", wm.bool("merged"))
+                RepoWorktree(repoId, path, wm.str("baseBranch") ?: "main", wm.bool("merged"), wm.bool("pushed"), wm.str("mrUrl") ?: "")
             },
             status = TaskStatus.parse(m.str("status")),
             createdAt = m.long("createdAt"),
+            doneAt = m.long("doneAt"),
             portOffset = m.int("portOffset"),
             agentSessionId = m.str("agentSessionId"),
             mergeOrder = m.list("mergeOrder").mapNotNull { it as? String },

@@ -7,17 +7,24 @@ import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.project.Project
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import switchyard.core.Agents
 import switchyard.core.BridgeRequest
 import switchyard.core.Naming
+import switchyard.core.RunDetect
+import switchyard.core.RunPlanner
+import switchyard.core.RunPorts
 import switchyard.core.Repo
 import switchyard.core.TaskStatus
 import switchyard.core.UiState
 import switchyard.core.Workspace
 import switchyard.git.CompletionRunner
 import switchyard.git.CreateResult
+import switchyard.git.MergeResult
 import switchyard.git.NewTaskRequest
+import switchyard.git.ReviewRunner
+import switchyard.core.SwitchTask
 import switchyard.review.PickedElement
 import switchyard.review.ReviewFormatter
 import java.io.File
@@ -47,14 +54,38 @@ class BridgeHandler(
             "setRepoInstructions" -> setRepoInstructions(p.s("workspaceId"), p.s("repoId"), p.sOrNull("text") ?: "")
             "planTask" -> planTask(p)
             "createTask" -> createTask(p)
+            "setRepoRun" -> setRepoRun(p.s("workspaceId"), p.s("repoId"), p.sOrNull("command") ?: "", p.sOrNull("url") ?: "")
+            "runRepo" -> runRepo(p.s("taskId"), p.s("repoId"))
+            "chatRestart" -> { withContext(Dispatchers.IO) { app.chat.stop(p.s("taskId")) }; chatOpen(p.s("taskId"), false) }
+            "detectRun" -> detectRun(p.s("taskId"), p.s("repoId"))
+            "attachmentData" -> app.chat.attachmentDataUrl(p.s("taskId"), p.sOrNull("name").orEmpty(), p.sOrNull("file"))
+            "agentDocs" -> agentDocs(p.s("taskId"))
+            "fileOpen" -> fileOpen(p.s("taskId"), p.s("repoId"), p.s("path"), p.sOrNull("mode") ?: "system")
+            "attachments" -> app.chat.listAttachments(p.s("taskId"))
+            "attachmentOpen" -> attachmentOpen(p.s("taskId"), p.s("file"), p.sOrNull("mode") ?: "system")
+            "openAttachment" -> { val f = app.chat.attachmentFile(p.s("taskId"), p.s("name")) ?: error("That attachment is no longer on disk."); com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater { com.intellij.ide.actions.RevealFileAction.openFile(f) }; null }
+            "openFile" -> openFile(p.s("taskId"), p.s("path"), (p.sOrNull("line")?.toDoubleOrNull()?.toInt() ?: 1))
+            "openFolder" -> openFolder(p.s("taskId"), p.s("repoId"), p.sOrNull("which") ?: "worktree")
+            "restartRun" -> { terminal.stopRun(p.s("taskId"), p.s("repoId")); runRepo(p.s("taskId"), p.s("repoId")) }
+            "openRunUrl" -> openRunUrl(p.s("taskId"), p.s("repoId"))
+            "stopRun" -> { terminal.stopRun(p.s("taskId"), p.s("repoId")); null }
             "openTask" -> openTask(p.s("taskId"), p.sOrNull("mode") ?: "auto")
             "stopTask" -> { terminal.close(p.s("taskId")); app.chat.stop(p.s("taskId")); null }
             "chatOpen" -> chatOpen(p.s("taskId"), p.bool("fresh", false))
             "chatGet" -> app.chat.snapshot(p.s("taskId"))
-            "chatSend" -> { app.chat.send(p.s("taskId"), p.sOrNull("text").orEmpty(), attachments(p))?.let { error(it) }; null }
+            "chatSend" -> { app.chat.send(p.s("taskId"), p.sOrNull("text").orEmpty(), attachments(p), p.sOrNull("context").orEmpty())?.let { error(it) }; null }
+            "ghostOpen" -> withContext(Dispatchers.IO) { mapOf("id" to app.chat.ghostOpen(p.sOrNull("agent").orEmpty(), copilotExe(), claudeAcp())) }
+            "ghostClose" -> { app.chat.ghostClose(p.s("id")); null }
+            "sideAsk" -> sideAsk(p.s("taskId"), p.s("anchorId"), p.sOrNull("text").orEmpty())
+            "sideClose" -> { app.chat.sideClose(p.s("taskId"), p.s("anchorId")); null }
             "setDesignDir" -> setDesignDir(p.s("taskId"), p.sOrNull("path").orEmpty())
             "chatCancel" -> { app.chat.cancel(p.s("taskId")); null }
             "chatAnswer" -> { app.chat.answer(p.s("taskId"), p["requestId"], p.sOrNull("optionId")); null }
+            "chatSetModel" -> { withContext(Dispatchers.IO) { ensureChatReady(p.s("taskId")); app.chat.setModel(p.s("taskId"), p.s("modelId")) }?.let { error(it) }; null }
+            "chatSetEffort" -> { withContext(Dispatchers.IO) { ensureChatReady(p.s("taskId")); app.chat.setEffort(p.s("taskId"), p.s("value")) }?.let { error(it) }; null }
+            "projectStats" -> app.usage.summed()
+            "dailyStats" -> app.usage.daily()
+            "modelCatalog" -> withContext(Dispatchers.IO) { ModelCatalog.load(p.bool("refresh", false)) }
             "chatStop" -> { app.chat.stop(p.s("taskId")); null }
             "discardTask" -> discardTask(p.s("taskId"))
             "getChanges" -> changes(p.s("taskId"))
@@ -63,6 +94,13 @@ class BridgeHandler(
             "removeComment" -> { app.review.remove(p.s("id")); app.fireCommentsChanged(); null }
             "getComments" -> UiState.comments(app.review.forTask(p.s("taskId")))
             "sendReview" -> sendReview(p.s("taskId"))
+            "repoBranches" -> repoBranches(p.s("workspaceId"), p.s("repoId"))
+            "openLink" -> openLink(p.s("url"))
+            "openMergeRequest" -> openMergeRequest(p.s("taskId"), p.s("repoId"))
+            "reviewPush" -> reviewPush(p)
+            "reviewCheck" -> reviewCheck(p.s("taskId"))
+            "reviewUpdate" -> reviewUpdate(p.s("taskId"), p.s("repoId"))
+            "reviewMarkMerged" -> reviewMarkMerged(p.s("taskId"), p.s("repoId"))
             "completePlan" -> completePlan(p.s("taskId"))
             "completeTask" -> completeTask(p)
             "hooksStatus" -> hooks()
@@ -75,6 +113,7 @@ class BridgeHandler(
                 p.sOrNull("claudeAcp")?.let { props.setValue(CLAUDE_ACP, it.trim().ifEmpty { Agents.DEFAULT_CLAUDE_ACP }) }
                 p.sOrNull("ideMcpUrl")?.let { props.setValue(IDE_MCP_URL, it.trim()) }
                 p.sOrNull("claudeExe")?.let { props.setValue(CLAUDE_EXE, it.trim().ifEmpty { Agents.DEFAULT_CLAUDE_EXE }) }
+                p.sOrNull("subagentModel")?.let { props.setValue(SUBAGENT_MODEL, it.trim().take(100)) }
                 settings()
             }
             "designOpen" -> { designMode(p.s("taskId"), p.s("url")); null }
@@ -94,6 +133,9 @@ class BridgeHandler(
         hooks = hooks() + settings(),
         ide = ApplicationInfo.getInstance().versionName,
         inTerminal = { terminal.isOpen(it.id) },
+        isRunning = { t, repoId -> terminal.isRunning(t.id, repoId) },
+        runUrlOf = { t, repoId -> terminal.urlOf(t.id, repoId) },
+        ghosts = { app.chat.ghostList() },
     )
 
     private fun hooks(): Map<String, Any?> {
@@ -105,7 +147,7 @@ class BridgeHandler(
         )
     }
 
-    private fun settings(): Map<String, Any?> = mapOf("copilotExe" to copilotExe(), "claudeAcp" to claudeAcp(), "claudeExe" to claudeExe(), "ideMcpUrl" to ideMcpUrl())
+    private fun settings(): Map<String, Any?> = mapOf("copilotExe" to copilotExe(), "claudeAcp" to claudeAcp(), "claudeExe" to claudeExe(), "ideMcpUrl" to ideMcpUrl(), "subagentModel" to subagentModel())
 
     private fun copilotExe(): String = props.getValue(COPILOT_EXE, "copilot")
     private fun claudeAcp(): String = props.getValue(CLAUDE_ACP, Agents.DEFAULT_CLAUDE_ACP)
@@ -125,6 +167,7 @@ class BridgeHandler(
     }
 
     private fun ideMcpUrl(): String = props.getValue(IDE_MCP_URL, "")
+    private fun subagentModel(): String = props.getValue(SUBAGENT_MODEL, "")
     private fun claudeExe(): String = props.getValue(CLAUDE_EXE, Agents.DEFAULT_CLAUDE_EXE)
 
     // ---- workspaces and repos --------------------------------------------------------------------------------------
@@ -164,6 +207,118 @@ class BridgeHandler(
         val clean = text.replace("\r\n", "\n").trim().take(Agents.MAX_INSTRUCTIONS)
         app.update { r -> r.copy(workspaces = r.workspaces.map { w -> if (w.id == workspaceId) w.copy(repos = w.repos.map { x -> if (x.id == repoId) x.copy(instructions = clean) else x }) else w }) }
         return state()
+    }
+
+    private fun setRepoRun(workspaceId: String, repoId: String, command: String, url: String): Any? {
+        require(app.registry().workspace(workspaceId)?.repo(repoId) != null) { "Unknown Repo." }
+        val cmd = command.replace("\r", "").replace("\n", " ").trim().take(500)
+        val u = url.trim().take(300)
+        require(u.isEmpty() || u.startsWith("http://") || u.startsWith("https://")) { "The address must start with http:// or https://." }
+        app.update { r -> r.copy(workspaces = r.workspaces.map { w -> if (w.id == workspaceId) w.copy(repos = w.repos.map { x -> if (x.id == repoId) x.copy(runCommand = cmd, runUrl = u) else x }) else w }) }
+        return state()
+    }
+
+    /** Held while a run picks its port and opens its tab, so "Run all" cannot hand two runs the same port. */
+    private val runLock = kotlinx.coroutines.sync.Mutex()
+
+    /** Starts the Repo's run command in a terminal tab in this Task's worktree, then opens the browser once the address answers. */
+    private suspend fun runRepo(taskId: String, repoId: String): Any? {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val repo = app.registry().workspace(task.workspaceId)?.repo(repoId) ?: error("Unknown Repo.")
+        val wt = task.worktree(repoId) ?: error("This Task has no worktree for that Repo.")
+        require(repo.runCommand.isNotBlank()) { "Set a run command for this Repo first." }
+        runLock.withLock {
+            // Each run gets its own port, so another Task running the same Repo (or its API) does not clash with this one.
+            val alreadyUp = terminal.isRunning(taskId, repoId)
+            val port = if (alreadyUp) terminal.portOf(taskId, repoId)
+            else RunPorts.basePort(repo.runUrl, repo.runCommand)?.let { base -> withContext(Dispatchers.IO) { RunPorts.choose(base, terminal.portsInUse()) } }
+            val plan = RunPlanner.plan(java.io.File(wt.worktreePath), repo.runCommand, System.getProperty("os.name").startsWith("Windows", ignoreCase = true), port)
+            plan.error?.let { error(it) }
+            val url = if (port != null) RunPorts.addressFor(repo.runUrl, port) else repo.runUrl
+            terminal.openRun(task, app.registry().workspace(task.workspaceId), repo.name, repoId, plan.cwd!!.path, plan.command, url, port)
+        }
+        return null
+    }
+
+    /** A suggested run command and address for the Repo's worktree, from its own files. Null when nothing is recognised. */
+    private suspend fun detectRun(taskId: String, repoId: String): Any? = withContext(Dispatchers.IO) {
+        val wt = app.registry().task(taskId)?.worktree(repoId) ?: return@withContext null
+        RunDetect.detect(java.io.File(wt.worktreePath))?.let { mapOf("command" to it.command, "url" to it.url, "source" to it.source) }
+    }
+
+    /** Documents and images the agent added to this Task's worktrees (new files only, git-ignored ones left out), oldest listed last. */
+    private suspend fun agentDocs(taskId: String): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val ws = app.registry().workspace(task.workspaceId)
+        val all = task.worktrees.filter { !it.merged }.flatMap { wt ->
+            app.worktrees.changedFiles(wt.worktreePath, wt.baseBranch).filter { it.kind == 'A' && switchyard.core.AgentDocs.isDocument(it.path) }.mapNotNull { cf ->
+                val f = java.io.File(wt.worktreePath, cf.path).takeIf { it.isFile } ?: return@mapNotNull null
+                val created = runCatching { java.nio.file.Files.readAttributes(f.toPath(), java.nio.file.attribute.BasicFileAttributes::class.java).creationTime().toMillis() }.getOrDefault(f.lastModified())
+                val ext = f.extension.lowercase()
+                linkedMapOf<String, Any?>("source" to "agent", "repoId" to wt.repoId, "repoName" to (ws?.repo(wt.repoId)?.name ?: ""), "file" to cf.path, "name" to f.name, "path" to cf.path, "size" to f.length(),
+                    "createdAt" to created, "kind" to when (ext) { "png", "jpg", "jpeg", "gif", "webp", "svg" -> "image"; "pdf" -> "pdf"; else -> "text" })
+            }
+        }
+        switchyard.core.AgentDocs.dropHtmlNoise(all) { it["file"].toString() }.sortedByDescending { it["createdAt"] as Long }
+    }
+
+    private fun fileOpen(taskId: String, repoId: String, path: String, mode: String): Any? {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val wt = task.worktree(repoId) ?: error("Unknown Repo.")
+        val f = java.io.File(wt.worktreePath, path).takeIf { it.isFile } ?: error("That file no longer exists: $path")
+        openLocal(f, mode)
+        return null
+    }
+
+    private fun attachmentOpen(taskId: String, file: String, mode: String): Any? {
+        openLocal(app.chat.attachmentByStoredName(taskId, file) ?: error("That file is no longer on disk."), mode)
+        return null
+    }
+
+    /** mode: "ide" opens it in an editor tab, "folder" shows it in the file manager, anything else opens it with the system's app. */
+    private fun openLocal(f: java.io.File, mode: String) {
+        com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater {
+            when (mode) {
+                "folder" -> com.intellij.ide.actions.RevealFileAction.openFile(f)
+                "ide" -> {
+                    val vf = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByIoFile(f)
+                    if (vf != null) com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project).openFile(vf, true)
+                }
+                else -> com.intellij.ide.BrowserUtil.browse(f)
+            }
+        }
+    }
+
+    /** Opens a file an agent changed in the editor at [line]. Relative paths are looked up in the Task's worktrees. */
+    private fun openFile(taskId: String, path: String, line: Int): Any? {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val roots = task.worktrees.mapNotNull { it.worktreePath }
+        val f = java.io.File(path).takeIf { it.isAbsolute && it.isFile }
+            ?: roots.map { java.io.File(it, path) }.firstOrNull { it.isFile }
+            ?: error("That file no longer exists: $path")
+        com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater {
+            val vf = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByIoFile(f) ?: return@invokeLater
+            com.intellij.openapi.fileEditor.OpenFileDescriptor(project, vf, maxOf(0, line - 1), 0).navigate(true)
+        }
+        return null
+    }
+
+    /** Shows a folder in the system file manager: the Task's worktree, or the original Repo folder. */
+    private fun openFolder(taskId: String, repoId: String, which: String): Any? {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val path = if (which == "repo") app.registry().workspace(task.workspaceId)?.repo(repoId)?.path else task.worktree(repoId)?.worktreePath
+        val dir = java.io.File(path ?: error("Unknown Repo."))
+        require(dir.isDirectory) { "That folder no longer exists: ${dir.path}" }
+        com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater { com.intellij.ide.actions.RevealFileAction.openDirectory(dir) }
+        return null
+    }
+
+    private fun openRunUrl(taskId: String, repoId: String): Any? {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val url = terminal.urlOf(taskId, repoId) ?: app.registry().workspace(task.workspaceId)?.repo(repoId)?.runUrl.orEmpty()
+        require(url.isNotBlank()) { "Set a browser address for this Repo first." }
+        com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater { com.intellij.ide.BrowserUtil.browse(url) }
+        return null
     }
 
     private fun removeRepo(workspaceId: String, repoId: String): Any? {
@@ -225,11 +380,36 @@ class BridgeHandler(
         return null
     }
 
+    /** Model and effort changes need a live chat session. If it has not been started (or has ended), start it and wait until it can take the change. */
+    private suspend fun ensureChatReady(taskId: String) {
+        if (taskId.startsWith("ghost-")) { if (!app.chat.isRunning(taskId)) error("This ghost chat has ended.") }
+        else {
+            val task = app.registry().task(taskId) ?: error("Unknown Task.")
+            require(!terminal.isOpen(taskId)) { "This task is running in a terminal tab. Press Back to chat first." }
+            if (!app.chat.isRunning(taskId)) app.chat.ensure(task, app.registry().workspace(task.workspaceId), copilotExe(), claudeAcp(), false, ideMcpUrl(), subagentModel())
+        }
+        val deadline = System.currentTimeMillis() + 45_000
+        while (System.currentTimeMillis() < deadline) {
+            val state = app.chat.snapshot(taskId)?.get("state")?.toString()
+            if (state == "READY") return
+            if (state == "ERROR" || state == "ENDED" || state == "STOPPED") error("The agent did not start. Open the chat to see why.")
+            kotlinx.coroutines.delay(300)
+        }
+        error("The agent is still starting. Try again in a moment.")
+    }
+
+    /** A question in the side thread of one chat message; the thread runs in its own read-only agent session. */
+    private suspend fun sideAsk(taskId: String, anchorId: String, text: String): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        app.chat.sideAsk(task, app.registry().workspace(task.workspaceId), anchorId, text, copilotExe(), claudeAcp())?.let { error(it) }
+        null
+    }
+
     private suspend fun chatOpen(taskId: String, fresh: Boolean): Any? = withContext(Dispatchers.IO) {
         val task = app.registry().task(taskId) ?: error("Unknown Task.")
         require(task.status != TaskStatus.DONE) { "This Task is done." }
         terminal.close(taskId) // switching back to the chat: two agents in one worktree would fight, so the terminal tab goes
-        app.chat.ensure(task, app.registry().workspace(task.workspaceId), copilotExe(), claudeAcp(), fresh, ideMcpUrl())
+        app.chat.ensure(task, app.registry().workspace(task.workspaceId), copilotExe(), claudeAcp(), fresh, ideMcpUrl(), subagentModel())
         app.chat.snapshot(taskId)
     }
 
@@ -293,7 +473,81 @@ class BridgeHandler(
         else -> null
     }
 
-    // ---- completing ------------------------------------------------------------------------------------------------
+    // ---- review by merge request (ADR 6) ------------------------------------------------------------------------------
+
+    private suspend fun repoBranches(workspaceId: String, repoId: String): Any? = withContext(Dispatchers.IO) {
+        val repo = app.registry().workspace(workspaceId)?.repo(repoId) ?: error("Unknown Repo.")
+        app.worktrees.fetch(repo.path)
+        mapOf("branches" to app.worktrees.branchChoices(repo.path), "default" to repo.defaultBranch)
+    }
+
+    private suspend fun reviewPush(p: Map<String, Any?>): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(p.s("taskId")) ?: error("Unknown Task.")
+        val order = (p["order"] as? List<*>)?.map { it.toString() } ?: emptyList()
+        val message = p.sOrNull("message")?.takeIf { it.isNotBlank() } ?: "${task.ticket} ${task.title}".trim()
+        val result = ReviewRunner(app.worktrees).push(task, order, message, message, p.bool("squash", false)) { r ->
+            progress("reviewProgress", mapOf("taskId" to task.id, "repoId" to r.repoId, "outcome" to r.outcome.name, "message" to r.message, "url" to r.url))
+        }
+        app.replaceTask(result.task)
+        app.fireChanged()
+        mapOf("results" to result.results.map { mapOf("repoId" to it.repoId, "outcome" to it.outcome.name, "message" to it.message, "url" to it.url, "committed" to it.committed) })
+    }
+
+    /** Opens a link the user clicked in a chat message, in the system browser. Only plain web addresses. */
+    private fun openLink(url: String): Any? {
+        val u = url.trim()
+        require((u.startsWith("https://") || u.startsWith("http://")) && !u.any { it.isWhitespace() }) { "Only web links can be opened." }
+        com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater { com.intellij.ide.BrowserUtil.browse(u) }
+        return null
+    }
+
+    /** Opens the merge request link Switchyard stored from the push; the UI never supplies the address. */
+    private fun openMergeRequest(taskId: String, repoId: String): Any? {
+        val url = app.registry().task(taskId)?.worktree(repoId)?.mrUrl.orEmpty()
+        require(url.startsWith("https://") || url.startsWith("http://")) { "No merge request link was found for this repo. Open it in GitLab." }
+        com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater { com.intellij.ide.BrowserUtil.browse(url) }
+        return null
+    }
+
+    private suspend fun reviewCheck(taskId: String): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val ws = app.registry().workspace(task.workspaceId) ?: error("Unknown Workspace.")
+        val updated = ReviewRunner(app.worktrees).check(ws, task)
+        app.replaceTask(updated)
+        if (updated.status == TaskStatus.DONE && task.status != TaskStatus.DONE) finishedByReview(updated)
+        app.fireChanged()
+        mapOf("done" to (updated.status == TaskStatus.DONE), "merged" to updated.worktrees.map { it.repoId to it.merged }.toMap())
+    }
+
+    private suspend fun reviewMarkMerged(taskId: String, repoId: String): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val ws = app.registry().workspace(task.workspaceId) ?: error("Unknown Workspace.")
+        val updated = ReviewRunner(app.worktrees).markMerged(ws, task, repoId)
+        app.replaceTask(updated)
+        if (updated.status == TaskStatus.DONE && task.status != TaskStatus.DONE) finishedByReview(updated)
+        app.fireChanged()
+        null
+    }
+
+    /** Only once everything has landed does the agent stop and the review comments go: finishing never closes the agent early. */
+    private fun finishedByReview(task: SwitchTask) {
+        terminal.close(task.id)
+        app.chat.stop(task.id)
+        app.review.clearTask(task.id)
+    }
+
+    private suspend fun reviewUpdate(taskId: String, repoId: String): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val wt = task.worktree(repoId) ?: error("This Task has no worktree for that Repo.")
+        when (val r = app.worktrees.updateFromBase(wt.worktreePath, wt.baseBranch)) {
+            is MergeResult.Conflict -> mapOf("outcome" to "CONFLICT", "message" to "Merge conflict. Resolve it in the IDE, commit, then push again.", "conflictFiles" to r.files)
+            is MergeResult.Failed -> mapOf("outcome" to "FAILED", "message" to r.message, "conflictFiles" to emptyList<String>())
+            MergeResult.AlreadyMerged -> mapOf("outcome" to "UP_TO_DATE", "message" to "Already contains the latest ${wt.baseBranch}.", "conflictFiles" to emptyList<String>())
+            MergeResult.Merged -> mapOf("outcome" to "UPDATED", "message" to "Merged the latest ${wt.baseBranch} into the branch.", "conflictFiles" to emptyList<String>())
+        }.also { app.fireChanged() }
+    }
+
+    // ---- completing (older local-merge flow, no longer offered in the UI) ------------------------------------------------------------------------------------------------
 
     private fun completePlan(taskId: String): Any? {
         val task = app.registry().task(taskId) ?: error("Unknown Task.")
@@ -334,6 +588,7 @@ class BridgeHandler(
         const val CLAUDE_ACP = "switchyard.claudeAcp"
         const val CLAUDE_EXE = "switchyard.claudeExe"
         const val IDE_MCP_URL = "switchyard.ideMcpUrl"
+        const val SUBAGENT_MODEL = "switchyard.subagentModel"
     }
 }
 

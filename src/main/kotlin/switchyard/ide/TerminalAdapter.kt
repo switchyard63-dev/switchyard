@@ -11,9 +11,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.plugins.terminal.TerminalProjectOptionsProvider
+import switchyard.core.RunPorts
 import switchyard.core.CopilotCommand
 import switchyard.core.Naming
 import switchyard.core.ShellKind
@@ -77,7 +79,74 @@ class TerminalAdapter(private val project: Project) {
         return true
     }
 
+    private val runs = ConcurrentHashMap<String, TerminalToolWindowTab>()
+    private val waiters = ConcurrentHashMap<String, Job>()
+    private fun runKey(taskId: String, repoId: String) = "$taskId/$repoId"
+
+    /** The port and browser address each live run was given, so several Tasks can run the same Repo side by side. */
+    private val ports = ConcurrentHashMap<String, Int>()
+    private val urls = ConcurrentHashMap<String, String>()
+
+    fun isRunning(taskId: String, repoId: String): Boolean = runs.containsKey(runKey(taskId, repoId))
+    fun portsInUse(): Set<Int> = ports.values.toSet()
+    fun portOf(taskId: String, repoId: String): Int? = ports[runKey(taskId, repoId)]
+    /** The address of a live run (its own port), or null when that run is not up. */
+    fun urlOf(taskId: String, repoId: String): String? = urls[runKey(taskId, repoId)]
+
+    /** Runs [command] in its own tab in [dir]. [url], when set, is opened in the browser as soon as it answers (up to 2 minutes). */
+    suspend fun openRun(task: SwitchTask, workspace: Workspace?, repoName: String, repoId: String, dir: String, command: String, url: String, port: Int? = null) {
+        val key = runKey(task.id, repoId)
+        withContext(Dispatchers.EDT) {
+            val existing = runs[key]
+            if (existing != null) {
+                existing.content.manager?.setSelectedContent(existing.content, true)
+            } else {
+                val tab = TerminalToolWindowTabsManager.getInstance(project).createTabBuilder()
+                    .workingDirectory(dir)
+                    .envVariables(Naming.taskEnvironment(task, workspace) + (port?.let { RunPorts.env(it) } ?: emptyMap()))
+                    .tabName("run: $repoName " + tabTitle(task) + (port?.let { " :$it" } ?: ""))
+                    .requestFocus(true)
+                    .createTab()
+                runs[key] = tab
+                if (port != null) ports[key] = port
+                if (url.isNotBlank()) urls[key] = url
+                scope.launch {
+                    tab.view.sessionState.collect { st ->
+                        if (st is TerminalViewSessionState.Terminated) { runs.remove(key, tab); ports.remove(key); urls.remove(key); waiters.remove(key)?.cancel(); app.fireChanged() }
+                    }
+                }
+                tab.view.createSendTextBuilder().shouldExecute().send(command)
+            }
+        }
+        if (url.isNotBlank()) waitThenBrowse(key, url)
+        app.fireChanged()
+    }
+
+    private fun waitThenBrowse(key: String, url: String) {
+        waiters.remove(key)?.cancel()
+        waiters[key] = scope.launch(Dispatchers.IO) {
+            val client = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(2)).build()
+            val req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).timeout(java.time.Duration.ofSeconds(3)).GET().build()
+            val deadline = System.currentTimeMillis() + 120_000
+            while (isActive && System.currentTimeMillis() < deadline && runs.containsKey(key)) {
+                val up = runCatching { client.send(req, java.net.http.HttpResponse.BodyHandlers.discarding()); true }.getOrDefault(false)
+                if (up) { ApplicationManager.getApplication().invokeLater { com.intellij.ide.BrowserUtil.browse(url) }; return@launch }
+                kotlinx.coroutines.delay(1000)
+            }
+        }
+    }
+
+    fun stopRun(taskId: String, repoId: String) {
+        val key = runKey(taskId, repoId)
+        waiters.remove(key)?.cancel()
+        ports.remove(key); urls.remove(key)
+        val tab = runs.remove(key) ?: return
+        ApplicationManager.getApplication().invokeLater { runCatching { TerminalToolWindowTabsManager.getInstance(project).closeTab(tab) } }
+        app.fireChanged()
+    }
+
     fun close(taskId: String) {
+        runs.keys.filter { it.startsWith("$taskId/") }.forEach { stopRun(taskId, it.substringAfter('/')) }
         val tab = tabs.remove(taskId) ?: return
         watchers.remove(taskId)?.cancel()
         ApplicationManager.getApplication().invokeLater {

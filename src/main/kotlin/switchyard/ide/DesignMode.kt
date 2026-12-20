@@ -28,7 +28,7 @@ import javax.swing.JPanel
 
 /**
  * Design Mode: a browser pane for the page the Task is building. Hover outlines an element, click picks it (the click is swallowed
- * so the page does nothing). The user writes a note, and the pick is typed into the Task's agent terminal. Enter is never pressed.
+ * so the page does nothing) while Select is on; with Select off the page works normally so the user can navigate. The user writes a note, and the pick is typed into the Task's agent terminal. Enter is never pressed.
  * Selectors cross shadow roots with ">>>". Angular component names appear only for development builds (ng.getComponent exists only there).
  */
 class DesignModePane(
@@ -36,9 +36,12 @@ class DesignModePane(
     private val taskId: String,
     startUrl: String,
     private val send: suspend (taskId: String, pick: PickedElement) -> Boolean,
+    private val onClose: () -> Unit = {},
 ) : Disposable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val component: JPanel = JPanel(BorderLayout())
+    /** True: hover outlines and a click picks an element. False: the page works normally (click buttons, follow links). Kept across page loads. */
+    @Volatile private var selecting = true
 
     init {
         val browser = JBCefBrowser(startUrl)
@@ -53,10 +56,27 @@ class DesignModePane(
         browser.jbCefClient.addLoadHandler(object : CefLoadHandlerAdapter() {
             override fun onLoadEnd(cefBrowser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {
                 // Frames load again after each client-side route change in some apps, so install into every main-frame load.
-                if (frame.isMain) cefBrowser.executeJavaScript(script.replace("__BRIDGE__", query.inject("msg")), frame.url, 0)
+                if (frame.isMain) cefBrowser.executeJavaScript(script.replace("__BRIDGE__", query.inject("msg")).replace("__ENABLED__", selecting.toString()), frame.url, 0)
             }
         }, browser.cefBrowser)
-        component.add(JBLabel(" Design Mode: click an element to send it to the agent. $startUrl"), BorderLayout.NORTH)
+        val bar = JPanel(BorderLayout())
+        val hint = JBLabel(" Select is on: click an element to send it to the agent. $startUrl")
+        bar.add(hint, BorderLayout.CENTER)
+        val buttons = JPanel(java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 2))
+        val toggle = javax.swing.JToggleButton("Select: on", true).apply {
+            toolTipText = "On: click picks an element for the agent. Off: use the page normally (click buttons, navigate)."
+            addActionListener {
+                selecting = isSelected
+                text = if (selecting) "Select: on" else "Select: off"
+                hint.text = if (selecting) " Select is on: click an element to send it to the agent. $startUrl" else " Select is off: use the page normally. Turn Select on to pick an element. $startUrl"
+                browser.cefBrowser.executeJavaScript("window.__pickerSetEnabled && window.__pickerSetEnabled($selecting)", browser.cefBrowser.url, 0)
+            }
+        }
+        buttons.add(toggle)
+        buttons.add(javax.swing.JButton("Reload").apply { addActionListener { browser.cefBrowser.reload() } })
+        buttons.add(javax.swing.JButton("Close").apply { toolTipText = "Close this design tab"; addActionListener { onClose() } })
+        bar.add(buttons, BorderLayout.EAST)
+        component.add(bar, BorderLayout.NORTH)
         component.add(browser.component, BorderLayout.CENTER)
     }
 

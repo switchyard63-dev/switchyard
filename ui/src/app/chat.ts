@@ -1,13 +1,25 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Store } from './store';
 import { parseMd } from './md';
-import { ChatDto, ChatItemDto, PermissionOption, TaskDto } from './types';
+import { MdView } from './md-view';
+import { Pick } from './picker';
+import { ChatDto, ChatItemDto, ModelOpt, PermissionOption, SideDto, TaskDto } from './types';
+
+interface SlashCmd { name: string; description: string; hint: string; local?: boolean }
+/** Things the agents' own terminal UIs do that Switchyard can do for them, so the menu is not missing the basics. */
+const LOCAL_COMMANDS: SlashCmd[] = [
+  { name: 'model', description: 'Pick the model (opens the Models tab)', hint: '', local: true },
+  { name: 'effort', description: 'Set how hard the agent thinks (opens the Models tab)', hint: '', local: true },
+  { name: 'clear', description: 'Start a new conversation', hint: '', local: true },
+  { name: 'context', description: 'Show model, context and token use', hint: '', local: true },
+  { name: 'terminal', description: 'Continue in the IDE terminal, where every CLI command works', hint: '', local: true },
+];
 
 @Component({
   selector: 'sy-chat',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display:flex;flex-direction:column;flex:1;min-width:0;min-height:0', '(dragover)': 'over($event)', '(dragleave)': 'dragging.set(false)', '(drop)': 'drop($event)' },
+  host: { style: 'display:flex;flex-direction:column;flex:1;min-width:0;min-height:0', '(dragover)': 'over($event)', '(dragleave)': 'leave($event)', '(drop)': 'drop($event)', '(window:keydown.escape)': 'zoom.set(null)' },
   template: `
   <div class="feed" #feed (scroll)="onScroll()">
     @if (task().inTerminal) {
@@ -19,29 +31,41 @@ import { ChatDto, ChatItemDto, PermissionOption, TaskDto } from './types';
     } @else if (!chat() || chat()!.state === 'STOPPED' && !chat()!.items.length) {
       <div class="idle">
         <h2>Agent is not running</h2>
-        <div class="mu">{{ task().agentLabel }} starts in the primary repo and works on the other worktrees too. Your earlier session is picked up if the agent can resume it.</div>
+        <div class="mu">@if (task().ghost) { This ghost chat has ended. Close it and start a new one. } @else { {{ task().agentLabel }} starts in the primary repo and works on the other worktrees too. Your earlier session is picked up if the agent can resume it. }</div>
         @if (task().status !== 'DONE') {
           <div class="bar" style="margin-top:12px;justify-content:center">
-            <button class="pri" (click)="start(false)">Start agent</button>
-            <button class="out" (click)="start(true)">New session</button>
+            @if (!task().ghost) { <button class="pri" (click)="start(false)">Start agent</button> }
+            @if (!task().ghost) { <button class="out" (click)="start(true)">New session</button> }
           </div>
         }
       </div>
     }
     @for (it of items(); track it.id) {
       @switch (it.kind) {
-        @case ('user') { <div class="umsg"><div>{{ it.text }}</div></div> }
-        @case ('agent') {
-          <div class="amsg">
-            @for (b of md(it.text); track $index) {
-              @switch (b.k) {
-                @case ('code') { <pre class="codeblk">{{ b.v }}</pre> }
-                @case ('h') { <h4>@for (t of b.inl; track $index) { <ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ t: t }" /> }</h4> }
-                @case ('ul') { <ul>@for (li of b.items; track $index) { <li>@for (t of li; track $index) { <ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ t: t }" /> }</li> }</ul> }
-                @default { <p>@for (t of b.inl; track $index) { <ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ t: t }" /> }</p> }
+        @case ('user') {
+          @if (stopped(it.text)) { <div class="intr"><span class="ic">■</span>Stopped by you</div> }
+          @else {
+            @let m = parts(it.text);
+            <div class="umsg"><div>
+              @if (m.thumbs.length) { <div class="thumbs">@for (t of m.thumbs; track $index) {
+                @if (t.url) { <a class="th" [title]="t.name" (click)="zoom.set(t.url)"><img [src]="t.url" [alt]="t.name" /></a> } @else { <a class="th nf" [title]="'Open ' + t.name" (click)="openAtt(t.name)">{{ icon(t.name) }} {{ t.name }}</a> }
+              }</div> }
+              @if (m.text) { <div>{{ m.text }}</div> }
+              @for (b of m.blocks; track b.key) {
+                <div class="pst in"><div class="ph"><span>📋</span><b>{{ b.name }}</b><span class="mu">{{ b.lines }} lines</span><span class="sp"></span>
+                  <button class="ghost" (click)="toggleBlock(it.id + b.key)">{{ opened().has(it.id + b.key) ? 'Collapse' : 'Expand' }}</button></div>
+                  @if (opened().has(it.id + b.key)) { <pre class="pbody">{{ b.body }}</pre> }
+                </div>
               }
-            }
+            </div></div>
+          }
+        }
+        @case ('agent') {
+          <div class="amsg" [class.sel]="thOpen().has(it.id)">
+            @if (canBranch()) { <div class="act"><button class="ghost thbtn" title="Ask in thread: ask about this message without touching the main chat" aria-label="Ask in thread" (click)="openThread(it.id)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="4" cy="3.5" r="1.6"/><circle cx="4" cy="12.5" r="1.6"/><circle cx="12" cy="6.5" r="1.6"/><path d="M4 5.1v5.8M12 8.1c0 2.4-2.4 2.9-8 3.6"/></svg>@if (side(it.id)) { <span class="thn">{{ qCount(side(it.id)!) }}</span> }</button></div> }
+            <sy-md [text]="it.text" />
           </div>
+          <ng-container [ngTemplateOutlet]="thread" [ngTemplateOutletContext]="{ it: it, sd: side(it.id) }" />
         }
         @case ('thought') {
           <button class="thought" (click)="toggle(it.id)">{{ open().has(it.id) ? it.text : 'Thinking… ' + preview(it.text) }}</button>
@@ -53,7 +77,7 @@ import { ChatDto, ChatItemDto, PermissionOption, TaskDto } from './types';
             }
           </div>
         }
-        @case ('notice') { <div class="notice">{{ it.text }}</div> }
+        @case ('notice') { @if (stopped(it.text)) { <div class="intr"><span class="ic">■</span>Stopped by you</div> } @else { <div class="notice">{{ it.text }}</div> } }
         @case ('tool') {
           <div class="tool" [class.asks]="!!it.permission">
             <button class="trow2" (click)="toggle(it.id)" [disabled]="!it.output && !it.diffs.length">
@@ -63,6 +87,13 @@ import { ChatDto, ChatItemDto, PermissionOption, TaskDto } from './types';
             </button>
             @for (d of it.diffs; track d.path) {
               <div class="diff">
+                <div class="dh"><span class="dp" [title]="d.path">{{ base(d.path) }}</span>
+                  <button class="ghost" title="Open this file in the editor at the changed line" (click)="openFile(d)">Open at line {{ d.line || 1 }}</button>
+                  <button class="ghost" title="Tell the agent what to change here" (click)="cmt.set(cmt() === it.id + d.path ? null : it.id + d.path)">Comment</button></div>
+                @if (cmt() === it.id + d.path) {
+                  <div class="cmtbox"><textarea #cb rows="2" placeholder="What should the agent change here? Ctrl+Enter sends." (keydown)="cmtKey($event, d, cb.value)"></textarea>
+                    <button class="pri" (click)="sendCmt(d, cb.value)">Send to agent</button></div>
+                }
                 @for (l of shown(it, d.lines); track $index) { <div [class]="'dl ' + (l.t === '+' ? 'add' : l.t === '-' ? 'del' : '')"><span class="sg">{{ l.t }}</span>{{ l.text }}</div> }
                 @if (d.lines.length > 12 && !open().has(it.id)) { <button class="ghost more" (click)="toggle(it.id)">Show {{ d.lines.length - 12 }} more lines</button> }
               </div>
@@ -79,49 +110,131 @@ import { ChatDto, ChatItemDto, PermissionOption, TaskDto } from './types';
         }
       }
     }
+    @for (p of store.pins()[task().id] ?? []; track p.id) {
+      <div class="sctx" [class.sent]="p.sent"><div><b>⑂ Context from a side thread</b><span class="mu"> · {{ p.sent ? 'sent with your last message' : 'goes with your next message' }}</span></div>
+        <div class="mu">Q: {{ p.q }}</div><div>{{ headOf(p.a) }}</div>
+        @if (!p.sent) { <button class="ghost" (click)="store.unpin(task().id, p.id)">Remove</button> }</div>
+    }
     @if (chat()?.state === 'WORKING' || chat()?.state === 'STARTING') {
       <div class="working"><span class="spin"></span>{{ chat()!.state === 'STARTING' ? 'Starting ' + task().agentLabel + '…' : 'Working for ' + elapsed() }}</div>
     }
     @if (chat()?.state === 'ERROR') {
-      <div class="errbox">{{ chat()!.error }}<div class="bar" style="margin-top:8px"><button class="out" (click)="start(false)">Restart agent</button></div></div>
+      <div class="errbox">{{ chat()!.error }}@if (!task().ghost) { <div class="bar" style="margin-top:8px"><button class="out" (click)="start(false)">Restart agent</button></div> }</div>
     }
   </div>
 
-  @if (dragging()) { <div class="dropzone">Drop images to attach them to your message</div> }
+  @if (zoom(); as z) {
+    <div class="zoomv" (click)="zoom.set(null)" role="dialog" aria-label="Image preview" (keydown.escape)="zoom.set(null)" tabindex="-1">
+      <div class="zimg"><img [src]="z" alt="" (click)="$event.stopPropagation()" (error)="zoomBad.set(true)" (load)="zoomBad.set(false)" />
+        @if (zoomBad()) { <div class="zbad">This image could not be shown.</div> }</div>
+      <button class="zclose" title="Close (Esc)" aria-label="Close" (click)="zoom.set(null)">✕</button>
+    </div>
+  }
+  @if (dragging()) { <div class="dropzone">Drop images or text files to add them to your message</div> }
   <div class="composer">
     <div class="pbox2">
+      @if (pastes().length) {
+        <div class="pastes">
+          @for (p of pastes(); track p.id) {
+            <div class="pst"><div class="ph"><span>📋</span><b>{{ p.name }}</b><span class="mu">{{ p.lines }} lines · {{ p.text.length > 9999 ? (p.text.length / 1000).toFixed(0) + 'k' : p.text.length }} chars</span><span class="sp"></span>
+              <button class="ghost" (click)="peek.set(peek() === p.id ? null : p.id)">{{ peek() === p.id ? 'Hide' : 'View' }}</button>
+              <button class="ghost" title="Remove" (click)="removePaste(p.id)">×</button></div>
+              @if (peek() === p.id) { <pre class="pbody">{{ p.text }}</pre> }
+            </div>
+          }
+        </div>
+      }
       @if (files().length) {
         <div class="atts">
           @for (f of files(); track f.id) {
-            <div class="att"><img [src]="f.url" [alt]="f.name" /><span class="mu">{{ f.name }}</span><button class="ghost" title="Remove" (click)="removeFile(f.id)">×</button></div>
+            <div class="att">@if (f.mime.startsWith('image/')) { <img [src]="f.url" [alt]="f.name" /> } @else { <span class="fic">📄</span> }<span class="mu">{{ f.name }}</span><button class="ghost" title="Remove" (click)="removeFile(f.id)">×</button></div>
           }
         </div>
       }
       @if (slash().length) {
         <div class="slash">
           @for (c of slash(); track c.name; let i = $index) {
-            <button [class.on]="i === sel()" (mousedown)="$event.preventDefault(); pick(c)"><span class="mono">/{{ c.name }}</span><span class="mu">{{ c.hint ? c.hint + ' · ' : '' }}{{ c.description }}</span></button>
+            <button [class.on]="i === sel()" (mousedown)="$event.preventDefault(); pick(c)"><span class="mono">/{{ c.name }}</span><span class="mu">{{ c.hint ? c.hint + ' · ' : '' }}{{ c.description }}</span>@if (c.local) { <i class="tag">Switchyard</i> }</button>
+          }
+          <div class="slash-note">Commands the agent does not advertise here (for example /resume, /mcp, /theme) only work in the terminal. Type /terminal to switch.</div>
+        </div>
+      }
+      @if (queued().length) {
+        <div class="queue">
+          @for (m of queued(); track m.id; let i = $index) {
+            <div class="qm"><span class="qn">{{ i === 0 ? 'Next' : 'Queued' }}</span><span class="qt" [title]="m.text">{{ m.text || ('📎 ' + m.images.length + ' image' + (m.images.length === 1 ? '' : 's')) }}</span>
+              <button class="ghost" title="Stop the agent's current turn and send this next" (click)="store.sendNow(task().id, m.id)">Send now</button>
+              <button class="ghost" title="Remove from the queue" (click)="store.unqueue(task().id, m.id)">×</button></div>
           }
         </div>
       }
       <textarea #box rows="1" [disabled]="!canType()" [value]="draft()" (input)="draft.set($any($event.target).value); grow(box)"
         (keydown)="keydown($event)" (paste)="paste($event)" placeholder="{{ placeholder() }}"></textarea>
       <div class="pf2">
-        <span class="mu">{{ task().agentLabel }}</span><span class="sp"></span>
-        <button class="ghost" title="Attach images (or drop or paste them)" [disabled]="!canType()" (click)="picker.click()">Attach</button>
-        <input #picker type="file" accept="image/*" multiple hidden (change)="pickFiles($event)" />
-        @if (busy()) { <button class="out" (click)="cancel()">Stop</button> }
-        @else { <button class="pri send" [disabled]="!canSend()" (click)="send()" title="Send (Enter)">Send</button> }
+        <span class="meta"><span class="mu">{{ task().agentLabel }}</span>
+        @if (usage(); as u) {
+          <span class="pks">
+          @if (u.models?.length) {
+            <sy-pick [options]="u.models!" [value]="u.modelId" [fallback]="u.model ?? 'Model'" [disabled]="busy()" title="Switch model. Applies from your next message." (picked)="setModel($event)" />
+          } @else if (u.model) { <span class="chip" title="Model reported by the agent">{{ u.model }}</span> }
+          @if (u.efforts?.length) {
+            <sy-pick [options]="u.efforts!" [value]="u.effortId" fallback="Effort" [disabled]="busy()" title="Effort: how hard the agent thinks. Applies from your next message." (picked)="setEffort($event.id)" />
+          }
+          </span>
+          @if (ctxPct() !== null) {
+            <span class="ctx" [class.hot]="ctxPct()! >= 80" [title]="'Context window: ' + tok(u.contextUsed!) + ' of ' + tok(u.contextSize!) + ' tokens used'"><i><b [style.width.%]="ctxPct()"></b></i>{{ ctxPct() }}% of {{ tok(u.contextSize!) }}</span>
+          } @else if (u.contextUsed) { <span class="mu" title="Context tokens in use">{{ tok(u.contextUsed) }} ctx</span> }
+          @if (u.totalTokens) { <span class="mu" [title]="'This session: ' + tok(u.inputTokens ?? 0) + ' in, ' + tok(u.outputTokens ?? 0) + ' out'">{{ tok(u.totalTokens) }} tokens</span> }
+          @if (u.cost !== undefined) { <span class="mu" title="Cost reported by the agent">{{ money(u.cost, u.currency) }}</span> }
+        }</span>
+        <span class="sp"></span>
+        <button class="ghost" title="Attach any files (or drop or paste them)" [disabled]="!canType()" (click)="picker.click()">Attach</button>
+        <input #picker type="file" multiple hidden (change)="pickFiles($event)" />
+        @if (busy()) {
+          @if (canSend()) { <button class="pri send" (click)="send()" title="Add to the queue (Enter). It is sent when the agent is ready.">Queue</button> }
+          <button class="out" (click)="cancel()">Stop</button>
+        } @else { <button class="pri send" [disabled]="!canSend()" (click)="send()" title="Send (Enter)">Send</button> }
       </div>
     </div>
   </div>
 
+  <ng-template #thread let-it="it" let-sd="sd">
+    @if (thOpen().has(it.id)) {
+      <div class="inl">
+        @for (m of sd?.items ?? []; track m.id) {
+          @if (m.kind === 'notice') { <div class="mu">{{ m.text }}</div> }
+          @else {
+            <div class="rep"><span class="who">{{ m.kind === 'user' ? 'You' : 'Agent' }}</span>
+              <div class="rbody">@if (m.kind === 'agent') { <sy-md [text]="m.text" /> } @else { {{ m.text }} }</div>
+              @if (m.kind === 'agent') { <button class="ghost pin" (click)="pinAnswer(it, sd, m)" title="Add this question and answer to the main chat: it goes to the agent with your next message">{{ store.isPinned(task().id, it.id + ':' + m.id) ? 'In main ✓' : '↥ Pin to main' }}</button> }
+            </div>
+          }
+        }
+        @if (sd && (sd.state === 'WORKING' || sd.state === 'STARTING')) { <div class="mu"><span class="spin"></span> ⑂ answering…</div> }
+        @if (sd?.state === 'ERROR') { <div class="bad">{{ sd.error }}</div> }
+        <div class="rrow">
+          <input [placeholder]="sd ? 'Reply in thread…' : 'Ask about this message…'" [value]="thDraft()[it.id] ?? ''" (input)="setTh(it.id, $any($event.target).value)" (keydown.enter)="askThread(it.id)" />
+          @if (thMenu() === it.id) {
+            <button class="out" title="Each question with the start of its answer" (click)="exportThread(it, sd, 'short')">Short summary</button>
+            <button class="out" title="Each question with its whole answer" (click)="exportThread(it, sd, 'whole')">Whole thread</button>
+          } @else {
+            <button class="out" [disabled]="!hasAnswer(sd)" title="Put this thread into the main chat as context for the agent (sent with your next message)" (click)="thMenu.set(it.id)">Add to main ▾</button>
+          }
+          <button class="ghost" (click)="collapseThread(it.id)">Collapse</button>
+          <button class="ghost dng" title="Close this thread and its read-only agent session" (click)="discardThread(it.id)">Discard</button>
+        </div>
+      </div>
+    } @else if (sd) {
+      <div class="sum" (click)="openThread(it.id)"><span class="br">⑂ {{ qCount(sd) }} question{{ qCount(sd) > 1 ? 's' : '' }}</span><span class="mu">Last: {{ headOf(lastAnswer(sd)) }}</span><span class="br">Expand</span></div>
+    }
+  </ng-template>
   <ng-template #inl let-t="t">@switch (t.k) { @case ('code') { <code>{{ t.v }}</code> } @case ('b') { <b>{{ t.v }}</b> } @default { {{ t.v }} } }</ng-template>
   `,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, Pick, MdView],
 })
 export class Chat {
   readonly store = inject(Store);
+  private readonly host = inject(ElementRef);
   readonly task = input.required<TaskDto>();
   readonly draft = signal('');
   readonly open = signal<Set<string>>(new Set());
@@ -135,7 +248,17 @@ export class Chat {
   constructor() {
     effect(() => {
       const id = this.task().id;
+      for (const it of this.items()) if (it.kind === 'user') for (const n of this.attNames(it.text)) this.store.wantThumb(id, n);
+    });
+    effect(() => {
+      const id = this.task().id;
       if (!this.store.chats()[id]) this.store.loadChat(id);
+    });
+    // Open task, start its agent: the model and effort pickers only exist once the agent has reported them.
+    effect(() => {
+      const t = this.task(), c = this.store.chats()[t.id];
+      if (!c || t.ghost || t.status === 'DONE' || t.inTerminal || this.autoStarted.has(t.id)) return;
+      if (c.state === 'STOPPED' && !c.items.length) { this.autoStarted.add(t.id); this.start(false); }
     });
     effect(() => {
       const c = this.chat();
@@ -163,6 +286,7 @@ export class Chat {
     e.preventDefault();
     this.dragging.set(true);
   }
+  leave(e: DragEvent) { const host = e.currentTarget as HTMLElement; if (!e.relatedTarget || !host.contains(e.relatedTarget as Node)) this.dragging.set(false); }
   drop(e: DragEvent) {
     e.preventDefault();
     this.dragging.set(false);
@@ -170,7 +294,9 @@ export class Chat {
   }
   paste(e: ClipboardEvent) {
     const imgs = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
-    if (imgs.length) { e.preventDefault(); this.addFiles(imgs); }
+    if (imgs.length) { e.preventDefault(); this.addFiles(imgs); return; }
+    const t = e.clipboardData?.getData('text/plain') ?? '';
+    if (t.length > 1200 || t.split('\n').length > 12) { e.preventDefault(); this.addPaste('Pasted text', t); }
   }
   pickFiles(e: Event) {
     const input = e.target as HTMLInputElement;
@@ -178,31 +304,85 @@ export class Chat {
     input.value = '';
   }
   removeFile(id: number) { this.files.update((l) => l.filter((f) => f.id !== id)); }
+  isText(f: File) { return f.type.startsWith('text/') || /\.(txt|md|json|ya?ml|xml|csv|log|ts|tsx|js|jsx|mjs|cs|csproj|sln|kt|kts|java|py|rb|go|rs|c|h|cpp|hpp|css|scss|html|sql|sh|ps1|bat|toml|ini|env|gradle|properties)$/i.test(f.name); }
+  /** A text or code file is pasted into the message as a fenced block; any other file is attached and saved on disk for the agent. */
+  private addText(f: File) {
+    const r = new FileReader();
+    r.onload = () => {
+      this.addPaste('File ' + f.name, String(r.result));
+    };
+    r.readAsText(f);
+  }
   private addFiles(list: File[]) {
     for (const f of list) {
-      if (!f.type.startsWith('image/')) { this.store.say(f.name + ' is not an image.'); continue; }
+      if (!f.type.startsWith('image/') && this.isText(f) && f.size <= 200 * 1024) { this.addText(f); continue; }
       if (f.size > 8 * 1024 * 1024) { this.store.say(f.name + ' is larger than 8 MB.'); continue; }
-      if (this.files().length >= 6) { this.store.say('At most 6 images per message.'); break; }
+      if (this.files().length >= 6) { this.store.say('At most 6 files per message.'); break; }
       const r = new FileReader();
-      r.onload = () => this.files.update((l) => [...l, { id: ++this.fileSeq, name: f.name || 'pasted-image.png', mime: f.type, url: String(r.result) }]);
+      r.onload = () => this.files.update((l) => [...l, { id: ++this.fileSeq, name: f.name || 'pasted-image.png', mime: f.type || 'application/octet-stream', url: String(r.result) }]);
       r.readAsDataURL(f);
     }
   }
 
+  readonly usage = computed(() => {
+    const u = this.chat()?.usage;
+    return u && Object.keys(u).length ? u : null;
+  });
+  async setModel(m: ModelOpt) {
+    await this.store.run('chatSetModel', { taskId: this.task().id, modelId: m.id }, 'Switched to ' + m.name);
+    this.store.loadChat(this.task().id);
+  }
+  async setEffort(value: string) {
+    const e = this.usage()?.efforts?.find(x => x.id === value);
+    await this.store.run('chatSetEffort', { taskId: this.task().id, value }, 'Effort set to ' + (e?.name ?? value));
+  }
+  readonly ctxPct = computed(() => {
+    const u = this.usage();
+    return u?.contextUsed != null && u.contextSize ? Math.min(100, Math.round((u.contextUsed / u.contextSize) * 100)) : null;
+  });
+  tok(n: number) { return n >= 1_000_000 ? (n / 1_000_000).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(n >= 100_000 ? 0 : 1) + 'k' : String(n); }
+  money(n: number, cur?: string) { return (!cur || cur === 'USD' ? '$' : cur + ' ') + n.toFixed(n < 1 ? 3 : 2); }
+
+  readonly queued = computed(() => this.store.queue()[this.task().id] ?? []);
   readonly sel = signal(0);
   /** Commands matching what has been typed after a leading "/", while the command name is still being typed. */
   slash() {
     const d = this.draft();
     if (!d.startsWith('/') || /\s/.test(d) || this.chat()?.state !== 'READY') return [];
     const q = d.slice(1).toLowerCase();
-    return (this.chat()?.commands ?? []).filter((c) => c.name.toLowerCase().startsWith(q)).slice(0, 8);
+    return this.allCommands().filter((c) => c.name.toLowerCase().includes(q))
+      .sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)));
   }
-  pick(c: { name: string }) { this.draft.set('/' + c.name + ' '); this.sel.set(0); }
+  /** What the agent advertises, plus Switchyard's own commands for the ones it does not (the agent's version wins on a name clash). */
+  readonly allCommands = computed<SlashCmd[]>(() => {
+    const agent: SlashCmd[] = this.chat()?.commands ?? [];
+    const have = new Set(agent.map((c) => c.name.toLowerCase()));
+    return [...agent, ...LOCAL_COMMANDS.filter((c) => !have.has(c.name))];
+  });
+  pick(c: SlashCmd) {
+    if (c.local) { this.draft.set(''); this.runLocal(c.name); return; }
+    this.draft.set('/' + c.name + ' '); this.sel.set(0);
+  }
+  /** Runs a Switchyard command. Returns false when the text is not one. */
+  private runLocal(name: string): boolean {
+    const id = this.task().id;
+    switch (name) {
+      case 'model': case 'effort': if (this.task().ghost) { this.store.toast.set('Use the model and effort pickers under the message box.'); return true; } this.store.sideTab.set({ taskId: id, tab: 'models' }); return true;
+      case 'clear': case 'new': this.start(true); return true;
+      case 'terminal': this.store.run('openTask', { taskId: id, mode: 'auto' }); return true;
+      case 'context': case 'usage': {
+        const u = this.usage();
+        this.store.say(u ? [u.model, this.ctxPct() !== null ? this.ctxPct() + '% of ' + this.tok(u.contextSize!) + ' context' : '', u.totalTokens ? this.tok(u.totalTokens) + ' tokens' : '', u.cost != null ? this.money(u.cost, u.currency) : ''].filter(Boolean).join(' · ') : 'The agent has not reported any usage yet.');
+        return true;
+      }
+    }
+    return false;
+  }
   canType() { return this.chat()?.state === 'READY' || this.busy(); }
-  canSend() { return this.chat()?.state === 'READY' && (this.draft().trim().length > 0 || this.files().length > 0); }
+  canSend() { return (this.chat()?.state === 'READY' || this.busy()) && (this.draft().trim().length > 0 || this.files().length > 0 || this.pastes().length > 0); }
   placeholder() {
     const s = this.chat()?.state;
-    return s === 'READY' ? 'Ask anything…' : s === 'WORKING' ? 'The agent is working…' : s === 'WAITING' ? 'Waiting for your answer above' : 'Start the agent to chat';
+    return s === 'READY' ? 'Ask anything…' : s === 'WORKING' || s === 'STARTING' ? 'The agent is working. Type to queue a message…' : s === 'WAITING' ? 'Waiting for your answer above. You can queue a message too' : 'Start the agent to chat';
   }
   elapsed() {
     const t = this.chat()?.turnStartedAt ?? 0;
@@ -238,17 +418,123 @@ export class Chat {
   }
 
   async start(fresh: boolean) {
+    if (this.task().ghost) return; // a ghost chat that has ended is closed, not restarted
     const c = await this.store.run<ChatDto>('chatOpen', { taskId: this.task().id, fresh });
     if (c) this.store.chats.update((m) => ({ ...m, [this.task().id]: c }));
   }
+  private readonly autoStarted = new Set<string>();
+  readonly zoom = signal<string | null>(null);
+  readonly zoomBad = signal(false);
+  icon(n: string) { return /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(n) ? '🖼' : '📄'; }
+  openAtt(name: string) { this.store.run('openAttachment', { taskId: this.task().id, name }); }
+  /** Long pastes and dropped text files wait here as a chip, so the box stays small and the chat history stays readable. */
+  readonly pastes = signal<{ id: number; name: string; text: string; lines: number }[]>([]);
+  readonly peek = signal<number | null>(null);
+  readonly opened = signal<Set<string>>(new Set());
+  private pasteSeq = 0;
+  toggleBlock(k: string) { this.opened.update((s) => { const n = new Set(s); if (!n.delete(k)) n.add(k); return n; }); }
+  removePaste(id: number) { this.pastes.update((l) => l.filter((p) => p.id !== id)); }
+  head(t: string) { const l = t.split('\n').filter((x) => x.trim()); return l.slice(0, 3).join('\n') + (l.length > 3 ? '\n…' : ''); }
+  private addPaste(name: string, text: string) {
+    const body = text.replace(/\s+$/, '');
+    this.pastes.update((l) => [...l, { id: ++this.pasteSeq, name, text: body, lines: body.split('\n').length }]);
+  }
+  private serialize(p: { name: string; text: string; lines: number }) {
+    const fence = p.text.includes('```') ? '~~~~' : '```';
+    return `${p.name} (${p.lines} lines):\n${fence}\n${p.text}\n${fence}`;
+  }
+  readonly cmt = signal<string | null>(null);
+  base(p: string) { return p.split(/[\\/]/).slice(-2).join('/'); }
+  openFile(d: { path: string; line?: number }) { this.store.run('openFile', { taskId: this.task().id, path: d.path, line: d.line || 1 }); }
+  cmtKey(e: KeyboardEvent, d: { path: string; line?: number }, v: string) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.sendCmt(d, v); } }
+  async sendCmt(d: { path: string; line?: number }, v: string) {
+    const t = v.trim(); if (!t) return;
+    this.cmt.set(null);
+    const text = `Change request for ${d.path}${d.line ? ' (around line ' + d.line + ')' : ''}:\n${t}`;
+    if (this.chat()?.state !== 'READY') { this.store.enqueue(this.task().id, text, []); return; }
+    await this.store.chatSend(this.task().id, text, []);
+  }
+  stopped(t: string) { return /^\s*\[Request interrupted[^\]]*\]\s*$/i.test(t); }
+  /** Splits the "📎 name" lines Switchyard appends to a message into thumbnails of the images sent from this window. */
+  private static readonly ATT = /\n*Attached (?:image )?files \(saved on disk\):\n((?:- .+(?:\n|$))+)/;
+  /** Names of attachments in a message: the 📎 lines of a live message, or the saved paths an agent echoes back when a session is resumed. */
+  attNames(t: string): string[] {
+    const out: string[] = [];
+    for (const m of t.matchAll(/^📎 (.+)$/gm)) out.push(m[1]);
+    const a = Chat.ATT.exec(t);
+    if (a) for (const l of a[1].split('\n')) { const p = /^- (.+)$/.exec(l)?.[1]; if (p) { const base = p.split(/[\\/]/).pop()!; out.push(base.replace(/^\d+-/, '')); } }
+    return [...new Set(out)];
+  }
+  parts(t0: string) {
+    const t = t0.replace(Chat.ATT, '').replace(/^Please look at the attached (?:image|file)s?\.$/, '').trim();
+    const names = this.attNames(t0);
+    const lines = t.split('\n'), rest: string[] = [];
+    const thumbs = names.map((n) => ({ name: n, url: this.store.thumbs()[n] ?? null }));
+    for (const l of lines) if (!/^📎 (.+)$/.test(l)) rest.push(l);
+    const blocks: { key: string; name: string; lines: number; body: string }[] = [];
+    const text = rest.join('\n').replace(/(?:^|\n)(Pasted text|File [^\n]+?) \((\d+) lines\):\n(```|~~~~)\n([\s\S]*?)\n\3(?=\n|$)/g, (_m, name: string, n: string, _f: string, body: string) => {
+      blocks.push({ key: '#' + blocks.length, name, lines: +n, body }); return '';
+    }).trim();
+    return { thumbs, text, blocks };
+  }
   async send() {
     if (!this.canSend()) return;
-    const text = this.draft().trim();
+    const typed = this.draft().trim();
+    const text = [typed, ...this.pastes().map((p) => this.serialize(p))].filter(Boolean).join('\n\n');
+    const word = /^\/(\S+)\s*$/.exec(text)?.[1]?.toLowerCase();
+    if (word && !this.files().length && !this.pastes().length && !(this.chat()?.commands ?? []).some((c) => c.name.toLowerCase() === word) && this.runLocal(word)) { this.draft.set(''); return; }
+    for (const f of this.files()) if (f.mime.startsWith('image/')) this.store.setThumb(f.name, f.url);
     const images = this.files().map((f) => ({ name: f.name, mime: f.mime, data: f.url.slice(f.url.indexOf(',') + 1) }));
     this.draft.set('');
     this.files.set([]);
+    this.pastes.set([]);
+    this.peek.set(null);
     this.stick = true;
-    await this.store.run('chatSend', { taskId: this.task().id, text, images });
+    if (this.chat()?.state !== 'READY') { this.store.enqueue(this.task().id, text, images); return; }
+    await this.store.chatSend(this.task().id, text, images);
+  }
+  // ---- side threads (inline): a read-only agent session answers questions about one message ----
+  readonly thOpen = signal<Set<string>>(new Set());
+  readonly thDraft = signal<Record<string, string>>({});
+  /** The thread whose "Add to main" choices (short summary / whole thread) are showing. */
+  readonly thMenu = signal<string | null>(null);
+  hasAnswer(sd: SideDto | null) { return !!sd && sd.items.some((i) => i.kind === 'agent'); }
+  /** Pins every question and answer of a thread, as a short summary (the start of each answer) or whole. Pinned again, it replaces what was pinned before. */
+  exportThread(anchor: ChatItemDto, sd: SideDto, mode: 'short' | 'whole') {
+    const tid = this.task().id;
+    sd.items.forEach((m, i) => {
+      if (m.kind !== 'agent') return;
+      const q = [...sd.items.slice(0, i)].reverse().find((x) => x.kind === 'user')?.text ?? '';
+      const t = m.text.replace(/\s+/g, ' ').trim();
+      this.store.pin(tid, { id: anchor.id + ':' + m.id, anchorId: anchor.id, anchorText: anchor.text, q, a: mode === 'short' && t.length > 240 ? t.slice(0, 240) + '…' : mode === 'short' ? t : m.text });
+    });
+    this.thMenu.set(null);
+  }
+  canBranch() { const s = this.chat()?.state; return !this.task().ghost && !this.task().inTerminal && !!s && s !== 'STOPPED' && s !== 'ERROR'; }
+  side(id: string) { return this.chat()?.sides?.[id] ?? null; }
+  qCount(sd: SideDto) { return sd.items.filter((i) => i.kind === 'user').length; }
+  lastAnswer(sd: SideDto) { return [...sd.items].reverse().find((i) => i.kind === 'agent')?.text ?? '…'; }
+  headOf(t: string) { const s = t.replace(/\s+/g, ' ').trim(); return s.length > 90 ? s.slice(0, 90) + '…' : s; }
+  setTh(id: string, v: string) { this.thDraft.update((d) => ({ ...d, [id]: v })); }
+  openThread(id: string) {
+    this.thOpen.update((s) => new Set(s).add(id));
+    setTimeout(() => (this.host.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.inl input').forEach((e) => { if (!e.value) e.focus(); }), 0);
+  }
+  collapseThread(id: string) { this.thOpen.update((s) => { const n = new Set(s); n.delete(id); return n; }); }
+  async discardThread(id: string) { this.collapseThread(id); await this.store.run('sideClose', { taskId: this.task().id, anchorId: id }); }
+  async askThread(id: string) {
+    const text = (this.thDraft()[id] ?? '').trim();
+    if (!text) return;
+    this.setTh(id, '');
+    const r = await this.store.run('sideAsk', { taskId: this.task().id, anchorId: id, text });
+    if (r === undefined) this.setTh(id, text); // refused (still answering, agent stopped): keep what was typed
+  }
+  pinAnswer(anchor: ChatItemDto, sd: SideDto, m: { id: string; text: string }) {
+    const key = anchor.id + ':' + m.id, tid = this.task().id;
+    if (this.store.isPinned(tid, key)) { this.store.unpin(tid, key); return; }
+    const at = sd.items.findIndex((i) => i.id === m.id);
+    const q = [...sd.items.slice(0, at)].reverse().find((i) => i.kind === 'user')?.text ?? '';
+    this.store.pin(tid, { id: key, anchorId: anchor.id, anchorText: anchor.text, q, a: m.text });
   }
   cancel() { this.store.run('chatCancel', { taskId: this.task().id }); }
   answer(requestId: string | number, optionId: string) { this.store.run('chatAnswer', { taskId: this.task().id, requestId, optionId }); }

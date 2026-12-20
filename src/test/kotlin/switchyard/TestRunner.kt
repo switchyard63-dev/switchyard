@@ -93,6 +93,15 @@ fun main() {
         ChatStatusTest(),
         AgentsTest(),
         ReadOnlyGuardTest(),
+        RunDetectTests(),
+        RunPlannerTests(),
+        SideThreadTests(),
+        GhostChatTests(),
+        ReviewFlowTests(),
+        RunPortsTests(),
+        RunDetectAngularTests(),
+        RunDetectAnyProjectTests(),
+        AgentDocsTests(),
     )
     var passed = 0
     val failures = ArrayList<String>()

@@ -12,6 +12,11 @@ import javax.swing.SwingConstants
 
 /** The "Switchyard" tool window: one JCEF-hosted web UI per IDE window. Design Mode panes open as extra tabs. */
 class SwitchyardToolWindowFactory : ToolWindowFactory, DumbAware {
+    /** Runs when the tool window is registered, also while it is hidden: puts its button back in the sidebar if it was removed from there. */
+    override fun init(toolWindow: ToolWindow) {
+        toolWindow.setShowStripeButton(true)
+    }
+
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
         val contents = ContentFactory.getInstance()
         if (!JBCefApp.isSupported()) {
@@ -32,8 +37,12 @@ class SwitchyardToolWindowFactory : ToolWindowFactory, DumbAware {
 
         fun createDesignPane(taskId: String, url: String) {
             val title = "Design: " + (SwitchyardApp.get().registry().task(taskId)?.ticket ?: "")
-            val pane = DesignModePane(project, taskId, url) { id, pick -> handler.sendPick(id, pick) }
+            var created: com.intellij.ui.content.Content? = null
+            val pane = DesignModePane(project, taskId, url, { id, pick -> handler.sendPick(id, pick) }) {
+                created?.let { toolWindow.contentManager.removeContent(it, true) }
+            }
             val content = contents.createContent(pane.component, title, false)
+            created = content
             content.isCloseable = true
             content.setDisposer(pane)
             toolWindow.contentManager.addContent(content)

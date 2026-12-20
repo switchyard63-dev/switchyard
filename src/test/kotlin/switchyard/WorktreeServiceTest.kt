@@ -36,7 +36,7 @@ class WorktreeServiceTest {
         val e = env(2)
         val plan = service.plan(e.workspace, request("r1", "r2"))
         assertEquals("tb-1", plan.slug)
-        assertEquals("switchyard/tb-1", plan.branch)
+        assertEquals("Add-login", plan.branch)
         assertEquals(2, plan.worktrees.size)
         check(plan.worktrees[0].path.endsWith("repo1.switchyard${File.separator}tb-1"), plan.worktrees[0].path)
         check(!File(plan.worktrees[0].path).exists(), "plan must not touch the disk")
@@ -49,7 +49,7 @@ class WorktreeServiceTest {
         assertEquals(TaskStatus.WAITING, task.status)
         for (wt in task.worktrees) {
             check(File(wt.worktreePath, "src/app.txt").isFile, "worktree missing files: ${wt.worktreePath}")
-            assertEquals("switchyard/tb-1", service.currentBranch(wt.worktreePath))
+            assertEquals("Add-login", service.currentBranch(wt.worktreePath))
         }
     }
 
@@ -62,14 +62,14 @@ class WorktreeServiceTest {
         check(r is CreateResult.Failed, "expected failure, got $r")
         for (i in 0..1) {
             check(!File(e.repos[i].parentFile, "repo${i + 1}.switchyard${File.separator}tb-1").exists(), "worktree left behind in repo${i + 1}")
-            check(!git.run(e.repos[i], "rev-parse", "--verify", "--quiet", "refs/heads/switchyard/tb-1").ok, "branch left behind in repo${i + 1}")
+            check(!git.run(e.repos[i], "rev-parse", "--verify", "--quiet", "refs/heads/Add-login").ok, "branch left behind in repo${i + 1}")
             check(git.run(e.repos[i], "worktree", "list").out().lines().size == 1, "worktree still registered in repo${i + 1}")
         }
     }
 
     fun testCreateRefusesAnExistingBranchWithoutTouchingTheDisk() {
         val e = env(2)
-        git.run(e.repos[1], "branch", "switchyard/tb-1")
+        git.run(e.repos[1], "branch", "Add-login")
         val r = service.create(e.workspace, request("r1", "r2"), "t1", 1L, 100)
         check(r is CreateResult.Failed, "expected failure")
         check((r as CreateResult.Failed).message.contains("already exists"), r.message)

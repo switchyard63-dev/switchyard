@@ -25,6 +25,16 @@ dependencies {
 intellijPlatform {
     pluginConfiguration {
         changeNotes = """
+            <b>0.2.0</b>
+            <ul>
+              <li><b>Review by merge request:</b> a task's branch is named from its title and cut from origin/develop (or any base you pick per repo). Push for review from the new Reviews page, follow the GitLab merge request link, and the task finishes once every repo has merged. Update from the base branch with one click.</li>
+              <li><b>Ghost chat:</b> a throwaway chat with no repos or context for quick questions. It disappears when you close it or the IDE.</li>
+              <li><b>Side threads:</b> ask about any agent message in a small inline thread without touching the main chat, and add the answer back when you want it.</li>
+              <li><b>Run:</b> start your app per repo with its own port, so several tasks run side by side; the live address fills in for you.</li>
+              <li><b>Stats:</b> project statistics with date labels, daily, weekly, monthly and yearly zoom, and bar or line charts. A Models tab with ratings, sub-agent and effort controls.</li>
+              <li><b>Nicer chat:</b> replies render as Markdown (tables, task lists, code, links with site icons), pasted text collapses to a line count, image previews, and queued messages.</li>
+              <li>Design Mode select toggle, a Dashboard and Documents tab, "Needs you" and "Ready for you" statuses, and many fixes.</li>
+            </ul>
             <b>0.1.0</b> First release: multi-repo tasks with git worktrees, chat with GitHub Copilot CLI or Claude Code,
             inline review comments, tiled panes, progress tracking, per-repo instructions and read-only repos.
         """.trimIndent()

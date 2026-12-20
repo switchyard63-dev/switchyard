@@ -1,7 +1,8 @@
-import { AppState, ChatDto, TaskDto } from './types';
+import { ChatItemDto, StatsDto, AppState, ChatDto, TaskDto } from './types';
 
 /** Fake plugin for running the UI in a normal browser. Only the calls the screens need. */
 export class MockBackend {
+  private sub = '';
   private s: AppState = {
     ide: 'Browser mock', activeWorkspaceId: 'w1',
     workspaces: [{ id: 'w1', name: 'Shop', repos: [
@@ -14,10 +15,15 @@ export class MockBackend {
   private chatFor(id: string): ChatDto {
     return (this.chats[id] ??= {
       state: id === 't2' ? 'WAITING' : id === 't1' ? 'WORKING' : 'READY', sessionId: 's1', turnStartedAt: Date.now() - 42000, error: null,
+      stats: mockStats(id === 't1' ? 5 : id === 't2' ? 9 : 3),
+      usage: { effortId: 'medium', efforts: [{ id: 'low', name: 'Low' }, { id: 'medium', name: 'Medium' }, { id: 'high', name: 'High' }, { id: 'xhigh', name: 'Extra high' }, { id: 'max', name: 'Max' }], model: 'Claude Sonnet 4.5', modelId: 'sonnet', models: [{ id: 'default', name: 'Default (recommended)', description: 'Opus 4.1 for complex work, Sonnet 4.5 for the rest' }, { id: 'sonnet', name: 'Claude Sonnet 4.5', description: 'Best for everyday tasks' }, { id: 'opus', name: 'Claude Opus 4.1', description: 'Most capable, for complex reasoning' }, { id: 'haiku', name: 'Claude Haiku 4.5', description: 'Fastest, for quick answers' }], contextUsed: 58000, contextSize: 200000, inputTokens: 91200, outputTokens: 14300, totalTokens: 105500, cost: 0.42, currency: 'USD' },
       commands: [{ name: 'compact', description: 'Summarise the conversation to free context', hint: '' }, { name: 'review', description: 'Review the changes', hint: 'what to review' }, { name: 'init', description: 'Create project instructions', hint: '' }],
       items: [
+        ...(id === 't1' ? mockSubagents() : []),
         { id: 'i1', kind: 'user', text: 'Add an export button to the orders page and an endpoint to back it', title: '', toolKind: '', status: '', output: '', diffs: [], locations: [], entries: [], permission: null },
+        { id: 'i1b', kind: 'user', text: 'Here is the design\n📎 design.png', title: '', toolKind: '', status: '', output: '', diffs: [], locations: [], entries: [], permission: null },
         { id: 'i2', kind: 'agent', text: "I'll start with the API route, then wire the button.\n\nPlan:\n- Add `GET /orders/export` to **orders-api**\n- Add the button in `OrdersPage`", title: '', toolKind: '', status: '', output: '', diffs: [], locations: [], entries: [], permission: null },
+        { id: 'i2b', kind: 'agent', text: "Checklist:\n- [x] Add the route\n- [ ] Add the button\n\n| Loaf | Price |\n|---|---|\n| Warburtons (400g) | about £1.00 |\n| Hovis (400g) | about £1.16 |\n\nSources:\n- [Trolley grocery price index: Bread](https://www.trolley.co.uk/grocery-price-index/?category=Bread)\n- *Done* and ~~old~~ see https://example.com/docs.", title: '', toolKind: '', status: '', output: '', diffs: [], locations: [], entries: [], permission: null },
         { id: 'ip', kind: 'plan', text: '', title: '', toolKind: '', status: '', output: '', diffs: [], locations: [], permission: null, entries: [
           { content: 'Step 0: scaffold the project', status: 'completed', startedAt: Date.now() - 600000, doneAt: Date.now() - 480000 },
           { content: 'Step 1: add the registry store', status: 'completed', startedAt: Date.now() - 480000, doneAt: Date.now() - 300000 },
@@ -38,15 +44,66 @@ export class MockBackend {
     this.s.tasks = [this.task('t1', 'TB-101', 'Add login', 'WORKING', 'Working', [3, 1, 0]), this.task('t2', 'TB-102', 'Order export', 'WAITING', 'Waiting on you', [2, 0, 0]), this.task('t3', 'TB-90', 'Fix footer', 'DONE', 'Done', [0, 0, 0])];
   }
   private task(id: string, ticket: string, title: string, status: any, label: string, n: number[]): TaskDto {
-    return { id, workspaceId: 'w1', ticket, title, slug: ticket.toLowerCase(), branch: 'switchyard/' + ticket.toLowerCase(), primaryRepoId: 'r1', status, statusLabel: label, agent: id === 't1' ? 'claude' : 'copilot', agentLabel: id === 't1' ? 'Claude Code' : 'GitHub Copilot CLI', inTerminal: false, ideDatabase: id === 't1', designDir: id === 't1' ? 'C:/design/shop' : '', databaseHint: id === 't1' ? 'shop-dev' : '', readOnlyRepos: id === 't1' ? [{ repoId: 'r9', name: 'shop-db', path: 'C:/repos/shop-db' }] : [], source: 'HOOKS', createdAt: Date.now() - (id === 't3' ? 86400000 * 3 : id === 't2' ? 3600000 : 600000), portOffset: 100, unsentComments: id === 't1' ? 2 : 0,
+    return { id, workspaceId: 'w1', ticket, title, slug: ticket.toLowerCase(), branch: 'switchyard/' + ticket.toLowerCase(), primaryRepoId: 'r1', status, statusLabel: label, agent: id === 't1' ? 'claude' : 'copilot', agentLabel: id === 't1' ? 'Claude Code' : 'GitHub Copilot CLI', inTerminal: false, ideDatabase: id === 't1', designDir: id === 't1' ? 'C:/design/shop' : '', databaseHint: id === 't1' ? 'shop-dev' : '', readOnlyRepos: id === 't1' ? [{ repoId: 'r9', name: 'shop-db', path: 'C:/repos/shop-db' }] : [], source: 'HOOKS', createdAt: Date.now() - (id === 't3' ? 86400000 * 3 : id === 't2' ? 3600000 : 600000), doneAt: id === 't3' ? Date.now() - 86400000 * 2 : undefined, portOffset: 100, unsentComments: id === 't1' ? 2 : 0,
       repos: this.s.workspaces[0].repos.map((r, i) => ({ repoId: r.id, name: r.name, worktreePath: r.path + '.switchyard/' + ticket.toLowerCase(), baseBranch: r.defaultBranch, merged: status === 'DONE', isPrimary: i === 0, changed: n[i], ahead: n[i] ? 1 : 0, uncommitted: n[i] > 1, error: null })) };
   }
   async handle(type: string, p: Record<string, any>): Promise<any> {
     switch (type) {
       case 'getState': return this.s;
       case 'setActiveWorkspace': this.s.activeWorkspaceId = p['id']; return this.s;
-      case 'planTask': return { slug: String(p['ticket']).toLowerCase(), branch: 'switchyard/' + String(p['ticket']).toLowerCase(), worktrees: (p['repoIds'] as string[]).map((id) => ({ repoId: id, repoName: id, path: 'C:/src/' + id + '.switchyard/x', baseBranch: 'main' })) };
+      case 'planTask': return { slug: String(p['ticket']).toLowerCase(), branch: String(p['title'] || p['ticket']).trim().replace(/[^A-Za-z0-9._\/-]+/g, '-').replace(/-{2,}/g, '-').replace(/^-|-$/g, '') || 'task', worktrees: (p['repoIds'] as string[]).map((id) => ({ repoId: id, repoName: id, path: 'C:/src/' + id + '.switchyard/x', baseBranch: 'main' })) };
       case 'getChanges': return this.s.workspaces[0].repos.map((r, i) => ({ repoId: r.id, merged: false, files: i === 0 ? [{ path: 'src/login.ts', kind: 'A', added: 40, removed: 0, untracked: false, oldPath: null }, { path: 'src/app.ts', kind: 'M', added: 3, removed: 1, untracked: false, oldPath: null }] : [] }));
+      case 'dailyStats': {
+        const o: Record<string, unknown> = {}; const n = new Date();
+        for (let i = 0; i < 400; i++) { if (i % 4 === 3) continue; const d = new Date(n.getTime() - i * 86_400_000); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          const f = 1 + ((i * 7) % 5); o[k] = { inputTokens: 40000 * f, outputTokens: 6000 * f, totalTokens: 46000 * f, cost: 0.2 * f, workingMs: 600_000 * f, turns: 2 * f, toolCalls: 9 * f }; }
+        return o;
+      }
+      case 'projectStats': return {
+        t1: { inputTokens: 91200, outputTokens: 14300, totalTokens: 105500, cost: 0.42, workingMs: 1_405_000, waitingMs: 260_000, turns: 5, toolCalls: 31, subagents: 2, model: 'Claude Sonnet 4.5', sessions: 1 },
+        t2: { inputTokens: 210000, outputTokens: 31000, totalTokens: 241000, cost: 1.1, workingMs: 3_300_000, waitingMs: 900_000, turns: 9, toolCalls: 52, subagents: 0, model: 'GPT-5', sessions: 2 },
+        t3: { inputTokens: 60000, outputTokens: 9000, totalTokens: 69000, cost: 0.31, workingMs: 1_100_000, waitingMs: 120_000, turns: 4, toolCalls: 18, subagents: 0, model: 'Claude Sonnet 4.5', sessions: 1 },
+      };
+      case 'modelCatalog': return { fetchedAt: Date.now(), stale: false, arena: { date: '2026-11-09', boards: {
+        overall: [{ name: 'Claude Opus 4.1 (thinking)', org: 'Anthropic', rating: 1448, rank: 9, votes: 31000 }, { name: 'Claude Sonnet 4.5', org: 'Anthropic', rating: 1438, rank: 14, votes: 22000 }, { name: 'Claude Haiku 4.5', org: 'Anthropic', rating: 1405, rank: 31, votes: 12000 }, { name: 'GPT-5 (high)', org: 'OpenAI', rating: 1460, rank: 5, votes: 40000 }, { name: 'Gemini 2.5 Pro', org: 'Google', rating: 1455, rank: 7, votes: 90000 }],
+        coding: [{ name: 'Claude Opus 4.1 (thinking)', org: 'Anthropic', rating: 1490, rank: 3, votes: 15000 }, { name: 'Claude Sonnet 4.5', org: 'Anthropic', rating: 1485, rank: 5, votes: 11000 }, { name: 'GPT-5 (high)', org: 'OpenAI', rating: 1470, rank: 8, votes: 18000 }, { name: 'Gemini 2.5 Pro', org: 'Google', rating: 1440, rank: 15, votes: 30000 }] } }, models: [
+        { provider: 'anthropic', id: 'claude-sonnet-4-5-20250929', name: 'Claude Sonnet 4.5', context: 200000, output: 64000, costIn: 3, costOut: 15, reasoning: true, tools: true, attachments: true, released: '2025-09-29' },
+        { provider: 'anthropic', id: 'claude-opus-4-1-20250805', name: 'Claude Opus 4.1', context: 200000, output: 32000, costIn: 15, costOut: 75, reasoning: true, tools: true, attachments: true, released: '2025-08-05' },
+        { provider: 'anthropic', id: 'claude-haiku-4-5-20251001', name: 'Claude Haiku 4.5', context: 200000, output: 64000, costIn: 1, costOut: 5, reasoning: true, tools: true, attachments: true, released: '2025-10-15' },
+        { provider: 'openai', id: 'gpt-5', name: 'GPT-5', context: 400000, output: 128000, costIn: 1.25, costOut: 10, reasoning: true, tools: true, attachments: true, released: '2025-08-07' },
+        { provider: 'google', id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', context: 1048576, output: 65536, costIn: 1.25, costOut: 10, reasoning: true, tools: true, attachments: true, released: '2025-03-20' },
+      ] };
+      case 'chatSetModel': { const c = this.chatFor(p['taskId']); const m = c.usage?.models?.find((x) => x.id === p['modelId']); if (c.usage && m) { c.usage.modelId = m.id; c.usage.model = m.name; } this.emit('chat', { taskId: p['taskId'], chat: c }); return null; }
+      case 'chatCancel': { const c = this.chatFor(p['taskId']); c.items.forEach((i) => (i.permission = null)); c.state = 'READY'; this.emit('chat', { taskId: p['taskId'], chat: c }); return null; }
+      case 'chatSetEffort': { const c = this.chatFor(p['taskId']); if (c.usage) c.usage.effortId = String(p['value']); this.emit('chat', { taskId: p['taskId'], chat: c }); return null; }
+      case 'sideAsk': {
+        const c = this.chatFor(p['taskId']); const anchor = String(p['anchorId']); const q = String(p['text']);
+        const sd = ((c.sides ??= {})[anchor] ??= { state: 'READY', error: null, items: [] });
+        if (sd.state !== 'READY') throw new Error('This thread is still answering. Wait for it, then ask again.');
+        sd.items.push({ id: 'q' + Date.now(), kind: 'user', text: q }); sd.state = 'WORKING'; this.emit('chat', { taskId: p['taskId'], chat: c });
+        setTimeout(() => { sd.items.push({ id: 'r' + Date.now(), kind: 'agent', text: /date|utc/i.test(q) ? 'Dates are exported as UTC ISO 8601, for example `2026-12-20T14:03:00Z`, because the API stores them that way.' : 'The escaper is 12 lines and the three tests cover commas, quotes and newlines.' }); sd.state = 'READY'; this.emit('chat', { taskId: p['taskId'], chat: c }); }, 600);
+        return null;
+      }
+      case 'repoBranches': return { branches: ['develop', 'main', 'release/2.4', 'feature/checkout'], default: 'develop' };
+      case 'reviewPush': {
+        const t = this.s.tasks.find((x) => x.id === p['taskId']); if (!t) return { results: [] };
+        const results = t.repos.map((r) => (r.changed > 0 ? { repoId: r.repoId, outcome: 'PUSHED', message: '', url: 'https://gitlab.example.com/team/' + r.name + '/-/merge_requests/' + (300 + t.repos.indexOf(r)), committed: false } : { repoId: r.repoId, outcome: 'NOTHING_TO_PUSH', message: 'No changes in this repo.', url: '', committed: false }));
+        for (const x of results) { const r = t.repos.find((y) => y.repoId === x.repoId)!; if (x.outcome === 'PUSHED') { r.pushed = true; r.mrUrl = x.url; } else r.merged = true; }
+        this.emit('state', { ...this.s }); return { results };
+      }
+      case 'reviewCheck': { const t = this.s.tasks.find((x) => x.id === p['taskId']); const all = !!t && t.repos.every((r) => r.merged || r.pushed); if (t && all) { t.repos.forEach((r) => (r.merged = true)); t.status = 'DONE'; } this.emit('state', { ...this.s }); return { done: all, merged: {} }; }
+      case 'reviewUpdate': return { outcome: 'UPDATED', message: 'Merged the latest develop into the branch.', conflictFiles: [] };
+      case 'reviewMarkMerged': { const t = this.s.tasks.find((x) => x.id === p['taskId']); const r = t?.repos.find((y) => y.repoId === p['repoId']); if (r) r.merged = true; if (t && t.repos.every((y) => y.merged)) t.status = 'DONE'; this.emit('state', { ...this.s }); return null; }
+      case 'openMergeRequest': return null;
+      case 'openLink': return null;
+      case 'ghostOpen': {
+        const id = 'ghost-' + (this.s.ghosts?.length ?? 0) + Math.floor(Math.random() * 1000); const agent = p['agent'] === 'claude' ? 'claude' : 'copilot';
+        (this.s.ghosts ??= []).push({ id, agent, agentLabel: agent === 'claude' ? 'Claude Code' : 'GitHub Copilot CLI', createdAt: Date.now() });
+        this.chats[id] = { ...this.chatFor('t3'), state: 'READY', items: [], stats: undefined } as unknown as ChatDto;
+        this.emit('state', { ...this.s }); return { id };
+      }
+      case 'ghostClose': { this.s.ghosts = (this.s.ghosts ?? []).filter((g) => g.id !== p['id']); delete this.chats[p['id']]; this.emit('state', { ...this.s }); return null; }
+      case 'sideClose': { const c = this.chatFor(p['taskId']); if (c.sides) delete c.sides[String(p['anchorId'])]; this.emit('chat', { taskId: p['taskId'], chat: c }); return null; }
       case 'chatGet': case 'chatOpen': return this.chatFor(p['taskId']);
       case 'chatSend': {
         const c = this.chatFor(p['taskId']);
@@ -56,7 +113,7 @@ export class MockBackend {
         setTimeout(() => { c.items.push({ id: 'a' + Date.now(), kind: 'agent', text: 'Done. (mock reply)', title: '', toolKind: '', status: '', output: '', diffs: [], locations: [], entries: [], permission: null }); c.state = 'READY'; this.emit('chat', { taskId: p['taskId'], chat: c }); }, 1200);
         return null;
       }
-      case 'chatAnswer': { const c = this.chatFor(p['taskId']); c.items.forEach((i) => (i.permission = null)); c.state = 'WORKING'; this.emit('chat', { taskId: p['taskId'], chat: c }); return null; }
+      case 'chatAnswer': { const c = this.chatFor(p['taskId']); c.items.forEach((i) => (i.permission = null)); c.state = 'WORKING'; this.emit('chat', { taskId: p['taskId'], chat: c }); setTimeout(() => { c.state = 'READY'; this.emit('chat', { taskId: p['taskId'], chat: c }); }, 900); return null; }
       case 'getComments': return [{ id: 'c1', taskId: p['taskId'], repoId: 'r1', filePath: 'src/app.ts', line: 9, text: 'Missing null check', sent: false }];
       case 'completePlan': return { order: this.s.workspaces[0].repos.map((r) => ({ repoId: r.id, name: r.name, baseBranch: r.defaultBranch, merged: false })), message: 'Switchyard: TB-101 Add login', unsentComments: 2 };
       case 'completeTask': return { completed: true, results: this.s.workspaces[0].repos.map((r) => ({ repoId: r.id, outcome: 'PUSHED', message: '', conflictFiles: [] })) };
@@ -64,9 +121,55 @@ export class MockBackend {
       case 'hooksInstall': this.s.hooks.installed = true; return this.s.hooks;
       case 'hooksUninstall': this.s.hooks.installed = false; return this.s.hooks;
       case 'setRepoInstructions': { const r = this.s.workspaces[0].repos.find((x) => x.id === p['repoId']); if (r) r.instructions = String(p['text'] ?? ''); this.emit('state', this.s); return this.s; }
+      case 'setRepoRun': { const r = this.s.workspaces[0].repos.find((x) => x.id === p['repoId']); if (r) { r.runCommand = String(p['command'] ?? ''); r.runUrl = String(p['url'] ?? ''); } this.emit('state', this.s); return this.s; }
+      case 'attachmentData': return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500'><rect width='800' height='500' fill='%234a6cf7'/><circle cx='400' cy='250' r='120' fill='white'/></svg>";
+      case 'openAttachment': case 'attachmentOpen': return null;
+      case 'agentDocs': return [
+        { source: 'agent', repoId: 'r1', repoName: 'web-ui', file: 'docs/PLAN.md', name: 'PLAN.md', path: 'docs/PLAN.md', size: 5120, createdAt: Date.now() - 120000, kind: 'text' },
+        { source: 'agent', repoId: 'r2', repoName: 'orders-api', file: 'NOTES.md', name: 'NOTES.md', path: 'NOTES.md', size: 1840, createdAt: Date.now() - 7200000, kind: 'text' }];
+      case 'fileOpen': return null;
+      case 'attachments': return [
+        { file: '1797746087260-Policy_L05.pdf', name: 'Policy_L05.pdf', path: 'C:\\Users\\you\\.switchyard\\attachments\\t1\\1797746087260-Policy_L05.pdf', size: 482113, createdAt: Date.now() - 600000, kind: 'pdf' },
+        { file: '1797746012524-image.png', name: 'image.png', path: 'C:\\x\\image.png', size: 90311, createdAt: Date.now() - 3600000, kind: 'image' },
+        { file: '1797745433390-notes.md', name: 'notes.md', path: 'C:\\x\\notes.md', size: 2210, createdAt: Date.now() - 86400000, kind: 'text' }];
+      case 'restartRun': case 'openRunUrl': case 'openFolder': case 'openFile': return null;
+      case 'getSettings': return { copilotExe: 'copilot', claudeAcp: '', claudeExe: 'claude', ideMcpUrl: '', subagentModel: this.sub };
+      case 'setSettings': if (p['subagentModel'] !== undefined) this.sub = String(p['subagentModel']); return { subagentModel: this.sub };
+      case 'chatRestart': return this.chatFor(p['taskId']);
+      case 'detectRun': return p['repoId'] === 'r1' ? { command: 'npm start', url: 'http://localhost:4200', source: 'package.json' } : p['repoId'] === 'r2' ? { command: 'dotnet run --project Api/Api.csproj', url: 'http://localhost:5001', source: 'launchSettings.json' } : null;
+      case 'runRepo': case 'stopRun': { const t = this.s.tasks.find((x) => x.id === p['taskId']); const r = t?.repos.find((x) => x.repoId === p['repoId']); if (r) { r.running = type === 'runRepo'; r.runUrl = r.running ? 'http://localhost:' + (4200 + this.s.tasks.filter((x) => x.id !== p['taskId'] && x.repos.some((y) => y.repoId === p['repoId'] && y.running)).length) : null; } this.emit('state', this.s); return null; }
       case 'setDesignDir': { const t = this.s.tasks.find((x) => x.id === p['taskId']); if (t) t.designDir = String(p['path'] ?? ''); this.emit('state', this.s); return this.s; }
       case 'pickFolder': return { path: 'C:/src/new-repo' };
       default: this.emit('state', this.s); return null;
     }
   }
+}
+
+/** Plausible statistics for the browser preview: nine turns over the last hour, context growing from 8k to 58k. */
+function mockStats(n = 9): StatsDto {
+  const now = Date.now(), turns: StatsDto['turns'] = [], samples: StatsDto['samples'] = [];
+  let t = now - 62 * 60_000, ctx = 8000, tot = 0;
+  const dur = [140, 95, 260, 80, 410, 170, 120, 300, 90].slice(0, n), wait = [0, 20, 45, 0, 120, 0, 15, 60, 0], inn = [9000, 7000, 16000, 6000, 24000, 11000, 8000, 19000, 5000];
+  for (let i = 0; i < dur.length; i++) {
+    const end = t + dur[i] * 1000, out = Math.round(inn[i] * 0.16); ctx += Math.round((inn[i] + out) * 0.55); tot += inn[i] + out;
+    turns.push({ n: i + 1, startedAt: t, endedAt: end, waitedMs: wait[i] * 1000, inputTokens: inn[i], outputTokens: out, totalTokens: inn[i] + out, tools: 2 + (i % 5), ctxUsed: ctx });
+    for (let k = 1; k <= 3; k++) samples.push([t + (dur[i] * 1000 * k) / 3, ctx - Math.round(((3 - k) / 3) * (inn[i] * 0.3)), tot - Math.round(((3 - k) / 3) * out), 0.05 * (i + 1) + k * 0.01]);
+    t = end + 240_000;
+  }
+  return { turns, current: null, samples, toolCalls: 31 };
+}
+
+/** Two sub-agents for the browser preview: one finished with three calls, one still running. */
+function mockSubagents(): ChatItemDto[] {
+  const base = { text: '', title: '', toolKind: '', status: '', output: '', diffs: [], locations: [], entries: [], permission: null };
+  const t = Date.now();
+  return [
+    { ...base, id: 'sa1', kind: 'tool', title: 'Task', toolKind: 'think', status: 'completed', subagent: true, agentType: 'code-reviewer', desc: 'Review the export endpoint', text: 'Review the new GET /orders/export route for auth, paging and CSV escaping.', startedAt: t - 300000, doneAt: t - 210000, output: 'Looks right. Two notes: the route is missing the auth guard, and values starting with = should be escaped.' },
+    { ...base, id: 'sa1a', kind: 'tool', title: 'Read orders-api/src/routes/orders.ts', toolKind: 'read', status: 'completed', parentId: 'sa1' },
+    { ...base, id: 'sa1b', kind: 'tool', title: 'Grep requireAuth', toolKind: 'search', status: 'completed', parentId: 'sa1' },
+    { ...base, id: 'sa1c', kind: 'tool', title: 'Read orders-api/src/lib/csv.ts', toolKind: 'read', status: 'completed', parentId: 'sa1' },
+    { ...base, id: 'sa2', kind: 'tool', title: 'Task', toolKind: 'think', status: 'in_progress', subagent: true, agentType: 'test-writer', desc: 'Write tests for the export button', text: 'Add component tests for OrdersPage export.', startedAt: t - 45000 },
+    { ...base, id: 'sa2a', kind: 'tool', title: 'Read web-ui/src/app/orders.page.ts', toolKind: 'read', status: 'completed', parentId: 'sa2' },
+    { ...base, id: 'sa2b', kind: 'tool', title: 'Edit web-ui/src/app/orders.page.spec.ts', toolKind: 'edit', status: 'in_progress', parentId: 'sa2' },
+  ];
 }

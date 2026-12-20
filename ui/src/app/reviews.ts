@@ -1,0 +1,128 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { Store } from './store';
+import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
+
+interface PushResultDto { repoId: string; outcome: string; message: string; url: string; committed: boolean }
+
+/**
+ * Reviews: every Task that is not finished, with what each repo would send for review. Push sends the Task's branch (named after its title)
+ * to origin and GitLab opens the merge request; Switchyard never merges into the base branch itself.
+ */
+@Component({
+  selector: 'sy-reviews',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+  <div class="page"><div class="pg wide">
+    <div class="pgh"><h1>Reviews · {{ store.workspace()?.name ?? 'Project' }}</h1><span class="chip">{{ tasks().length }} open</span></div>
+    <div class="mu" style="margin-bottom:12px">Push sends each repo's branch to origin and GitLab creates the merge request. You confirm and merge it in GitLab; this page never merges into develop.</div>
+    @if (!tasks().length) { <div class="empty">No open tasks to review.</div> }
+    @for (t of tasks(); track t.id) {
+      <div class="rvw" [class.on]="t.id === store.selectedTaskId()">
+        <div class="rvw-h">
+          <div><b>{{ t.ticket }} {{ t.title }}</b><div class="mu mono">{{ t.branch }}</div></div>
+          <span class="pill" [class.g]="stateOf(t) === 'Merged'" [class.w]="stateOf(t) === 'In review'">{{ stateOf(t) }}</span>
+        </div>
+        @for (r of t.repos; track r.repoId) {
+          <div class="rvw-r">
+            <div class="rvw-rh">
+              <b>{{ r.name }}</b>
+              <span class="mu mono">{{ t.branch }} → {{ r.baseBranch }}</span>
+              <span class="mu">{{ summary(t.id, r) }}</span>
+              <span class="sp"></span>
+              <span class="pill" [class.g]="repoState(r) === 'Merged'" [class.w]="repoState(r) === 'Pushed'">{{ repoState(r) }}</span>
+            </div>
+            @for (f of files(t.id, r.repoId); track f.path) {
+              <div class="rvw-f" (click)="openDiff(t.id, r.repoId, f.path)"><span class="mono">{{ f.path }}</span><span class="mu"><span class="ad">+{{ f.added }}</span> <span class="rm">−{{ f.removed }}</span></span></div>
+            }
+            @if (r.pushed && !r.merged) {
+              <div class="bar" style="margin-top:6px">
+                @if (r.mrUrl) { <button class="ghost" (click)="store.run('openMergeRequest', { taskId: t.id, repoId: r.repoId })">Open merge request ↗</button> }
+                @else { <span class="mu">Pushed. GitLab printed no merge request link; open the repo in GitLab.</span> }
+                <span class="sp"></span>
+                <button class="ghost" title="Merge the latest {{ r.baseBranch }} into this branch" (click)="update(t, r)">Update from {{ r.baseBranch }}</button>
+                <button class="ghost" [title]="'Mark merged when the check cannot see it'" (click)="markMerged(t, r)">{{ sure() === t.id + r.repoId ? 'Sure?' : 'Mark merged' }}</button>
+              </div>
+            } @else if (!r.merged) {
+              <div class="bar" style="margin-top:6px"><span class="sp"></span><button class="ghost" title="Merge the latest {{ r.baseBranch }} into this branch" (click)="update(t, r)">Update from {{ r.baseBranch }}</button></div>
+            }
+            @if (note(t.id, r.repoId); as n) { <div class="rvw-n" [class.err]="isBad(t.id, r.repoId)">{{ n }}</div> }
+          </div>
+        }
+        <div class="rvw-f2">
+          <label class="k">Commit message and merge request title</label>
+          <input class="w" [value]="message(t)" (input)="setMessage(t.id, $any($event.target).value)" />
+          <div class="bar" style="margin-top:8px">
+            <label class="mu"><input type="checkbox" [checked]="squash()[t.id]" (change)="setSquash(t.id, $any($event.target).checked)" /> Squash into one commit (before the first push only)</label>
+            <span class="sp"></span>
+            <button class="out" [disabled]="busy() === t.id || !anyPushed(t)" (click)="check(t)">Check merge status</button>
+            <button class="pri" [disabled]="busy() === t.id || allMerged(t)" (click)="push(t)">{{ busy() === t.id ? 'Working…' : anyPushed(t) ? 'Push again' : 'Push for review' }}</button>
+          </div>
+        </div>
+      </div>
+    }
+  </div></div>`,
+})
+export class Reviews {
+  readonly store = inject(Store);
+  readonly tasks = computed(() => this.store.tasks().filter((t) => t.repos.length && t.status !== 'DONE')
+    .sort((a, b) => Number(b.id === this.store.selectedTaskId()) - Number(a.id === this.store.selectedTaskId())));
+  readonly changes = signal<Record<string, RepoChangesDto[]>>({});
+  readonly msgs = signal<Record<string, string>>({});
+  readonly squash = signal<Record<string, boolean>>({});
+  readonly notes = signal<Record<string, { text: string; bad: boolean }>>({});
+  readonly busy = signal('');
+  readonly sure = signal('');
+  private readonly loaded = new Set<string>();
+
+  constructor() {
+    effect(() => { for (const t of this.tasks()) if (!this.loaded.has(t.id)) { this.loaded.add(t.id); this.load(t.id); } });
+    // Files change as the agent works; refresh when a task's change counts move.
+    effect(() => { const key = this.tasks().map((t) => t.id + ':' + t.repos.map((r) => r.changed + '/' + r.ahead + '/' + !!r.pushed).join(',')).join('|'); void key; for (const t of this.tasks()) if (this.loaded.has(t.id)) this.load(t.id); });
+  }
+
+  async load(id: string) { const c = await this.store.run<RepoChangesDto[]>('getChanges', { taskId: id }); if (c) this.changes.update((m) => ({ ...m, [id]: c })); }
+  files(taskId: string, repoId: string) { return this.changes()[taskId]?.find((c) => c.repoId === repoId)?.files ?? []; }
+  summary(taskId: string, r: TaskRepoDto) {
+    const f = this.files(taskId, r.repoId); const a = f.reduce((n, x) => n + x.added, 0), d = f.reduce((n, x) => n + x.removed, 0);
+    return f.length ? f.length + (f.length === 1 ? ' file' : ' files') + ' · +' + a + ' −' + d : r.merged ? '' : 'no file changes';
+  }
+  repoState(r: TaskRepoDto) { return r.merged ? (r.pushed ? 'Merged' : 'No changes') : r.pushed ? 'Pushed' : r.changed > 0 || r.ahead > 0 || r.uncommitted ? 'Not pushed' : 'No changes'; }
+  stateOf(t: TaskDto) { return t.repos.every((r) => r.merged) ? 'Merged' : t.repos.some((r) => r.pushed) ? 'In review' : 'Not pushed'; }
+  anyPushed(t: TaskDto) { return t.repos.some((r) => r.pushed && !r.merged); }
+  allMerged(t: TaskDto) { return t.repos.every((r) => r.merged); }
+  message(t: TaskDto) { return this.msgs()[t.id] ?? `${t.ticket} ${t.title}`.trim(); }
+  setMessage(id: string, v: string) { this.msgs.update((m) => ({ ...m, [id]: v })); }
+  setSquash(id: string, v: boolean) { this.squash.update((m) => ({ ...m, [id]: v })); }
+  note(taskId: string, repoId: string) { return this.notes()[taskId + repoId]?.text ?? ''; }
+  isBad(taskId: string, repoId: string) { return !!this.notes()[taskId + repoId]?.bad; }
+  private setNote(taskId: string, repoId: string, text: string, bad = false) { this.notes.update((m) => ({ ...m, [taskId + repoId]: { text, bad } })); }
+  openDiff(taskId: string, repoId: string, path: string) { this.store.run('openDiff', { taskId, repoId, path }); }
+
+  async push(t: TaskDto) {
+    this.busy.set(t.id);
+    const r = await this.store.run<{ results: PushResultDto[] }>('reviewPush', { taskId: t.id, message: this.message(t), squash: !!this.squash()[t.id] });
+    this.busy.set('');
+    for (const x of r?.results ?? []) {
+      const bad = x.outcome === 'FAILED' || x.outcome === 'NO_REMOTE';
+      this.setNote(t.id, x.repoId, x.outcome === 'PUSHED' ? (x.url ? 'Pushed. Merge request created.' : x.message) : x.outcome === 'NOTHING_TO_PUSH' ? 'No changes in this repo, nothing to push.' : x.message, bad);
+    }
+    await this.load(t.id);
+  }
+  async check(t: TaskDto) {
+    this.busy.set(t.id);
+    const r = await this.store.run<{ done: boolean }>('reviewCheck', { taskId: t.id });
+    this.busy.set('');
+    this.store.say(r?.done ? 'Everything has merged. Task done.' : 'Not merged yet.');
+  }
+  async update(t: TaskDto, r: TaskRepoDto) {
+    const x = await this.store.run<{ outcome: string; message: string; conflictFiles: string[] }>('reviewUpdate', { taskId: t.id, repoId: r.repoId });
+    if (x) this.setNote(t.id, r.repoId, x.message + (x.conflictFiles?.length ? ' ' + x.conflictFiles.join(', ') : ''), x.outcome === 'CONFLICT' || x.outcome === 'FAILED');
+    await this.load(t.id);
+  }
+  async markMerged(t: TaskDto, r: TaskRepoDto) {
+    const key = t.id + r.repoId;
+    if (this.sure() !== key) { this.sure.set(key); return; }
+    this.sure.set('');
+    await this.store.run('reviewMarkMerged', { taskId: t.id, repoId: r.repoId });
+  }
+}

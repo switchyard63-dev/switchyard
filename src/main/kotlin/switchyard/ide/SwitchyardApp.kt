@@ -35,6 +35,7 @@ class SwitchyardApp : Disposable {
     val review = ReviewStore()
     val tracker = StatusTracker()
     val chat = ChatService(this)
+    val usage = switchyard.core.UsageStore(HookInstaller.defaultSwitchyardHome().resolve("usage.json").toFile())
 
     private val switchyardHome = HookInstaller.defaultSwitchyardHome()
     private val store = RegistryStore(switchyardHome.resolve("registry.json"))

@@ -1,12 +1,16 @@
+import { Dashboard } from './dashboard';
+import { ProjectStats } from './project-stats';
+import { Reviews } from './reviews';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Store } from './store';
 import { PaneNode } from './pane-tree';
+import { Chat } from './chat';
 import { CompleteDialog, InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, WorkspaceDialog } from './dialogs';
 
 @Component({
   selector: 'sy-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PaneNode, NewTaskDialog, WorkspaceDialog, RepoDialog, SettingsDialog, CompleteDialog, InstructionsDialog],
+  imports: [Chat, Dashboard, ProjectStats, Reviews, PaneNode, NewTaskDialog, WorkspaceDialog, RepoDialog, SettingsDialog, CompleteDialog, InstructionsDialog],
   template: `
   <div class="shell">
    <div class="app">
@@ -14,6 +18,12 @@ import { CompleteDialog, InstructionsDialog, NewTaskDialog, RepoDialog, Settings
       <div class="mark"></div>
       <button [class.on]="store.view() === 'board'" title="Board" (click)="store.view.set('board')">
         <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg></button>
+      <button [class.on]="store.view() === 'stats'" title="Project stats" (click)="store.view.set('stats')">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg></button>
+      <button [class.on]="store.view() === 'reviews'" title="Reviews: push tasks for merge requests" (click)="store.view.set('reviews')">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7"/><path d="M18 15.5V10a3 3 0 0 0-3-3h-3"/><path d="M14 4l-2 3 2 3"/></svg></button>
+      <button [class.on]="store.view() === 'dash'" title="Dashboard: all ongoing tasks" (click)="store.view.set('dash')">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg></button>
       <span class="sp"></span>
       <button title="Settings" (click)="store.dialog.set('settings')">
         <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.3 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg></button>
@@ -30,6 +40,13 @@ import { CompleteDialog, InstructionsDialog, NewTaskDialog, RepoDialog, Settings
           <input placeholder="Search tasks" [value]="query()" (input)="query.set($any($event.target).value)" /></label>
         <div class="sbrow"><button class="pri" [disabled]="!store.workspace()" (click)="store.dialog.set('newTask')">New task</button>
           <button class="out" [disabled]="!store.workspace()" title="Add a repo to this Workspace" (click)="store.dialog.set('repo')">Add repo</button></div>
+        <div class="ghostrow">
+          <button class="out" title="A throwaway chat for quick general questions. No repos, no context, gone when the IDE closes." (click)="store.newGhost()">👻 Ghost chat</button>
+          <span class="seg"><button [class.on]="store.ghostAgent() === 'copilot'" (click)="store.ghostAgent.set('copilot')">Copilot</button><button [class.on]="store.ghostAgent() === 'claude'" (click)="store.ghostAgent.set('claude')">Claude</button></span>
+        </div>
+        @for (g of store.ghosts(); track g.id) {
+          <div class="grow" [class.on]="store.view() === 'ghost' && store.ghostId() === g.id" (click)="store.openGhost(g.id)"><span>👻 Ghost chat · {{ g.agentLabel }}</span><button class="x" title="Close and delete this ghost chat" (click)="$event.stopPropagation(); store.closeGhost(g.id)">✕</button></div>
+        }
         <button class="instr-link" [disabled]="!store.workspace()?.repos?.length" title="Standing instructions the agent gets for each repo" (click)="store.openInstructions()">Repo instructions</button>
       </div>
       <div class="tree">
@@ -40,7 +57,7 @@ import { CompleteDialog, InstructionsDialog, NewTaskDialog, RepoDialog, Settings
             <div class="sec">{{ g.name }} <span class="n">{{ g.items.length }}</span></div>
             @for (t of g.items; track t.id) {
               <div class="trow" [class.on]="store.selectedTaskId() === t.id && store.view() === 'task'" [class.unread]="t.status === 'WAITING'" (pointerdown)="store.press($event, t.id)" (click)="store.open(t)">
-                <span class="g"><span [class]="'dot ' + t.status"></span></span>
+                <span class="g"><span [class]="'dot ' + store.dot(t)"></span></span>
                 <span class="t">{{ t.ticket }} {{ t.title }}</span>
                 <span class="tm">{{ ago(t.createdAt) }}</span>
                 <span class="b"><span>{{ t.branch }}</span><span class="badge">{{ t.repos.length }} repos</span></span>
@@ -61,7 +78,7 @@ import { CompleteDialog, InstructionsDialog, NewTaskDialog, RepoDialog, Settings
           <div class="tab" role="tab" [attr.data-tab]="t.id" [class.on]="store.view() === 'task' && store.selectedTaskId() === t.id" [class.over]="store.tabOver() === t.id && store.dragging() !== t.id"
             (click)="store.open(t)" (auxclick)="$event.button === 1 && store.closeTab(t.id)"
             (pointerdown)="store.press($event, t.id)">
-            <span [class]="'dot ' + t.status"></span><span class="tl">{{ t.ticket }}</span>
+            <span [class]="'dot ' + store.dot(t)"></span><span class="tl">{{ t.ticket }}</span>
             <span class="x" role="button" title="Close tab (the task keeps running)" (click)="$event.stopPropagation(); store.closeTab(t.id)">×</span>
           </div>
         }
@@ -71,8 +88,19 @@ import { CompleteDialog, InstructionsDialog, NewTaskDialog, RepoDialog, Settings
       <div class="body">
         @if (store.view() === 'task' && store.root(); as root) {
           <sy-node [node]="root" [multi]="store.layout() > 1" />
+        } @else if (store.view() === 'ghost' && store.ghostCurrent(); as gt) {
+          <div class="ghostview">
+            <div class="ghosthd"><b>👻 Ghost chat</b><span class="mu">Not tied to any repo or Task. Disappears when you close it or close the IDE.</span><span class="sp"></span><button class="out" (click)="store.closeGhost(gt.id)">Close ghost chat</button></div>
+            <sy-chat [task]="gt" />
+          </div>
+        } @else if (store.view() === 'dash') {
+          <sy-dashboard />
+        } @else if (store.view() === 'reviews') {
+          <sy-reviews />
+        } @else if (store.view() === 'stats') {
+          <sy-project-stats />
         } @else {
-          <div class="page"><div class="pg">
+          <div class="page"><div class="pg wide">
             <div class="pgh"><h1>{{ store.workspace()?.name ?? 'Switchyard' }}</h1>
               @for (r of store.workspace()?.repos ?? []; track r.id) { <span class="chip">{{ r.name }} · {{ r.defaultBranch }}</span> }</div>
             <div class="cols">
@@ -124,6 +152,7 @@ export class App {
   groups() {
     return [
       { name: 'Needs you', items: this.store.needsYou().filter((t) => this.match(t)) },
+      { name: 'Ready for you', items: this.store.ready().filter((t) => this.match(t)) },
       { name: 'In progress', items: this.store.inProgress().filter((t) => this.match(t)) },
       { name: 'Done', items: this.store.done().filter((t) => this.match(t)) },
     ];

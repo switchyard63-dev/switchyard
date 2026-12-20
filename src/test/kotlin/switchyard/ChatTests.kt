@@ -164,6 +164,167 @@ class TranscriptTest {
         assertEquals("Use the Result pattern.", back.workspaces[0].repos[0].instructions)
     }
 
+    fun testUsageAndModelAreReadFromWhatTheAgentReports() {
+        val t = Transcript()
+        t.applySessionInfo(linkedMapOf("sessionId" to "s", "models" to linkedMapOf("currentModelId" to "m2",
+            "availableModels" to listOf(linkedMapOf("modelId" to "m1", "name" to "Model One"), linkedMapOf("modelId" to "m2", "name" to "Model Two")))))
+        t.apply(linkedMapOf("sessionUpdate" to "usage_update", "used" to 45_000, "size" to 200_000, "cost" to linkedMapOf("amount" to 0.12, "currency" to "USD")))
+        t.addTurnUsage(linkedMapOf("inputTokens" to 1000, "outputTokens" to 200, "totalTokens" to 1200))
+        t.addTurnUsage(linkedMapOf("inputTokens" to 500, "outputTokens" to 100))
+        @Suppress("UNCHECKED_CAST")
+        val u = t.snapshot()["usage"] as Map<String, Any?>
+        assertEquals("Model Two", u["model"]); assertEquals(45_000L, u["contextUsed"]); assertEquals(200_000L, u["contextSize"])
+        assertEquals(1500L, u["inputTokens"]); assertEquals(300L, u["outputTokens"]); assertEquals(1800L, u["totalTokens"]); assertEquals(0.12, u["cost"])
+        // An agent that reports nothing leaves the usage block empty rather than showing zeros.
+        assertEquals(0, (Transcript().snapshot()["usage"] as Map<*, *>).size)
+        // The model can also arrive as a config option.
+        val c = Transcript()
+        c.applySessionInfo(linkedMapOf("configOptions" to listOf(linkedMapOf("id" to "model", "category" to "model", "currentValue" to "x", "options" to listOf(linkedMapOf("value" to "x", "name" to "Model X"))))))
+        assertEquals("Model X", (c.snapshot()["usage"] as Map<*, *>)["model"])
+    }
+
+    fun testModelListAndSwitching() {
+        val t = Transcript()
+        t.applySessionInfo(linkedMapOf("models" to linkedMapOf("currentModelId" to "a",
+            "availableModels" to listOf(linkedMapOf("modelId" to "a", "name" to "Alpha", "description" to "fast"), linkedMapOf("modelId" to "b", "name" to "Beta")))))
+        t.apply(linkedMapOf("sessionUpdate" to "usage_update", "used" to 10, "size" to 100))
+        @Suppress("UNCHECKED_CAST")
+        val u = t.snapshot()["usage"] as Map<String, Any?>
+        assertEquals("a", u["modelId"])
+        assertEquals(listOf("a", "b"), (u["models"] as List<Map<String, Any?>>).map { it["id"] })
+        assertEquals("fast", (u["models"] as List<Map<String, Any?>>)[0]["description"])
+        check(t.modelConfigId == null)
+        t.modelChanged("b")
+        val v = t.snapshot()["usage"] as Map<String, Any?>
+        assertEquals("Beta", v["model"]); assertEquals("b", v["modelId"]); check(v["contextUsed"] == null) { "old context figure kept: $v" }
+        // Models offered as a config option (grouped or flat) switch through set_config_option.
+        val c = Transcript()
+        c.applySessionInfo(linkedMapOf("configOptions" to listOf(linkedMapOf("id" to "model", "category" to "model", "currentValue" to "x",
+            "options" to listOf(linkedMapOf("group" to "g", "options" to listOf(linkedMapOf("value" to "x", "name" to "X"))), linkedMapOf("value" to "y", "name" to "Y"))))))
+        assertEquals("model", c.modelConfigId)
+        assertEquals(listOf("x", "y"), ((c.snapshot()["usage"] as Map<*, *>)["models"] as List<Map<String, Any?>>).map { it["id"] })
+    }
+
+    fun testStatsTrackTurnsWaitingAndTools() {
+        val t = Transcript()
+        var now = 10_000L
+        t.clock = { now }
+        t.state = ChatState.READY
+        t.state = ChatState.WORKING                       // turn 1 starts at 10s
+        t.apply(linkedMapOf("sessionUpdate" to "tool_call", "toolCallId" to "c1", "title" to "Run tests", "kind" to "execute", "status" to "in_progress"))
+        now = 14_000L
+        t.apply(linkedMapOf("sessionUpdate" to "tool_call_update", "toolCallId" to "c1", "status" to "completed"))
+        t.state = ChatState.WAITING                       // waits 5s for the user
+        now = 19_000L
+        t.state = ChatState.WORKING
+        t.apply(linkedMapOf("sessionUpdate" to "usage_update", "used" to 5000, "size" to 100000))
+        t.addTurnUsage(linkedMapOf("inputTokens" to 800, "outputTokens" to 200))
+        now = 25_000L
+        t.state = ChatState.READY
+        @Suppress("UNCHECKED_CAST")
+        val snap = t.snapshot()
+        @Suppress("UNCHECKED_CAST")
+        val st = snap["stats"] as Map<String, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val turn = (st["turns"] as List<Map<String, Any?>>).single()
+        assertEquals(10_000L, turn["startedAt"]); assertEquals(25_000L, turn["endedAt"]); assertEquals(5_000L, turn["waitedMs"])
+        assertEquals(1000L, turn["totalTokens"]); assertEquals(1, turn["tools"]); assertEquals(5000L, turn["ctxUsed"])
+        check(st["current"] == null) { "no turn should be running" }
+        check((st["samples"] as List<*>).size >= 2) { "samples: ${st["samples"]}" }
+        @Suppress("UNCHECKED_CAST")
+        val tool = (snap["items"] as List<Map<String, Any?>>).first { it["kind"] == "tool" }
+        assertEquals(10_000L, tool["startedAt"]); assertEquals(14_000L, tool["doneAt"])
+    }
+
+    fun testSubagentsAreDetectedAndTheirCallsLinked() {
+        val t = Transcript()
+        t.apply(linkedMapOf("sessionUpdate" to "tool_call", "toolCallId" to "a1", "title" to "Task", "kind" to "think", "status" to "in_progress",
+            "_meta" to linkedMapOf("claudeCode" to linkedMapOf("toolName" to "Task")),
+            "rawInput" to linkedMapOf("subagent_type" to "code-reviewer", "description" to "Review the diff", "prompt" to "Look at the changes")))
+        t.apply(linkedMapOf("sessionUpdate" to "tool_call", "toolCallId" to "r1", "title" to "Read a.ts", "kind" to "read", "status" to "completed",
+            "_meta" to linkedMapOf("claudeCode" to linkedMapOf("toolName" to "Read", "parentToolUseId" to "a1"))))
+        t.apply(linkedMapOf("sessionUpdate" to "tool_call", "toolCallId" to "x", "title" to "Read b.ts", "kind" to "read", "status" to "completed"))
+        @Suppress("UNCHECKED_CAST")
+        val items = (t.snapshot()["items"] as List<Map<String, Any?>>).associateBy { it["id"] }
+        assertEquals(true, items["a1"]!!["subagent"]); assertEquals("code-reviewer", items["a1"]!!["agentType"]); assertEquals("Review the diff", items["a1"]!!["desc"])
+        assertEquals("a1", items["r1"]!!["parentId"]); assertEquals(false, items["r1"]!!["subagent"]); check(items["x"]!!["parentId"] == null)
+        assertEquals(1L, (t.totals()["subagents"] as Number).toLong()); assertEquals(3L, (t.totals()["toolCalls"] as Number).toLong())
+    }
+
+    fun testUsageStoreBucketsGrowthPerDayAndKeepsResumedSegments() {
+        val f = java.io.File.createTempFile("usage", ".json"); f.delete()
+        val a = switchyard.core.UsageStore(f)
+        a.record("t1", "s1", mapOf("totalTokens" to 100L, "turns" to 1L, "workingMs" to 1000L), "2026-12-01")
+        a.record("t1", "s1", mapOf("totalTokens" to 250L, "turns" to 2L, "workingMs" to 2500L), "2026-12-01")
+        a.record("t1", "s1", mapOf("totalTokens" to 400L, "turns" to 3L, "workingMs" to 4000L), "2026-12-02")
+        // the same session resumed in a new process: counters restart from zero
+        a.record("t1", "s1", mapOf("totalTokens" to 50L, "turns" to 1L, "workingMs" to 500L), "2026-12-02")
+        a.flush(minGapMs = 0)
+        val d = switchyard.core.UsageStore(f).daily()
+        check((d["2026-12-01"]!!["totalTokens"] as Number).toLong() == 250L) { d.toString() }
+        check((d["2026-12-02"]!!["totalTokens"] as Number).toLong() == 200L) { d.toString() }
+        check((switchyard.core.UsageStore(f).summed()["t1"]!!["totalTokens"] as Number).toLong() == 450L)
+    }
+
+    fun testUsageStoreKeepsEachDayAsItsOwnBarAcrossMidnightAndRestart() {
+        val f = java.io.File.createTempFile("usage", ".json"); f.delete()
+        val a = switchyard.core.UsageStore(f)
+        a.record("t1", "s1", mapOf("totalTokens" to 100L, "turns" to 1L, "workingMs" to 1000L), "2026-12-19")
+        a.flush(minGapMs = 0)
+        // IDE restarted, the same session continues the next day
+        val b = switchyard.core.UsageStore(f)
+        b.record("t1", "s1", mapOf("totalTokens" to 180L, "turns" to 2L, "workingMs" to 2000L), "2026-12-20")
+        b.record("t2", "s9", mapOf("totalTokens" to 30L, "turns" to 1L, "workingMs" to 400L), "2026-12-20")
+        b.flush(minGapMs = 0)
+        val d = switchyard.core.UsageStore(f).daily()
+        check(d.keys.toList() == listOf("2026-12-19", "2026-12-20")) { d.toString() }
+        check((d["2026-12-19"]!!["totalTokens"] as Number).toLong() == 100L && (d["2026-12-20"]!!["totalTokens"] as Number).toLong() == 110L) { d.toString() }
+    }
+
+    fun testUsageStoreSumsSessionsAndSurvivesARestart() {
+        val f = java.io.File.createTempFile("usage", ".json")
+        val a = switchyard.core.UsageStore(f)
+        a.record("t1", "s1", linkedMapOf("totalTokens" to 100, "inputTokens" to 80, "outputTokens" to 20, "workingMs" to 5000, "cost" to 0.5, "model" to "M1"))
+        a.record("t1", "s2", linkedMapOf("totalTokens" to 50, "workingMs" to 1000, "cost" to 0.25))
+        a.record("t1", "s1", linkedMapOf("totalTokens" to 120, "inputTokens" to 90, "outputTokens" to 30, "workingMs" to 6000, "cost" to 0.6, "model" to "M1")) // same session again: replaces
+        a.flush(minGapMs = 0)
+        val b = switchyard.core.UsageStore(f).summed()["t1"]!!
+        assertEquals(170L, (b["totalTokens"] as Number).toLong()); assertEquals(7000L, (b["workingMs"] as Number).toLong())
+        assertEquals(0.85, b["cost"]); assertEquals("M1", b["model"]); assertEquals(2, b["sessions"])
+        f.delete()
+    }
+
+    fun testArenaPageParses() {
+        val json = """{"rows":[{"row_idx":0,"row":{"model_name":"Model A (High)","organization":"Acme","rating":1500.5,"rank":1,"vote_count":900,"category":"overall","leaderboard_publish_date":"2026-11-09"}},
+            {"row_idx":1,"row":{"model_name":"Model B","rating":1490,"rank":2,"vote_count":10,"leaderboard_publish_date":"2026-11-09"}},{"row_idx":2,"row":{"rating":1}}],"num_rows_total":3}"""
+        val (rows, date) = switchyard.ide.ModelCatalog.parseArenaPage(json)
+        assertEquals(listOf("Model A (High)", "Model B"), rows.map { it["name"] }); assertEquals("2026-11-09", date)
+        assertEquals(1, (rows[0]["rank"] as Number).toInt()); assertEquals("Acme", rows[0]["org"])
+    }
+
+    fun testEffortOptionIsReportedAndSwitchable() {
+        val t = Transcript()
+        t.applySessionInfo(linkedMapOf("configOptions" to listOf(
+            linkedMapOf("id" to "effort", "category" to "thought_level", "currentValue" to "medium",
+                "options" to listOf(linkedMapOf("value" to "low", "name" to "Low"), linkedMapOf("value" to "medium", "name" to "Medium"), linkedMapOf("value" to "high", "name" to "High"))))))
+        assertEquals("effort", t.effortConfigId)
+        @Suppress("UNCHECKED_CAST")
+        val u = t.snapshot()["usage"] as Map<String, Any?>
+        assertEquals("medium", u["effortId"]); assertEquals(listOf("low", "medium", "high"), (u["efforts"] as List<Map<String, Any?>>).map { it["id"] })
+        t.effortChanged("high")
+        assertEquals("high", (t.snapshot()["usage"] as Map<*, *>)["effortId"])
+        check(!(Transcript().snapshot()["usage"] as Map<*, *>).containsKey("efforts"))
+    }
+
+    fun testModelCatalogParsesTheOnlineList() {
+        val json = """{"anthropic":{"id":"anthropic","models":{"claude-x":{"name":"Claude X","limit":{"context":200000,"output":64000},"cost":{"input":3,"output":15},"reasoning":true,"tool_call":true,"attachment":true,"release_date":"2025-09-29"}}},
+            "openai":{"models":{"g":{"name":"G"}}},"unknown-host":{"models":{"z":{"name":"Z"}}}}"""
+        val m = switchyard.ide.ModelCatalog.parse(json)
+        assertEquals(listOf("claude-x", "g"), m.map { it["id"] })
+        assertEquals(200000L, (m[0]["context"] as Number).toLong()); assertEquals(true, m[0]["reasoning"]); assertEquals("2025-09-29", m[0]["released"])
+        check(!m[1].containsKey("context")) { "missing fields must stay missing: ${m[1]}" }
+    }
+
     fun testPlanStepsRecordStartAndFinishTimes() {
         val t = Transcript()
         var now = 1_000L
@@ -439,4 +600,31 @@ class ReadOnlyGuardTest {
         val m = switchyard.core.Agents.contextMessage("b", listOf(Triple("web", "/w/web", true)), listOf("db" to "/r/db"))
         check(m.contains("READ-ONLY") && m.contains("- db: /r/db"), "read-only repo missing: $m")
     }
+}
+
+class RunDetectTests {
+    private fun tmp(): java.io.File = java.nio.file.Files.createTempDirectory("rd").toFile()
+
+    fun testAngularStartScriptGivesNpmStartAndPort4200() {
+        val d = tmp(); java.io.File(d, "package.json").writeText("""{"scripts":{"start":"ng serve"},"devDependencies":{"@angular/cli":"21"}}""")
+        val g = switchyard.core.RunDetect.detect(d)!!
+        check(g.command == "npm start" && g.url == "http://localhost:4200") { g.toString() }
+    }
+    fun testViteDevScriptUsesRunDevAndPort5173() {
+        val d = tmp(); java.io.File(d, "package.json").writeText("""{"scripts":{"dev":"vite"},"devDependencies":{"vite":"6"}}""")
+        val g = switchyard.core.RunDetect.detect(d)!!
+        check(g.command == "npm run dev" && g.url == "http://localhost:5173") { g.toString() }
+    }
+    fun testExplicitPortInScriptWins() {
+        val d = tmp(); java.io.File(d, "package.json").writeText("""{"scripts":{"start":"ng serve --port 4300"}}""")
+        check(switchyard.core.RunDetect.detect(d)!!.url == "http://localhost:4300")
+    }
+    fun testDotnetWebProjectReadsLaunchSettings() {
+        val d = tmp(); val p = java.io.File(d, "Api"); java.io.File(p, "Properties").mkdirs()
+        java.io.File(p, "Api.csproj").writeText("""<Project Sdk="Microsoft.NET.Sdk.Web"></Project>""")
+        java.io.File(p, "Properties/launchSettings.json").writeText("""{"profiles":{"http":{"commandName":"Project","applicationUrl":"https://localhost:7001;http://localhost:5001"}}}""")
+        val g = switchyard.core.RunDetect.detect(d)!!
+        check(g.command == "dotnet run --project Api/Api.csproj" && g.url == "http://localhost:5001") { g.toString() }
+    }
+    fun testUnknownFolderGivesNothing() { check(switchyard.core.RunDetect.detect(tmp()) == null) }
 }

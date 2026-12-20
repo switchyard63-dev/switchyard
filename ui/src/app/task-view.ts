@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { Chat } from './chat';
+import { Documents } from './documents';
+import { Models } from './models';
+import { Stats } from './stats';
+import { Subagents } from './subagents';
 import { Store } from './store';
 import { ChatItemDto, CommentDto, RepoChangesDto, TaskDto } from './types';
 
@@ -7,40 +11,84 @@ import { ChatItemDto, CommentDto, RepoChangesDto, TaskDto } from './types';
   selector: 'sy-task',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:flex;flex:1;min-width:0;min-height:0' },
-  imports: [Chat],
+  imports: [Chat, Documents, Models, Stats, Subagents],
   template: `
   <section class="agent" style="padding:0;gap:0;overflow:hidden">
-    <div class="bar" [style.flex-wrap]="compact() ? 'wrap' : null" [style.padding]="compact() ? '8px 12px' : '12px 28px 10px'" style="border-bottom:1px solid var(--bd)">
-      <span [class]="'dot ' + task().status"></span><h1 style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">{{ task().ticket }} {{ task().title }}</h1>
+    <div class="bar" [style.padding]="compact() ? '8px 12px' : '12px 28px 10px'" style="flex-wrap:wrap;border-bottom:1px solid var(--bd)">
+      <span [class]="'dot ' + store.dot(task())"></span><h1 style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%">{{ task().ticket }} {{ task().title }}</h1>
       <span class="badge">{{ task().agentLabel }}</span>
-      <span class="mu" style="white-space:nowrap">{{ task().statusLabel }} · via {{ via() }}</span>
+      <span class="mu" style="white-space:nowrap">{{ store.label(task()) }} · via {{ via() }}</span>
       <span class="sp"></span>
       @if (task().status !== 'DONE') {
+        @if (runRepo(); as rr) {
+          @if (rr.running) { <button class="out" [title]="'Stop ' + rr.name + ' and close its terminal tab'" (click)="stopRun(rr.repoId)">Stop run</button> }
+          @else { <button class="out" [title]="'Run ' + rr.name + ' in a terminal tab' + (runUrl(rr.repoId) ? ' and open ' + runUrl(rr.repoId) + ' when it is up' : '')" (click)="run(rr.repoId)">Run</button> }
+        } @else { <button class="ghost" title="Set a command that starts your app, then run it from here" (click)="tab.set('run'); side.set(true)">Set up run</button> }
         @if (task().inTerminal) {
           <button class="out" title="Close the terminal tab and continue in the chat" (click)="backToChat()">Back to chat</button>
         } @else {
           <button class="ghost" title="Run the agent in the IDE's Terminal instead" (click)="terminal()">Open in terminal</button>
         }
         <button class="out" (click)="design()">{{ designUrl() ? 'Open page' : 'Design Mode' }}</button>
-        <button class="pri" (click)="store.dialog.set('complete')">Complete task</button>
+        <button class="pri" title="Review the changes and push them for a merge request" (click)="store.view.set('reviews')">Review and push</button>
         @if (compact()) { <button class="ghost" title="Toggle side panel" (click)="side.set(!side())">Panel</button> }
       }
     </div>
-    @if (designUrl()) { <div class="bar" style="padding:8px 28px"><input style="flex:1" [value]="designUrl()" (input)="designUrl.set($any($event.target).value)" placeholder="Page URL" /></div> }
+    @if (designUrl()) { <div class="bar" style="padding:8px 28px"><input style="flex:1" [value]="designUrl()" (input)="designUrl.set($any($event.target).value)" placeholder="Page URL" /><button class="ghost" title="Cancel" (click)="designUrl.set('')">Cancel</button></div> }
     <sy-chat [task]="task()" />
   </section>
 
   @if (showSide()) {
-  <aside class="rs">
+  <aside class="rs" [style.width.px]="panelW()">
+    <div class="rs-grip" title="Drag to resize the panel. Double-click to reset." (pointerdown)="gripDown($event)" (pointermove)="gripMove($event)" (pointerup)="gripUp($event)" (pointercancel)="gripUp($event)" (dblclick)="setW(392)"></div>
     <div class="rt">
       <button [class.on]="tab() === 'progress'" (click)="tab.set('progress')">Progress @if (prog(); as p) { <span class="badge">{{ p.done }}/{{ p.total }}</span> }</button>
       <button [class.on]="tab() === 'changes'" (click)="tab.set('changes')">Changes</button>
       <button [class.on]="tab() === 'review'" (click)="tab.set('review')">Review @if (unsent()) { <span class="badge">{{ unsent() }}</span> }</button>
       <button [class.on]="tab() === 'repos'" (click)="tab.set('repos')">Repos</button>
+      <button [class.on]="tab() === 'docs'" (click)="tab.set('docs')">Documents</button>
+      <button [class.on]="tab() === 'run'" (click)="tab.set('run')">Run @if (runningCount()) { <span class="badge">{{ runningCount() }}</span> }</button>
+      <button [class.on]="tab() === 'models'" (click)="tab.set('models')">Models</button>
+      <button [class.on]="tab() === 'agents'" (click)="tab.set('agents')">Agents @if (agentsRunning()) { <span class="badge">{{ agentsRunning() }}</span> }</button>
+      <button [class.on]="tab() === 'stats'" (click)="tab.set('stats')">Stats</button>
       <span class="sp"></span><button class="ghost" title="Refresh" (click)="load()">↻</button>
     </div>
     <div class="rb2">
-      @if (tab() === 'progress') {
+      @if (tab() === 'run') {
+        <div class="rn-top"><b>Run</b><span class="sp"></span>
+          <button class="ghost" [disabled]="!runnable().length" (click)="runAll()">Start all</button>
+          <button class="ghost" [disabled]="!runningCount()" (click)="stopAll()">Stop all</button></div>
+        @for (r of task().repos; track r.repoId) {
+          <div class="rn" [class.merged]="r.merged">
+            <div class="rn-h"><span [class]="'dot ' + (r.running ? 'WORKING' : 'IDLE')"></span><b>{{ r.name }}</b><span class="mu">{{ r.merged ? 'merged' : r.running ? 'running' + (r.runUrl ? ' on ' + r.runUrl.replace('http://', '') : '') : 'stopped' }}</span><span class="sp"></span><button class="ghost" title="Show this task's worktree folder in your file manager" (click)="openFolder(r.repoId, 'worktree')">Open folder</button></div>
+            @if (guessNote(r.repoId); as n) { <div class="mu" style="font-size:11px">{{ n }}</div> }
+            @if (!r.merged) {
+              <input placeholder="Command, for example npm start" [value]="draft(r.repoId, 'c')" (input)="setDraft(r.repoId, 'c', $any($event.target).value)" />
+              <input placeholder="Browser address (optional), for example http://localhost:4200" [value]="draft(r.repoId, 'u') || (r.running ? (r.runUrl ?? '') : '')" (input)="setDraft(r.repoId, 'u', $any($event.target).value)" />
+              <div class="rn-b">
+                @if (r.running) {
+                  <button class="out" (click)="restart(r.repoId)" title="Stop it and start it again">Restart</button>
+                  <button class="out" (click)="stopRun(r.repoId)">Stop</button>
+                } @else {
+                  <button class="pri" [disabled]="!cmd(r.repoId)" (click)="run(r.repoId)" title="Run the command in a terminal tab in this task's worktree">Start</button>
+                }
+                <button class="ghost" [disabled]="!(r.runUrl || runUrl(r.repoId))" (click)="openUrl(r.repoId)" title="Open the browser address now">Open in browser</button>
+                <span class="sp"></span>
+                @if (dirty(r.repoId)) { <button class="out" (click)="saveRun(r.repoId)">Save</button> }
+              </div>
+            }
+          </div>
+        }
+        <div class="mo-note">Each command runs in its own terminal tab inside the task's worktree, so it uses this task's code. Start opens the browser address once it answers, for up to two minutes. Closing the tab also stops it.</div>
+      } @else if (tab() === 'docs') {
+        <sy-documents [task]="task()" />
+      } @else if (tab() === 'models') {
+        <sy-models [task]="task()" />
+      } @else if (tab() === 'agents') {
+        <sy-subagents [task]="task()" />
+      } @else if (tab() === 'stats') {
+        <sy-stats [task]="task()" />
+      } @else if (tab() === 'progress') {
         @if (prog(); as p) {
           <div class="pg-top"><b>{{ p.current >= 0 ? 'Step ' + (p.current + 1) + ' of ' + p.total : p.done === p.total ? 'All ' + p.total + ' steps done' : p.total + ' steps' }}</b>
             <span class="mu">{{ p.done }} done</span></div>
@@ -82,7 +130,7 @@ import { ChatItemDto, CommentDto, RepoChangesDto, TaskDto } from './types';
           <div class="mu" style="margin-top:6px">Sent as a chat message when the agent is ready, otherwise typed into the agent terminal.</div></div>
       } @else {
         @for (r of task().repos; track r.repoId) {
-          <div class="rg"><div class="rh"><b>{{ r.name }}</b> @if (r.isPrimary) { <span class="badge">primary</span> }<span class="sp"></span><button class="ghost" title="Standing instructions for this repo" (click)="store.openInstructions(r.repoId)">{{ hasInstr(r.repoId) ? 'Instructions ●' : 'Instructions' }}</button></div>
+          <div class="rg"><div class="rh"><b>{{ r.name }}</b> @if (r.isPrimary) { <span class="badge" style="margin-left:6px">primary</span> }<span class="sp"></span><button class="ghost" title="Show this task's worktree folder in your file manager" (click)="openFolder(r.repoId, 'worktree')">Open folder</button><button class="ghost" title="Show the original repo folder in your file manager" (click)="openFolder(r.repoId, 'repo')">Repo</button><button class="ghost" title="Standing instructions for this repo" (click)="store.openInstructions(r.repoId)">{{ hasInstr(r.repoId) ? 'Instructions ●' : 'Instructions' }}</button></div>
             <div class="mu">base {{ r.baseBranch }}</div>
             @if (r.merged) { <div class="ok">merged</div> } @else if (r.error) { <div class="bad">{{ r.error }}</div> }
             @else { <div class="mu">{{ r.changed }} files · {{ r.ahead }} ahead{{ r.uncommitted ? ' · uncommitted' : '' }}</div> }
@@ -117,7 +165,7 @@ export class TaskView {
   showSide() { return this.compact() ? this.side() : this.store.sidebar(); }
   readonly changes = signal<RepoChangesDto[]>([]);
   readonly comments = signal<CommentDto[]>([]);
-  readonly tab = signal<'progress' | 'changes' | 'review' | 'repos'>('changes');
+  readonly tab = signal<'progress' | 'changes' | 'review' | 'repos' | 'run' | 'docs' | 'models' | 'stats' | 'agents'>('changes');
   private readonly now = signal(Date.now());
   readonly prog = computed(() => {
     const chat = this.store.chats()[this.task().id];
@@ -155,12 +203,66 @@ export class TaskView {
     const tick = setInterval(() => this.now.set(Date.now()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
     effect(() => {
+      const r = this.store.sideTab();
+      if (r && r.taskId === this.task().id) { this.tab.set(r.tab); this.store.sideTab.set(null); }
+    });
+    effect(() => { if (this.tab() === 'run') for (const r of this.task().repos) if (!r.merged) this.prefill(r.repoId); });
+    effect(() => {
       this.task(); // reload whenever the live state changes
       this.load();
     });
   }
+  agentsRunning() { return (this.store.chats()[this.task().id]?.items ?? []).filter((i) => i.kind === 'tool' && i.subagent && i.status !== 'completed' && i.status !== 'failed').length; }
   unsent() { return this.comments().filter((c) => !c.sent).length; }
   empty() { return this.changes().every((c) => !c.files.length); }
+  readonly panelW = signal(this.loadW());
+  private drag: { x: number; w: number } | null = null;
+  private loadW() { try { const n = Number(localStorage.getItem('switchyard.panelW')); return n >= 300 && n <= 1000 ? n : 392; } catch { return 392; } }
+  setW(w: number) {
+    const max = Math.max(320, Math.min(1000, window.innerWidth - 420));
+    const v = Math.round(Math.max(300, Math.min(max, w)));
+    this.panelW.set(v);
+    try { localStorage.setItem('switchyard.panelW', String(v)); } catch { /* storage can be unavailable */ }
+  }
+  gripDown(e: PointerEvent) { (e.target as HTMLElement).setPointerCapture(e.pointerId); this.drag = { x: e.clientX, w: this.panelW() }; e.preventDefault(); }
+  gripMove(e: PointerEvent) { if (this.drag) this.setW(this.drag.w + (this.drag.x - e.clientX)); }
+  gripUp(e: PointerEvent) { this.drag = null; try { (e.target as HTMLElement).releasePointerCapture(e.pointerId); } catch { /* already released */ } }
+  private readonly runDrafts = signal<Record<string, string>>({});
+  private repoCfg(id: string) { return this.store.workspace()?.repos.find((r) => r.id === id); }
+  cmd(id: string) { return this.repoCfg(id)?.runCommand?.trim() ?? ''; }
+  runUrl(id: string) { return this.repoCfg(id)?.runUrl?.trim() ?? ''; }
+  draft(id: string, k: 'c' | 'u') { return this.runDrafts()[id + k] ?? (k === 'c' ? this.cmd(id) : this.runUrl(id)); }
+  setDraft(id: string, k: 'c' | 'u', v: string) { this.runDrafts.update((d) => ({ ...d, [id + k]: v })); }
+  async saveRun(id: string) {
+    const ws = this.store.workspace(); if (!ws) return;
+    const r = await this.store.run('setRepoRun', { workspaceId: ws.id, repoId: id, command: this.draft(id, 'c'), url: this.draft(id, 'u') }, 'Run settings saved.');
+    if (r) this.runDrafts.update((d) => { const n = { ...d }; delete n[id + 'c']; delete n[id + 'u']; return n; });
+  }
+  /** The repo the header Run button acts on: the primary one if it has a command, otherwise the first that does. */
+  runRepo() { const rs = this.task().repos.filter((r) => !r.merged && this.cmd(r.repoId)); return rs.find((r) => r.isPrimary) ?? rs[0] ?? null; }
+  runnable() { return this.task().repos.filter((r) => !r.merged && !r.running && this.cmd(r.repoId)); }
+  runningCount() { return this.task().repos.filter((r) => r.running).length; }
+  dirty(id: string) { return this.draft(id, 'c').trim() !== this.cmd(id) || this.draft(id, 'u').trim() !== this.runUrl(id); }
+  runAll() { this.runnable().forEach((r) => this.run(r.repoId)); }
+  stopAll() { this.task().repos.filter((r) => r.running).forEach((r) => this.stopRun(r.repoId)); }
+  private readonly guesses = signal<Record<string, string>>({});
+  private readonly asked = new Set<string>();
+  guessNote(id: string) { return this.guesses()[id] ?? ''; }
+  /** Fills an empty command and address from what the project's own files suggest. Nothing is saved until the user presses Save or Start. */
+  private async prefill(id: string) {
+    const key = this.task().id + '/' + id;
+    if (this.asked.has(key) || this.cmd(id)) return;
+    this.asked.add(key);
+    const g = await this.store.run<{ command: string; url: string; source: string } | null>('detectRun', { taskId: this.task().id, repoId: id });
+    if (!g || this.cmd(id) || this.runDrafts()[id + 'c'] !== undefined) return;
+    this.runDrafts.update((d) => ({ ...d, [id + 'c']: g.command, [id + 'u']: g.url }));
+    this.guesses.update((x) => ({ ...x, [id]: 'Filled in from ' + g.source + '. Check it, then press Start.' }));
+  }
+  openFolder(id: string, which: 'worktree' | 'repo') { this.store.run('openFolder', { taskId: this.task().id, repoId: id, which }); }
+  restart(id: string) { this.store.run('restartRun', { taskId: this.task().id, repoId: id }); }
+  openUrl(id: string) { this.store.run('openRunUrl', { taskId: this.task().id, repoId: id }); }
+  async run(id: string) { if (this.dirty(id)) await this.saveRun(id); await this.store.run('runRepo', { taskId: this.task().id, repoId: id }); }
+  stopRun(id: string) { this.store.run('stopRun', { taskId: this.task().id, repoId: id }); }
   hasInstr(id: string) { return !!this.store.workspace()?.repos.find((r) => r.id === id)?.instructions?.trim(); }
   repoName(id: string) { return this.task().repos.find((r) => r.repoId === id)?.name ?? id; }
   async load() {

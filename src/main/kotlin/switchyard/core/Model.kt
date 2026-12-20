@@ -26,6 +26,10 @@ data class Repo(
     val defaultBranch: String = "main",
     /** Standing instructions for this repo ("use the Result pattern", "UI uses Angular Material"). Sent to the agent on every task that includes it. */
     val instructions: String = "",
+    /** Command that starts this repo's app ("npm start"). Run from the Task's worktree by the Run button. */
+    val runCommand: String = "",
+    /** Address opened in the browser once it answers ("http://localhost:4200"). Blank: no browser. */
+    val runUrl: String = "",
 )
 
 /** A named group of Repos that belong together. */
@@ -44,6 +48,10 @@ data class RepoWorktree(
     val baseBranch: String,
     /** True once the Task branch has been merged into [baseBranch] and pushed. */
     val merged: Boolean = false,
+    /** True once the branch has been pushed for review. */
+    val pushed: Boolean = false,
+    /** The merge request GitLab created for the branch, when its link was in the push output. */
+    val mrUrl: String = "",
 )
 
 /** One ticket's worth of work: a worktree per Repo on the same branch, and one Agent session. */
@@ -58,6 +66,8 @@ data class SwitchTask(
     val worktrees: List<RepoWorktree>,
     val status: TaskStatus = TaskStatus.STOPPED,
     val createdAt: Long = 0,
+    /** When the last Repo was merged and the Task became Done; 0 until then. */
+    val doneAt: Long = 0,
     val portOffset: Int = 0,
     /** Copilot session id, filled in from hook events when known. Used to resume the right session. */
     val agentSessionId: String? = null,

@@ -2,6 +2,8 @@
   if (window.__pickerInstalled) return;
   window.__pickerInstalled = true;
   var last = null;
+  var enabled = __ENABLED__;   // false: the page behaves normally so the user can click and navigate
+  window.__pickerSetEnabled = function (on) { enabled = !!on; if (!enabled && last) { last.style.outline = ''; last = null; } };
 
   function realTarget(ev) {
     var p = ev.composedPath ? ev.composedPath() : [];
@@ -45,11 +47,13 @@
   }
 
   document.addEventListener('mouseover', function (ev) {
+    if (!enabled) return;
     if (last) last.style.outline = '';
     last = realTarget(ev); last.style.outline = '2px solid #e5484d';
   }, true);
 
   document.addEventListener('click', function (ev) {
+    if (!enabled) return;
     ev.preventDefault(); ev.stopPropagation();
     var el = realTarget(ev), r = el.getBoundingClientRect();
     var msg = JSON.stringify({

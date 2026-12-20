@@ -1,9 +1,22 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, effect, signal } from '@angular/core';
 import { Bridge } from './bridge';
-import { AppState, ChatDto, TaskDto } from './types';
+import { AppState, CatalogDto, ChatDto, GhostDto, TaskDto, TaskUsageDto } from './types';
 import { MAX_PANES, zoneAt, TreeNode, Zone, leaf, leaves, mapLeaf, prune, removeLeaf, setRatioAt, swapLeaves } from './layouts';
 
+export interface QueuedMsg { id: number; text: string; images: { name: string; mime: string; data: string }[] }
+
 export type Dialog = null | 'newTask' | 'workspace' | 'repo' | 'settings' | 'complete' | 'instructions';
+
+export interface Pin { id: string; anchorId: string; anchorText: string; q: string; a: string; sent: boolean }
+
+/** Pinned side-thread answers as one block of text for the agent: each message that was branched from, with its questions and answers. */
+export function pinnedText(pins: Pin[]): string {
+  const groups = new Map<string, Pin[]>();
+  for (const p of pins) groups.set(p.anchorId, [...(groups.get(p.anchorId) ?? []), p]);
+  return [...groups.values()].map((g) =>
+    'Context from a side thread about your earlier message "' + g[0].anchorText.replace(/\s+/g, ' ').trim().slice(0, 80) + '":\n' +
+    g.map((p) => 'Q: ' + p.q.trim() + '\nA: ' + p.a.trim().slice(0, 1500)).join('\n')).join('\n\n');
+}
 
 @Injectable({ providedIn: 'root' })
 export class Store {
@@ -13,10 +26,57 @@ export class Store {
   /** Repo to show first when the instructions dialog opens. */
   readonly instrRepo = signal<string | null>(null);
   openInstructions(repoId: string | null = null) { this.instrRepo.set(repoId); this.dialog.set('instructions'); }
+  /** Asks a task's side panel to show a tab (used by the /model command). */
+  /** Data URLs of images sent from this window, by file name, so the chat can show them again. */
+  readonly thumbs = signal<Record<string, string>>({});
+  private thumbAsked = new Set<string>();
+  setThumb(name: string, url: string) { this.thumbs.update((m) => ({ ...m, [name]: url })); }
+  /** Fetches the saved copy of an image from disk, once, when the chat shows it after a reload. */
+  async wantThumb(taskId: string, name: string) {
+    const k = taskId + '/' + name;
+    if (this.thumbs()[name] || this.thumbAsked.has(k)) return;
+    this.thumbAsked.add(k);
+    const url = await this.run<string | null>('attachmentData', { taskId, name });
+    if (url) this.setThumb(name, url);
+  }
+  readonly sideTab = signal<{ taskId: string; tab: 'models' | 'repos' } | null>(null);
   readonly toast = signal<string>('');
-  readonly view = signal<'board' | 'task'>('board');
+  readonly view = signal<'board' | 'task' | 'stats' | 'dash' | 'ghost' | 'reviews'>('board');
+  // ---- Ghost chats: throwaway chats with no Task, repos or context. They live until closed or the IDE closes. ----
+  readonly ghostId = signal<string | null>(null);
+  readonly ghostAgent = signal<'copilot' | 'claude'>('copilot');
+  readonly ghosts = computed(() => this.state()?.ghosts ?? []);
+  /** A stand-in Task so the normal chat view can show a ghost; it has no repos and never leaves the chat. */
+  ghostTask(g: GhostDto): TaskDto {
+    return { id: g.id, workspaceId: '', ticket: '', title: 'Ghost chat', slug: g.id, branch: '', primaryRepoId: '', status: 'IDLE', statusLabel: '', agent: g.agent, agentLabel: g.agentLabel,
+      inTerminal: false, ideDatabase: false, designDir: '', databaseHint: '', readOnlyRepos: [], source: 'chat', unsentComments: 0, repos: [], ghost: true } as unknown as TaskDto;
+  }
+  readonly ghostCurrent = computed(() => { const g = this.ghosts().find((x) => x.id === this.ghostId()); return g ? this.ghostTask(g) : null; });
+  async newGhost() {
+    const r = await this.run<{ id: string }>('ghostOpen', { agent: this.ghostAgent() });
+    if (r) { await this.loadChat(r.id); this.ghostId.set(r.id); this.view.set('ghost'); }
+  }
+  openGhost(id: string) { this.ghostId.set(id); this.view.set('ghost'); }
+  async closeGhost(id: string) {
+    await this.run('ghostClose', { id });
+    this.chats.update((m) => { const { [id]: _gone, ...rest } = m; return rest; });
+    if (this.ghostId() === id) { this.ghostId.set(null); this.view.set('board'); }
+  }
+  /** Usage per task (tokens, cost, time), recorded by the plugin across sessions and restarts. */
+  readonly projectDaily = signal<Record<string, Partial<TaskUsageDto>>>({});
+  async loadProjectDaily() { const u = await this.run<Record<string, Partial<TaskUsageDto>>>('dailyStats', {}); if (u) this.projectDaily.set(u); }
+  readonly projectUsage = signal<Record<string, TaskUsageDto>>({});
+  async loadProjectUsage() { const u = await this.run<Record<string, TaskUsageDto>>('projectStats', {}); if (u) this.projectUsage.set(u); }
   readonly sidebar = signal(true);
   readonly chats = signal<Record<string, ChatDto>>({});
+  /** Public model specs from models.dev, fetched by the plugin on first use of the Models tab. */
+  readonly catalog = signal<CatalogDto | null>(null);
+  readonly catalogLoading = signal(false);
+  async loadCatalog(refresh = false) {
+    if (this.catalogLoading() || (this.catalog() && !refresh)) return;
+    this.catalogLoading.set(true);
+    try { const c = await this.run<CatalogDto>('modelCatalog', { refresh }); if (c) this.catalog.set(c); } finally { this.catalogLoading.set(false); }
+  }
   /** Task ids shown as tabs, in tab order. Closing a tab only hides it: the task and its agent keep running. */
   readonly openIds = signal<string[]>(Store.loadTabs());
   /** The tiling layout of the task view: a tree of panes. Null until a task is opened. */
@@ -33,13 +93,85 @@ export class Store {
     return s?.workspaces.find((w) => w.id === s.activeWorkspaceId) ?? s?.workspaces[0] ?? null;
   });
   readonly tasks = computed(() => (this.state()?.tasks ?? []).filter((t) => t.workspaceId === this.workspace()?.id));
-  readonly needsYou = computed(() => this.tasks().filter((t) => t.status === 'WAITING' || t.status === 'ERROR'));
+  /** True when the agent is really asking something (a permission or a question). A finished reply only waits for your next message. */
+  asks(t: TaskDto): boolean { const c = this.chats()[t.id]; return t.status === 'ERROR' || (c ? c.state === 'WAITING' : t.status === 'WAITING'); }
+  /** The status word shown to the person: a finished reply reads "Ready for you", not "Waiting on you". */
+  label(t: TaskDto): string { return t.status === 'WAITING' && !this.asks(t) ? 'Ready for you' : t.status === 'WAITING' ? 'Needs you' : t.statusLabel; }
+  /** Dot colour: waiting-for-your-next-message gets its own colour, apart from "needs an answer". */
+  dot(t: TaskDto): string { return t.status === 'WAITING' && !this.asks(t) ? 'READY' : t.status; }
+  readonly needsYou = computed(() => this.tasks().filter((t) => this.asks(t)));
+  readonly ready = computed(() => this.tasks().filter((t) => t.status === 'WAITING' && !this.asks(t)));
   readonly inProgress = computed(() => this.tasks().filter((t) => t.status === 'WORKING' || t.status === 'IDLE' || t.status === 'STOPPED'));
   readonly done = computed(() => this.tasks().filter((t) => t.status === 'DONE'));
   readonly openTasks = computed(() => this.openIds().map((id) => this.tasks().find((t) => t.id === id)).filter((t): t is TaskDto => !!t));
   readonly selected = computed<TaskDto | null>(() => this.tasks().find((t) => t.id === this.selectedTaskId()) ?? null);
 
+  /** Messages typed while the agent is busy. They go out one by one as the agent becomes ready, or at once through sendNow(). */
+  readonly queue = signal<Record<string, QueuedMsg[]>>({});
+  private qSeq = 0;
+  private readonly flushing = new Set<string>();
+  /** Tasks whose next queued message was refused; held until the chat changes state so a refusal cannot loop. */
+  private readonly held = new Set<string>();
+  enqueue(taskId: string, text: string, images: QueuedMsg['images']) {
+    this.queue.update((q) => ({ ...q, [taskId]: [...(q[taskId] ?? []), { id: ++this.qSeq, text, images }] }));
+  }
+  unqueue(taskId: string, id: number) {
+    this.queue.update((q) => ({ ...q, [taskId]: (q[taskId] ?? []).filter((m) => m.id !== id) }));
+  }
+  /** Sends a queued message ahead of the rest: stops the agent's current turn, and the message goes out as soon as it is ready. */
+  async sendNow(taskId: string, id: number) {
+    this.held.delete(taskId);
+    this.queue.update((q) => { const l = q[taskId] ?? []; const m = l.find((x) => x.id === id); return m ? { ...q, [taskId]: [m, ...l.filter((x) => x.id !== id)] } : q; });
+    const st = this.chats()[taskId]?.state;
+    if (st === 'READY') return; // nothing running: the flush picks it up
+    await this.run('chatCancel', { taskId });
+  }
+  private async flush(taskId: string) {
+    const msg = this.queue()[taskId]?.[0];
+    if (!msg) return;
+    this.flushing.add(taskId);
+    this.unqueue(taskId, msg.id);
+    try {
+      await this.bridge.call('chatSend', { taskId, text: msg.text, images: msg.images, context: this.contextFor(taskId) });
+      this.markSent(taskId);
+    } catch (e) {
+      this.queue.update((q) => ({ ...q, [taskId]: [msg, ...(q[taskId] ?? [])] }));
+      this.held.add(taskId);
+      this.say('Could not send the queued message: ' + (e as Error).message);
+    } finally {
+      await this.loadChat(taskId); // so the effect sees the agent as busy before it looks again
+      this.flushing.delete(taskId);
+    }
+  }
+
+  /** Answers pinned from side threads. They ride along, unseen by the transcript, with the next message sent to the agent. */
+  readonly pins = signal<Record<string, Pin[]>>({});
+  isPinned(taskId: string, id: string) { return (this.pins()[taskId] ?? []).some((p) => p.id === id); }
+  pin(taskId: string, p: Omit<Pin, 'sent'>) {
+    this.pins.update((all) => ({ ...all, [taskId]: [...(all[taskId] ?? []).filter((x) => x.id !== p.id), { ...p, sent: false }] }));
+  }
+  unpin(taskId: string, id: string) { this.pins.update((all) => ({ ...all, [taskId]: (all[taskId] ?? []).filter((x) => x.id !== id) })); }
+  /** The text for the agent that carries the pinned answers not yet sent, or '' when there are none. */
+  contextFor(taskId: string): string { return pinnedText((this.pins()[taskId] ?? []).filter((p) => !p.sent)); }
+  private markSent(taskId: string) { this.pins.update((all) => ({ ...all, [taskId]: (all[taskId] ?? []).map((p) => ({ ...p, sent: true })) })); }
+  /** Sends a chat message together with any pinned side-thread answers. Returns false when the send failed (the error is shown). */
+  async chatSend(taskId: string, text: string, images: QueuedMsg['images']): Promise<boolean> {
+    const r = await this.run('chatSend', { taskId, text, images, context: this.contextFor(taskId) });
+    if (r === undefined) return false;
+    this.markSent(taskId);
+    return true;
+  }
+
+  private readonly peeked = new Set<string>();
   constructor(readonly bridge: Bridge) {
+    // A waiting task needs its chat state to tell a real question from a finished reply.
+    effect(() => { for (const t of this.tasks()) if (t.status === 'WAITING' && !this.chats()[t.id] && !this.peeked.has(t.id)) { this.peeked.add(t.id); this.loadChat(t.id); } });
+    effect(() => {
+      const q = this.queue(), chats = this.chats();
+      for (const [id, list] of Object.entries(q)) {
+        if (list.length && chats[id]?.state === 'READY' && !this.flushing.has(id) && !this.held.has(id)) this.flush(id);
+      }
+    });
     bridge.on('state', (s: AppState) => this.setState(s));
     bridge.on('chat', (m: { taskId: string; chat: ChatDto }) => this.setChat(m.taskId, m.chat));
     bridge.state().then((s) => this.setState(s));
@@ -54,6 +186,7 @@ export class Store {
   }
 
   private setChat(taskId: string, chat: ChatDto) {
+    if (chat.state !== 'READY') this.held.delete(taskId);
     this.chats.update((c) => ({ ...c, [taskId]: chat }));
   }
 

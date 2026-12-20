@@ -82,7 +82,7 @@ class WorktreeService(private val git: GitCli = GitCli()) {
             val repo = workspace.repo(id) ?: return@mapNotNull null
             PlannedWorktree(repo.id, repo.name, Naming.worktreePath(repo.path, slug).toString(), request.baseBranches[id] ?: repo.defaultBranch)
         }
-        return TaskPlan(slug, Naming.branchName(slug), planned)
+        return TaskPlan(slug, Naming.reviewBranch(request.title, request.ticket), planned)
     }
 
     /**
@@ -114,7 +114,9 @@ class WorktreeService(private val git: GitCli = GitCli()) {
             val repo = workspace.repo(p.repoId)!!
             val target = File(p.path)
             target.parentFile?.mkdirs()
-            val r = git.run(repo.path, "worktree", "add", "-b", plan.branch, p.path, p.baseBranch)
+            // Start from the remote's version of the base so the branch matches what a reviewer will see; fall back to the local branch when there is no remote.
+            fetch(repo.path)
+            val r = git.run(repo.path, "worktree", "add", "--no-track", "-b", plan.branch, p.path, startPoint(repo.path, p.baseBranch))
             if (!r.ok) {
                 rollback(workspace, created, plan.branch)
                 return CreateResult.Failed("${repo.name}: ${r.message()}")
@@ -147,14 +149,33 @@ class WorktreeService(private val git: GitCli = GitCli()) {
         val dir = File(repo.path)
         if (!dir.isDirectory) return "${repo.name}: folder not found (${repo.path})."
         if (git.run(dir, "rev-parse", "--is-inside-work-tree").out() != "true") return "${repo.name}: not a git repository."
-        if (!git.run(dir, "rev-parse", "--verify", "--quiet", "refs/heads/${p.baseBranch}").ok) {
+        fetch(repo.path)
+        if (!hasRef(dir, "refs/heads/${p.baseBranch}") && !hasRef(dir, "refs/remotes/origin/${p.baseBranch}")) {
             return "${repo.name}: base branch '${p.baseBranch}' does not exist."
         }
-        if (git.run(dir, "rev-parse", "--verify", "--quiet", "refs/heads/$branch").ok) {
-            return "${repo.name}: branch '$branch' already exists."
-        }
+        if (hasRef(dir, "refs/heads/$branch")) return "${repo.name}: branch '$branch' already exists."
+        if (hasRef(dir, "refs/remotes/origin/$branch")) return "${repo.name}: branch '$branch' already exists on origin. Pick another title."
         if (File(p.path).exists()) return "${repo.name}: ${p.path} already exists."
         return null
+    }
+
+    private fun hasRef(dir: File, ref: String) = git.run(dir, "rev-parse", "--verify", "--quiet", ref).ok
+
+    /** Brings `origin` up to date. Quietly does nothing when there is no remote or it cannot be reached. */
+    fun fetch(repoPath: String): Boolean =
+        git.run(repoPath, "remote", "get-url", "origin").ok && git.run(repoPath, "fetch", "--prune", "origin").ok
+
+    /** What to compare against and branch from: `origin/<base>` when it exists, else the local base branch. */
+    fun baseRef(path: String, baseBranch: String): String =
+        if (git.run(path, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/$baseBranch").ok) "origin/$baseBranch" else baseBranch
+
+    private fun startPoint(repoPath: String, baseBranch: String) = baseRef(repoPath, baseBranch)
+
+    /** Branches a Task can start from: the remote's first (what reviewers see), then local ones the remote does not have. */
+    fun branchChoices(path: String): List<String> {
+        val remote = git.run(path, "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin").stdout.lines()
+            .map { it.trim().removePrefix("origin/") }.filter { it.isNotBlank() && it != "HEAD" && it != "origin" }
+        return (remote + localBranches(path)).distinct()
     }
 
     private fun rollback(workspace: Workspace, created: List<PlannedWorktree>, branch: String) {
@@ -170,7 +191,7 @@ class WorktreeService(private val git: GitCli = GitCli()) {
     fun status(worktreePath: String, baseBranch: String): RepoStatus {
         val branch = git.run(worktreePath, "rev-parse", "--abbrev-ref", "HEAD").out()
         val uncommitted = git.run(worktreePath, "status", "--porcelain").out().isNotEmpty()
-        val ahead = git.run(worktreePath, "rev-list", "--count", "$baseBranch..HEAD").out().toIntOrNull() ?: 0
+        val ahead = git.run(worktreePath, "rev-list", "--count", "${baseRef(worktreePath, baseBranch)}..HEAD").out().toIntOrNull() ?: 0
         return RepoStatus(branch, changedFiles(worktreePath, baseBranch).size, uncommitted, ahead)
     }
 
@@ -209,7 +230,7 @@ class WorktreeService(private val git: GitCli = GitCli()) {
     }
 
     private fun mergeBase(worktreePath: String, baseBranch: String): String? {
-        val r = git.run(worktreePath, "merge-base", baseBranch, "HEAD")
+        val r = git.run(worktreePath, "merge-base", baseRef(worktreePath, baseBranch), "HEAD")
         return if (r.ok) r.out() else null
     }
 
@@ -240,6 +261,68 @@ class WorktreeService(private val git: GitCli = GitCli()) {
         if (!add.ok) return Result.failure(IllegalStateException(add.message()))
         val commit = git.run(worktreePath, "commit", "-m", message)
         return if (commit.ok) Result.success(true) else Result.failure(IllegalStateException(commit.message()))
+    }
+
+    // ---- Review: push for a merge request, follow it, keep the branch current -----------------------------------------------
+
+    /** What pushing a Task's branch for one Repo did. [url] is the merge request link GitLab printed, when there was one. */
+    data class PushOutcome(val pushed: Boolean, val url: String = "", val message: String = "", val noRemote: Boolean = false, val usedOptions: Boolean = false)
+
+    /**
+     * Pushes [branch] to origin. GitLab creates the merge request from the push options and prints its link; a server that does not
+     * take push options gets a plain push, and its "create merge request" link (if it prints one) is kept instead.
+     */
+    fun pushForReview(worktreePath: String, branch: String, baseBranch: String, mrTitle: String): PushOutcome {
+        if (!git.run(worktreePath, "remote", "get-url", "origin").ok) return PushOutcome(false, message = "This repo has no 'origin' remote.", noRemote = true)
+        val withOptions = git.run(worktreePath, "push", "-u", "origin", "$branch:$branch",
+            "-o", "merge_request.create", "-o", "merge_request.target=$baseBranch", "-o", "merge_request.title=$mrTitle")
+        if (withOptions.ok) return PushOutcome(true, mergeRequestUrl(withOptions.stdout + "\n" + withOptions.stderr), usedOptions = true)
+        val unsupported = (withOptions.stderr + withOptions.stdout).contains("push options", ignoreCase = true)
+        if (!unsupported) return PushOutcome(false, message = withOptions.message())
+        val plain = git.run(worktreePath, "push", "-u", "origin", "$branch:$branch")
+        return if (plain.ok) PushOutcome(true, mergeRequestUrl(plain.stdout + "\n" + plain.stderr)) else PushOutcome(false, message = plain.message())
+    }
+
+    /** The first merge request link in GitLab's push output, or "". */
+    fun mergeRequestUrl(output: String): String =
+        Regex("""https?://\S*/merge_requests/\S+""").find(output)?.value?.trimEnd('.', ',', ')') ?: ""
+
+    /** Makes everything on the branch since it left the base into one commit. Only for a branch that has not been pushed: it rewrites history. */
+    fun squash(worktreePath: String, baseBranch: String, message: String): Result<Boolean> {
+        val base = mergeBase(worktreePath, baseBranch) ?: return Result.failure(IllegalStateException("No common ancestor with $baseBranch."))
+        if (git.run(worktreePath, "rev-list", "--count", "$base..HEAD").out().toIntOrNull() ?: 0 <= 1) return Result.success(false)
+        val reset = git.run(worktreePath, "reset", "--soft", base)
+        if (!reset.ok) return Result.failure(IllegalStateException(reset.message()))
+        val commit = git.run(worktreePath, "commit", "-m", message)
+        return if (commit.ok) Result.success(true) else Result.failure(IllegalStateException(commit.message()))
+    }
+
+    /**
+     * True when the branch's work is in `origin/<base>`: its tip is an ancestor, or (a squash merge) none of the files it changed
+     * still differ from the base. Fetches first.
+     */
+    fun landedInBase(worktreePath: String, branch: String, baseBranch: String): Boolean {
+        fetch(worktreePath)
+        val base = baseRef(worktreePath, baseBranch)
+        if (git.run(worktreePath, "merge-base", "--is-ancestor", branch, base).ok) return true
+        val fork = git.run(worktreePath, "merge-base", base, branch)
+        if (!fork.ok) return false
+        val files = git.run(worktreePath, "diff", "--name-only", fork.out(), branch).stdout.lines().filter { it.isNotBlank() }
+        if (files.isEmpty()) return false
+        return git.run(worktreePath, *(listOf("diff", "--quiet", base, branch, "--") + files).toTypedArray()).ok
+    }
+
+    /** Merges the newest `origin/<base>` into the Task's branch in its worktree. A conflict is left in progress for the IDE. */
+    fun updateFromBase(worktreePath: String, baseBranch: String): MergeResult {
+        if (mergeInProgress(worktreePath)) return MergeResult.Failed("A merge is already in progress in this worktree. Resolve or abort it in the IDE, then retry.")
+        if (git.run(worktreePath, "status", "--porcelain", "--untracked-files=no").out().isNotEmpty()) return MergeResult.Failed("This worktree has uncommitted changes. Commit them first.")
+        fetch(worktreePath)
+        val base = baseRef(worktreePath, baseBranch)
+        if (git.run(worktreePath, "merge-base", "--is-ancestor", base, "HEAD").ok) return MergeResult.AlreadyMerged
+        val r = git.run(worktreePath, "merge", "--no-ff", "-m", "Merge $base", base)
+        if (r.ok) return MergeResult.Merged
+        val conflicts = git.run(worktreePath, "diff", "--name-only", "--diff-filter=U").stdout.lines().filter { it.isNotBlank() }
+        return if (conflicts.isNotEmpty()) MergeResult.Conflict(conflicts) else MergeResult.Failed(r.message())
     }
 
     fun isMerged(repoPath: String, branch: String, baseBranch: String): Boolean =

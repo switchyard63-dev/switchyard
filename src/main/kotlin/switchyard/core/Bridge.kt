@@ -41,14 +41,18 @@ object UiState {
         hooks: Map<String, Any?>,
         ide: String,
         inTerminal: (SwitchTask) -> Boolean = { false },
+        isRunning: (SwitchTask, String) -> Boolean = { _, _ -> false },
+        runUrlOf: (SwitchTask, String) -> String? = { _, _ -> null },
+        ghosts: () -> List<Map<String, Any?>> = { emptyList() },
     ): Map<String, Any?> = linkedMapOf(
         "ide" to ide,
+        "ghosts" to ghosts(),
         "activeWorkspaceId" to (activeWorkspaceId?.takeIf { id -> registry.workspaces.any { it.id == id } } ?: registry.workspaces.firstOrNull()?.id),
         "workspaces" to registry.workspaces.map { w ->
             linkedMapOf(
                 "id" to w.id,
                 "name" to w.name,
-                "repos" to w.repos.map { linkedMapOf("id" to it.id, "name" to it.name, "path" to it.path, "defaultBranch" to it.defaultBranch, "instructions" to it.instructions) },
+                "repos" to w.repos.map { linkedMapOf("id" to it.id, "name" to it.name, "path" to it.path, "defaultBranch" to it.defaultBranch, "instructions" to it.instructions, "runCommand" to it.runCommand, "runUrl" to it.runUrl) },
             )
         },
         "tasks" to registry.tasks.map { t ->
@@ -66,6 +70,7 @@ object UiState {
                 "statusLabel" to status.label,
                 "source" to sourceOf(t).name,
                 "createdAt" to t.createdAt,
+                "doneAt" to t.doneAt,
                 "portOffset" to t.portOffset,
                 "agent" to Agents.normalize(t.agent),
                 "agentLabel" to Agents.label(t.agent),
@@ -83,7 +88,11 @@ object UiState {
                         "worktreePath" to wt.worktreePath,
                         "baseBranch" to wt.baseBranch,
                         "merged" to wt.merged,
+                        "pushed" to wt.pushed,
+                        "mrUrl" to wt.mrUrl,
                         "isPrimary" to (wt.repoId == t.primaryRepoId),
+                        "running" to isRunning(t, wt.repoId),
+                        "runUrl" to runUrlOf(t, wt.repoId),
                         "changed" to (live.status?.changedFiles ?: 0),
                         "ahead" to (live.status?.ahead ?: 0),
                         "uncommitted" to (live.status?.uncommitted ?: false),

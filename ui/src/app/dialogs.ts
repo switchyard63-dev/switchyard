@@ -59,14 +59,19 @@ export class RepoDialog {
 
     <div class="nt-two">
       <div><label class="k">Ticket id or short name</label><input class="w" placeholder="TB-101" [value]="ticket()" (input)="ticket.set(val($event)); replan()" /></div>
-      <div><label class="k">Title (optional)</label><input class="w" placeholder="Add checkout page" [value]="title()" (input)="title.set(val($event))" /></div>
+      <div><label class="k">Title (becomes the branch name)</label><input class="w" placeholder="Add checkout page" [value]="title()" (input)="title.set(val($event)); replan()" /></div>
     </div>
 
     <label class="k">Repos</label>
     <div class="nt-repos">
       @for (r of store.workspace()?.repos ?? []; track r.id) {
         <div class="nt-repo" [class.off]="mode(r.id) === 'off'">
-          <div class="nm"><b>{{ r.name }}</b><span class="mu mono">from {{ r.defaultBranch }}</span></div>
+          <div class="nm"><b>{{ r.name }}</b>@if (mode(r.id) === 'edit') {
+            <span class="mu">from</span>
+            <select class="nt-base" title="The branch this task starts from and is reviewed against (the remote's version)" [value]="baseOf(r.id, r.defaultBranch)" (change)="setBase(r.id, val($event))">
+              @for (b of choicesOf(r.id, r.defaultBranch); track b) { <option [value]="b" [selected]="b === baseOf(r.id, r.defaultBranch)">origin/{{ b }}</option> }
+            </select>
+          } @else { <span class="mu mono">from {{ r.defaultBranch }}</span> }</div>
           @if (mode(r.id) === 'edit') {
             <button type="button" class="nt-start" [class.on]="primary() === r.id" title="The agent starts in this repo" (click)="primary.set(r.id)">{{ primary() === r.id ? '★ Starts here' : '☆ Start here' }}</button>
           }
@@ -93,7 +98,7 @@ export class RepoDialog {
       }
     </div>
 
-    @if (plan(); as p) { <pre class="nt-plan">branch {{ p.branch }}
+    @if (plan(); as p) { <pre class="nt-plan">branch {{ p.branch }}   (fixed once the task is created)
 @for (w of p.worktrees; track w.repoId) {{{ w.repoName }} → {{ w.path }}
 }</pre> }
     @if (error()) { <div class="err">{{ error() }}</div> }
@@ -105,6 +110,16 @@ export class NewTaskDialog {
   agent = signal<'copilot' | 'claude'>(NewTaskDialog.lastAgent());
   static lastAgent(): 'copilot' | 'claude' { try { return localStorage.getItem('switchyard.agent') === 'claude' ? 'claude' : 'copilot'; } catch { return 'copilot'; } }
   pickAgent(a: 'copilot' | 'claude') { this.agent.set(a); try { localStorage.setItem('switchyard.agent', a); } catch { /* storage can be unavailable */ } }
+  readonly bases = signal<Record<string, string>>({});
+  readonly choices = signal<Record<string, string[]>>({});
+  baseOf(id: string, def: string) { return this.bases()[id] ?? def; }
+  choicesOf(id: string, def: string) { const c = this.choices()[id] ?? []; return c.includes(def) ? c : [def, ...c]; }
+  setBase(id: string, v: string) { this.bases.update((m) => ({ ...m, [id]: v })); this.replan(); }
+  private async loadChoices(id: string) {
+    if (this.choices()[id]) return;
+    const r = await this.store.run<{ branches: string[] }>('repoBranches', { workspaceId: this.store.workspace()!.id, repoId: id });
+    if (r) this.choices.update((m) => ({ ...m, [id]: r.branches }));
+  }
   ticket = signal(''); title = signal(''); picked = signal<string[]>([]); readOnly = signal<string[]>([]); db = signal(false); designDir = signal(''); dbHint = signal(''); primary = signal(''); plan = signal<PlanDto | null>(null); error = signal(''); busy = signal(false);
   val(e: Event) { return (e.target as HTMLInputElement).value; }
   close() { this.store.dialog.set(null); }
@@ -122,10 +137,11 @@ export class NewTaskDialog {
     if (m === 'edit' && !inPicked) this.toggle(id);
     if (m !== 'edit' && inPicked) this.toggle(id);
     this.readOnly.update((r) => (m === 'read' ? (r.includes(id) ? r : [...r, id]) : r.filter((x) => x !== id)));
+    if (m === 'edit') this.loadChoices(id);
     this.replan();
   }
   toggleRead(id: string) { this.readOnly.update((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id])); }
-  private payload() { return { workspaceId: this.store.workspace()!.id, ticket: this.ticket(), title: this.title(), repoIds: this.picked(), primaryRepoId: this.primary(), agent: this.agent(), readOnlyRepoIds: this.readOnly(), designDir: this.designDir(), ideDatabase: this.db(), databaseHint: this.dbHint() }; }
+  private payload() { return { workspaceId: this.store.workspace()!.id, ticket: this.ticket(), title: this.title(), repoIds: this.picked(), primaryRepoId: this.primary(), agent: this.agent(), readOnlyRepoIds: this.readOnly(), designDir: this.designDir(), ideDatabase: this.db(), databaseHint: this.dbHint(), baseBranches: this.bases() }; }
   async replan() {
     if (!this.ticket().trim() || !this.picked().length) return this.plan.set(null);
     this.plan.set((await this.store.run<PlanDto>('planTask', this.payload())) ?? null);

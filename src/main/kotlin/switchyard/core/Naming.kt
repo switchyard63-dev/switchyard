@@ -28,6 +28,19 @@ object Naming {
 
     fun branchName(slug: String): String = BRANCH_PREFIX + slug
 
+    /**
+     * The branch a Task is pushed under: the title the user typed, made safe for git ("Add CSV export!" becomes "Add-CSV-export").
+     * Case and slashes are kept ("feature/Add login" becomes "feature/Add-login"). Never empty.
+     */
+    fun reviewBranch(title: String, ticket: String = ""): String {
+        val raw = title.trim().ifEmpty { ticket.trim() }
+        var s = raw.replace(Regex("""[\s~^:?*\[\]\\<>|"'!#$%&(){};,=+`]+"""), "-")
+        s = s.replace(Regex("""\.{2,}"""), ".").replace("@{", "-").replace(Regex("""/{2,}"""), "/").replace(Regex("""-{2,}"""), "-")
+        s = s.split('/').joinToString("/") { it.trim('-', '.').removeSuffix(".lock").trim('-', '.') }.replace(Regex("""/{2,}"""), "/").trim('/')
+        if (s.length > 100) s = s.substring(0, 100).trimEnd('-', '.', '/')
+        return s.ifEmpty { "task" }
+    }
+
     /** `<repo>.switchyard/<slug>` next to the main checkout. */
     fun worktreePath(repoPath: String, slug: String): Path {
         val repo = Paths.get(repoPath).toAbsolutePath().normalize()
