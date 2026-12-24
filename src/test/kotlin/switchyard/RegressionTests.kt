@@ -776,7 +776,10 @@ class RepoSetupTests {
         check(r.ok && d != null, r.error ?: "")
         assertEquals(File(parent, "my-app").canonicalPath, d!!.canonicalPath)
         assertEquals(FolderKind.READY, setup.inspect(d.path).kind)
-        assertEquals("main", r.branch)
+        // `main` unless the machine's git already names a default branch (Git for Windows often sets `master`), in which case that wins.
+        val chosen = git.run(parent, "config", "--get", "init.defaultBranch").out().trim()
+        assertEquals(chosen.ifBlank { "main" }, r.branch)
+        check(r.branch != "HEAD", "the real branch name must be reported, not HEAD")
     }
 
     fun testBadProjectNamesAndExistingFoldersAreRefused() {
