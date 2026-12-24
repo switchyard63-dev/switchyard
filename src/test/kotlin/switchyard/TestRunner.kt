@@ -101,6 +101,8 @@ fun main() {
         RunPortsTests(),
         RunDetectAngularTests(),
         RunDetectAnyProjectTests(),
+        ProgressFilesTests(),
+        RepoSetupTests(),
         AgentDocsTests(),
     )
     var passed = 0

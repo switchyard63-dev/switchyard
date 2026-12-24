@@ -13,6 +13,8 @@
           <li><b>Tiled panes:</b> drag tasks next to each other to watch up to four at once.</li>
           <li><b>Review by merge request:</b> each task gets one branch named from its title, cut from origin/develop or the base you pick. Push it for review, open the GitLab merge request from the Reviews page, and the task finishes once every repo has merged.</li>
           <li><b>Ghost chat and side threads:</b> a throwaway chat for quick questions, and inline threads to ask about one agent message without touching the main chat.</li>
+          <li><b>Themes and layouts:</b> Spectrum Neon or Classic, five layouts for changed files (List, Change, Type, Kind, Folders) in the Changes tab and on the Reviews page with total counts.</li>
+          <li><b>Add a repo from any folder:</b> create git, make a first commit or start a new project right from the dialog.</li>
           <li><b>Run and Stats:</b> run each repo's app on its own port so tasks run side by side, and see usage per day, week, month or year as bars or lines.</li>
         </ul>
         Status hooks are optional and are installed only after you review the files and click Enable.

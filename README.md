@@ -1,0 +1,58 @@
+# Switchyard
+
+![Board](marketplace/screenshots/1-board.png)
+
+Run several tickets at once with GitHub Copilot CLI or Claude Code inside WebStorm (and Rider), each in its own git worktree, across more than one repository. MIT licensed.
+
+- **Workspace**: a named group of repos (front end, APIs, databases).
+- **Task**: one ticket. One worktree per repo on one branch named from the task title, cut from `origin/<base>` (default `develop`, or any branch you pick per repo), and one agent session with the other worktrees added.
+- **Review**: open a changed file in the IDE diff viewer, click a line number on the right to leave a comment, then Send to agent. With the chat running it is sent as a chat message; otherwise it is typed into the agent terminal and you press Enter.
+- **Reviews**: push a task for review. Switchyard pushes the branch with GitLab merge request options and gives you the link; you confirm and merge in GitLab, then Check merge status. The task is done (and its worktrees removed) only once every repo has merged. Update from the base branch in one click.
+- **Chat**: streamed replies rendered as Markdown, queued messages, image and file attachments, side threads (ask about one message inline), and a Ghost chat with no repo context for quick questions.
+- **Run**: start each repo's app on its own port so several tasks run side by side.
+- **Stats**: per-task and project usage, by day, week, month or year, as bars or lines.
+- **Themes and layouts**: Spectrum Neon (default) or Classic, chosen in Settings. Changed files in five layouts (List, Change, Type, Kind, Folders) with total counts, on the Changes tab and the Reviews page.
+- **Add repo**: pick any folder; Switchyard can run `git init`, make a first commit or create a new project for you.
+- **Design Mode**: pick an element in a page and send it to the agent.
+- **Status**: Working / Waiting on you / Done / Error / Stopped. Copilot hooks are optional and are installed only after you review the files and click Enable. Without them Switchyard watches the worktrees.
+
+See `CONTEXT.md` for the vocabulary, `SPEC.md` for the build plan and `docs/adr/` for the decisions.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Task chat](marketplace/screenshots/2-task-chat.png) | ![Review comments](marketplace/screenshots/3-review.png) |
+| ![Merge requests](marketplace/screenshots/4-merge-requests.png) | ![New task](marketplace/screenshots/5-new-task.png) |
+| ![Stats](marketplace/screenshots/6-stats.png) | ![Models](marketplace/screenshots/7-models.png) |
+
+Screenshots use the UI's built-in fake data: `cd ui && python e2e/screenshots.py`.
+
+## Build and run
+
+Needs JDK 21 and Node 22. Gradle downloads the IDE on first run.
+
+```
+./gradlew selfTest      # logic tests (no IDE needed)
+./gradlew runWebStorm   # sandboxed WebStorm with the plugin, builds the Angular UI first
+./gradlew buildPlugin   # zip in build/distributions
+```
+
+UI only, in a normal browser with fake data: `cd ui && npm install && npm start`.
+UI against the real plugin: start `ng serve`, then `SWITCHYARD_DEV_URL=http://localhost:4200 ./gradlew runWebStorm`.
+
+## Data
+
+`~/.switchyard/registry.json` (shared by WebStorm and Rider), `~/.switchyard/events/` (hook events), `~/.switchyard/hooks/` and `~/.copilot/hooks/switchyard.json` (only after you enable hooks; Uninstall removes them).
+
+## Publishing
+
+See `docs/PUBLISHING.md`.
+
+## Known limits
+
+Inline comments work in the side-by-side diff viewer only. Hook stdin and environment delivery in Copilot CLI is not documented, so the hook script handles both; confirm on your machine with Settings, Enable status hooks. `emit.ps1` is untested.
+
+## Agents
+
+Each task uses GitHub Copilot CLI (default) or Claude Code, chosen in the New task dialog. Claude Code needs the ACP adapter (the default command runs it with `npx`) and a signed-in `claude`; both commands are in Settings. See ADR 0005.

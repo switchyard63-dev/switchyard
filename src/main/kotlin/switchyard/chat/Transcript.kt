@@ -282,7 +282,7 @@ class Transcript {
             "agent_thought_chunk" -> chunk(ItemKind.THOUGHT, update)
             "user_message_chunk" -> chunk(ItemKind.USER, update)
             "tool_call", "tool_call_update" -> toolCall(update)
-            "plan" -> plan(update)
+            "plan" -> { planFromAgent = true; plan(update) }
             "usage_update" -> {
                 update.num("used")?.let { ctxUsed = it }
                 update.num("size")?.let { ctxSize = it }
@@ -328,10 +328,62 @@ class Transcript {
                 ?.let { item.title = it.lineSequence().first().take(120) }
         }
         noteSubagent(item, u)
+        noteTaskTool(id, u)
         u.str("status")?.let { item.status = it; if ((it == "completed" || it == "failed") && item.doneAt == null) item.doneAt = clock() }
         val locs = u.list("locations").mapNotNull { (it as? Map<*, *>)?.get("path")?.toString() }
         if (locs.isNotEmpty()) item.locations = locs
         if (u.containsKey("content")) applyContent(item, u.list("content"))
+    }
+
+
+    private var planFromAgent = false
+    private val toolNames = HashMap<String, String>()
+    private val seenCreates = HashSet<String>()
+    private val taskList = ArrayList<Pair<String, String>>() // id to subject, in creation order
+    private val taskStatus = HashMap<String, String>()
+
+    /**
+     * Some agents keep their to-do list with tools (Claude's TaskCreate/TaskUpdate, or TodoWrite) and never send an ACP `plan`
+     * update. Rebuild the plan from those calls so Progress still works. A real `plan` update always wins.
+     */
+    private fun noteTaskTool(callId: String, u: Map<String, Any?>) {
+        u.obj("_meta")?.obj("claudeCode")?.str("toolName")?.let { toolNames[callId] = it }
+        val name = toolNames[callId] ?: return
+        val raw = u.obj("rawInput") ?: return
+        when (name) {
+            "TodoWrite" -> {
+                val todos = raw.list("todos").mapNotNull { it as? Map<*, *> }
+                if (todos.isEmpty()) return
+                taskList.clear(); taskStatus.clear()
+                todos.forEachIndexed { i, m ->
+                    val id = (i + 1).toString()
+                    taskList.add(id to (m["content"]?.toString() ?: ""))
+                    taskStatus[id] = m["status"]?.toString() ?: "pending"
+                }
+            }
+            "TaskCreate" -> {
+                val subject = raw.str("subject")?.takeIf { it.isNotBlank() } ?: return
+                if (!seenCreates.add(callId)) return
+                val id = (taskList.size + 1).toString()
+                taskList.add(id to subject); taskStatus[id] = "pending"
+            }
+            "TaskUpdate" -> {
+                val id = raw["taskId"]?.toString() ?: return
+                val i = taskList.indexOfFirst { it.first == id }
+                if (i < 0) return
+                raw.str("subject")?.takeIf { it.isNotBlank() }?.let { taskList[i] = id to it }
+                when (val st = raw.str("status")) {
+                    null -> {}
+                    "deleted" -> taskStatus[id] = "deleted"
+                    else -> taskStatus[id] = st
+                }
+            }
+            else -> return
+        }
+        if (planFromAgent) return
+        val shown = taskList.filter { taskStatus[it.first] != "deleted" }
+        if (shown.isEmpty()) return
+        plan(linkedMapOf("entries" to shown.map { linkedMapOf("content" to it.second, "status" to (taskStatus[it.first] ?: "pending")) }))
     }
 
     /**

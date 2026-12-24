@@ -627,4 +627,29 @@ class RunDetectTests {
         check(g.command == "dotnet run --project Api/Api.csproj" && g.url == "http://localhost:5001") { g.toString() }
     }
     fun testUnknownFolderGivesNothing() { check(switchyard.core.RunDetect.detect(tmp()) == null) }
+
+    fun testProgressIsBuiltFromTaskToolsWhenTheAgentSendsNoPlan() {
+        val t = Transcript()
+        fun call(id: String, tool: String, raw: Map<String, Any?>, status: String = "completed") = t.apply(linkedMapOf(
+            "sessionUpdate" to "tool_call", "toolCallId" to id, "title" to tool, "status" to status, "rawInput" to raw,
+            "_meta" to linkedMapOf("claudeCode" to linkedMapOf("toolName" to tool))))
+        call("c1", "TaskCreate", linkedMapOf("subject" to "Draft tickets"))
+        call("c2", "TaskCreate", linkedMapOf("subject" to "Review them"))
+        call("c3", "TaskUpdate", linkedMapOf("taskId" to "1", "status" to "completed"))
+        call("c4", "TaskUpdate", linkedMapOf("taskId" to "2", "status" to "in_progress"))
+        @Suppress("UNCHECKED_CAST")
+        val e = (t.snapshot()["items"] as List<Map<String, Any?>>).first { it["kind"] == "plan" }["entries"] as List<Map<String, Any?>>
+        check(e.map { it["content"] } == listOf("Draft tickets", "Review them"))
+        check(e.map { it["status"] } == listOf("completed", "in_progress"))
+        call("c5", "TaskUpdate", linkedMapOf("taskId" to "2", "status" to "deleted"))
+        @Suppress("UNCHECKED_CAST")
+        val e2 = (t.snapshot()["items"] as List<Map<String, Any?>>).first { it["kind"] == "plan" }["entries"] as List<Map<String, Any?>>
+        check(e2.size == 1)
+        // A real ACP plan takes over and is not overwritten by later task calls.
+        t.apply(linkedMapOf("sessionUpdate" to "plan", "entries" to listOf(linkedMapOf("content" to "real", "status" to "pending"))))
+        call("c6", "TaskCreate", linkedMapOf("subject" to "late"))
+        @Suppress("UNCHECKED_CAST")
+        val e3 = (t.snapshot()["items"] as List<Map<String, Any?>>).first { it["kind"] == "plan" }["entries"] as List<Map<String, Any?>>
+        check(e3.map { it["content"] } == listOf("real"))
+    }
 }

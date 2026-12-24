@@ -149,6 +149,9 @@ class WorktreeService(private val git: GitCli = GitCli()) {
         val dir = File(repo.path)
         if (!dir.isDirectory) return "${repo.name}: folder not found (${repo.path})."
         if (git.run(dir, "rev-parse", "--is-inside-work-tree").out() != "true") return "${repo.name}: not a git repository."
+        if (!hasRef(dir, "HEAD")) {
+            return "${repo.name}: this repository has no commits yet, so there is nothing to branch from. Make a first commit (Repos tab, or remove and add the repo again)."
+        }
         fetch(repo.path)
         if (!hasRef(dir, "refs/heads/${p.baseBranch}") && !hasRef(dir, "refs/remotes/origin/${p.baseBranch}")) {
             return "${repo.name}: base branch '${p.baseBranch}' does not exist."
@@ -368,7 +371,8 @@ class WorktreeService(private val git: GitCli = GitCli()) {
 
     fun deleteBranch(repoPath: String, branch: String): Boolean = git.run(repoPath, "branch", "-D", branch).ok
 
-    fun currentBranch(path: String): String = git.run(path, "rev-parse", "--abbrev-ref", "HEAD").out()
+    /** The branch HEAD is on. Also right in a repo with no commits yet, where `rev-parse --abbrev-ref HEAD` only says "HEAD". */
+    fun currentBranch(path: String): String = RepoSetup(git).branchOf(File(path))
 
     fun isGitRepo(path: String): Boolean = Files.isDirectory(Path.of(path)) && git.run(path, "rev-parse", "--is-inside-work-tree").out() == "true"
 

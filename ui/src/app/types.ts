@@ -1,9 +1,9 @@
 export type Status = 'WORKING' | 'WAITING' | 'DONE' | 'ERROR' | 'STOPPED' | 'IDLE';
-export interface RepoDto { id: string; name: string; path: string; defaultBranch: string; instructions?: string; runCommand?: string; runUrl?: string }
+export interface RepoDto { id: string; name: string; path: string; defaultBranch: string; instructions?: string; runCommand?: string; setupCommand?: string; runUrl?: string }
 export interface WorkspaceDto { id: string; name: string; repos: RepoDto[] }
 export interface TaskRepoDto {
   repoId: string; name: string; worktreePath: string; baseBranch: string; merged: boolean;
-  isPrimary: boolean; pushed?: boolean; mrUrl?: string; running?: boolean; runUrl?: string | null; changed: number; ahead: number; uncommitted: boolean; error: string | null;
+  isPrimary: boolean; pushed?: boolean; mrUrl?: string; running?: boolean; setupDone?: boolean; runUrl?: string | null; changed: number; ahead: number; uncommitted: boolean; error: string | null;
 }
 export interface TaskDto {
   id: string; workspaceId: string; ticket: string; title: string; slug: string; branch: string; primaryRepoId: string;
@@ -47,3 +47,9 @@ export interface StatsDto { turns: TurnStat[]; current: { n: number; startedAt: 
 /** A side thread: a read-only agent session answering questions about one chat message. */
 export interface SideDto { state: ChatState; error: string | null; items: { id: string; kind: 'user' | 'agent' | 'notice'; text: string }[] }
 export interface ChatDto { sides?: Record<string, SideDto>; stats?: StatsDto; usage?: UsageDto; state: ChatState; sessionId: string | null; turnStartedAt: number; error: string | null; items: ChatItemDto[]; commands: { name: string; description: string; hint: string }[] }
+
+/** A plan read from ticket files or a spec checklist in the worktree, shown when the agent sends no plan of its own. */
+export interface FileProgressDto { repoId: string; source: string; kind: 'tickets' | 'checklist'; steps: { content: string; status: string; path: string; line: number }[] }
+
+/** What a folder is, for the Add repo dialog. `not_git` and `empty` need setting up before the folder can be added. */
+export interface FolderInfoDto { kind: 'missing' | 'not_git' | 'empty' | 'ready'; branch: string; files: number; hasGitignore: boolean; added?: string | null }

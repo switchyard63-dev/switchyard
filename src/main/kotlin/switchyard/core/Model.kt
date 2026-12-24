@@ -26,8 +26,10 @@ data class Repo(
     val defaultBranch: String = "main",
     /** Standing instructions for this repo ("use the Result pattern", "UI uses Angular Material"). Sent to the agent on every task that includes it. */
     val instructions: String = "",
-    /** Command that starts this repo's app ("npm start"). Run from the Task's worktree by the Run button. */
+    /** Commands that start this repo's app, one per line ("pnpm build", then "pnpm run dev"). Run in order from the Task's worktree by the Run button, every time. */
     val runCommand: String = "",
+    /** Commands that prepare a Task's worktree, one per line ("pnpm install"). Run once per Task and Repo, before the first start. */
+    val setupCommand: String = "",
     /** Address opened in the browser once it answers ("http://localhost:4200"). Blank: no browser. */
     val runUrl: String = "",
 )
@@ -52,6 +54,8 @@ data class RepoWorktree(
     val pushed: Boolean = false,
     /** The merge request GitLab created for the branch, when its link was in the push output. */
     val mrUrl: String = "",
+    /** True once this Repo's setup commands have been started in this worktree, so they are not repeated on every run. */
+    val setupDone: Boolean = false,
 )
 
 /** One ticket's worth of work: a worktree per Repo on the same branch, and one Agent session. */

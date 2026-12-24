@@ -52,7 +52,7 @@ object UiState {
             linkedMapOf(
                 "id" to w.id,
                 "name" to w.name,
-                "repos" to w.repos.map { linkedMapOf("id" to it.id, "name" to it.name, "path" to it.path, "defaultBranch" to it.defaultBranch, "instructions" to it.instructions, "runCommand" to it.runCommand, "runUrl" to it.runUrl) },
+                "repos" to w.repos.map { linkedMapOf("id" to it.id, "name" to it.name, "path" to it.path, "defaultBranch" to it.defaultBranch, "instructions" to it.instructions, "runCommand" to it.runCommand, "setupCommand" to it.setupCommand, "runUrl" to it.runUrl) },
             )
         },
         "tasks" to registry.tasks.map { t ->
@@ -89,6 +89,7 @@ object UiState {
                         "baseBranch" to wt.baseBranch,
                         "merged" to wt.merged,
                         "pushed" to wt.pushed,
+                        "setupDone" to wt.setupDone,
                         "mrUrl" to wt.mrUrl,
                         "isPrimary" to (wt.repoId == t.primaryRepoId),
                         "running" to isRunning(t, wt.repoId),

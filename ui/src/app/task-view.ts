@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { Changes } from './changes';
 import { Chat } from './chat';
 import { Documents } from './documents';
 import { Models } from './models';
 import { Stats } from './stats';
 import { Subagents } from './subagents';
 import { Store } from './store';
-import { ChatItemDto, CommentDto, RepoChangesDto, TaskDto } from './types';
+import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } from './types';
 
 @Component({
   selector: 'sy-task',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:flex;flex:1;min-width:0;min-height:0' },
-  imports: [Chat, Documents, Models, Stats, Subagents],
+  imports: [Changes, Chat, Documents, Models, Stats, Subagents],
   template: `
   <section class="agent" style="padding:0;gap:0;overflow:hidden">
     <div class="bar" [style.padding]="compact() ? '8px 12px' : '12px 28px 10px'" style="flex-wrap:wrap;border-bottom:1px solid var(--bd)">
@@ -63,14 +64,19 @@ import { ChatItemDto, CommentDto, RepoChangesDto, TaskDto } from './types';
             <div class="rn-h"><span [class]="'dot ' + (r.running ? 'WORKING' : 'IDLE')"></span><b>{{ r.name }}</b><span class="mu">{{ r.merged ? 'merged' : r.running ? 'running' + (r.runUrl ? ' on ' + r.runUrl.replace('http://', '') : '') : 'stopped' }}</span><span class="sp"></span><button class="ghost" title="Show this task's worktree folder in your file manager" (click)="openFolder(r.repoId, 'worktree')">Open folder</button></div>
             @if (guessNote(r.repoId); as n) { <div class="mu" style="font-size:11px">{{ n }}</div> }
             @if (!r.merged) {
-              <input placeholder="Command, for example npm start" [value]="draft(r.repoId, 'c')" (input)="setDraft(r.repoId, 'c', $any($event.target).value)" />
-              <input placeholder="Browser address (optional), for example http://localhost:4200" [value]="draft(r.repoId, 'u') || (r.running ? (r.runUrl ?? '') : '')" (input)="setDraft(r.repoId, 'u', $any($event.target).value)" />
+              <label class="rn-l" [for]="'rs-' + r.repoId">Set up once <span class="mu">runs the first time only, in this task's worktree</span></label>
+              <textarea class="rn-ta" [id]="'rs-' + r.repoId" [rows]="rows(r.repoId, 's')" placeholder="One command per line, for example&#10;pnpm install" [value]="draft(r.repoId, 's')" (input)="setDraft(r.repoId, 's', $any($event.target).value)"></textarea>
+              <label class="rn-l" [for]="'rc-' + r.repoId">Run every time <span class="mu">one command per line, in order; it stops if one fails</span></label>
+              <textarea class="rn-ta" [id]="'rc-' + r.repoId" [rows]="rows(r.repoId, 'c')" placeholder="One command per line, for example&#10;pnpm build&#10;pnpm run dev" [value]="draft(r.repoId, 'c')" (input)="setDraft(r.repoId, 'c', $any($event.target).value)"></textarea>
+              <label class="rn-l" [for]="'ru-' + r.repoId">Browser address <span class="mu">optional, opened once the app answers</span></label>
+              <input [id]="'ru-' + r.repoId" placeholder="for example http://localhost:4200" [value]="draft(r.repoId, 'u') || (r.running ? (r.runUrl ?? '') : '')" (input)="setDraft(r.repoId, 'u', $any($event.target).value)" />
               <div class="rn-b">
                 @if (r.running) {
                   <button class="out" (click)="restart(r.repoId)" title="Stop it and start it again">Restart</button>
                   <button class="out" (click)="stopRun(r.repoId)">Stop</button>
                 } @else {
-                  <button class="pri" [disabled]="!cmd(r.repoId)" (click)="run(r.repoId)" title="Run the command in a terminal tab in this task's worktree">Start</button>
+                  <button class="pri" [disabled]="!draft(r.repoId, 'c').trim()" (click)="run(r.repoId)" title="Run the commands in a terminal tab in this task's worktree">Start</button>
+                  @if (r.setupDone && draft(r.repoId, 's').trim()) { <button class="ghost" (click)="run(r.repoId, true)" title="Run the set up commands again, then start">Set up again</button> }
                 }
                 <button class="ghost" [disabled]="!(r.runUrl || runUrl(r.repoId))" (click)="openUrl(r.repoId)" title="Open the browser address now">Open in browser</button>
                 <span class="sp"></span>
@@ -79,7 +85,7 @@ import { ChatItemDto, CommentDto, RepoChangesDto, TaskDto } from './types';
             }
           </div>
         }
-        <div class="mo-note">Each command runs in its own terminal tab inside the task's worktree, so it uses this task's code. Start opens the browser address once it answers, for up to two minutes. Closing the tab also stops it.</div>
+        <div class="mo-note">Everything runs in one terminal tab inside the task's worktree, so it uses this task's code. Set up commands run only the first time; the run commands run every time, one after another. Start opens the browser address once it answers, for up to two minutes. Closing the tab also stops it.</div>
       } @else if (tab() === 'docs') {
         <sy-documents [task]="task()" />
       } @else if (tab() === 'models') {
@@ -94,31 +100,22 @@ import { ChatItemDto, CommentDto, RepoChangesDto, TaskDto } from './types';
             <span class="mu">{{ p.done }} done</span></div>
           <div class="pg-bar"><i [style.width.%]="p.pct"></i></div>
           @if (p.eta !== null && p.done < p.total) { <div class="pg-eta">About {{ fmt(p.eta) }} left <span class="mu">· rough, from the {{ p.sample }} finished {{ p.sample === 1 ? 'step' : 'steps' }}</span></div> }
-          @else if (p.done < p.total) { <div class="mu pg-eta">Time estimate appears after the first step finishes.</div> }
+          @else if (p.done < p.total && !p.file) { <div class="mu pg-eta">Time estimate appears after the first step finishes.</div> }
           @if (p.waiting) { <div class="mu">Paused while the agent waits for you.</div> }
           <div class="pg-list">
             @for (s of p.steps; track $index) {
-              <div class="pg-step" [class.cur]="s.state === 'in_progress'" [class.dn]="s.state === 'completed'">
+              <div class="pg-step" [class.cur]="s.state === 'in_progress'" [class.dn]="s.state === 'completed'" [class.lnk]="!!s.path" [attr.title]="s.path ? 'Open ' + s.path : null" (click)="s.path && openStep(s)">
                 <span class="pg-dot">{{ s.state === 'completed' ? '✓' : s.state === 'in_progress' ? '●' : $index + 1 }}</span>
                 <span class="pg-tx">{{ s.text }}</span>
                 @if (s.ms !== null) { <span class="mu pg-t">{{ fmt(s.ms) }}</span> }
               </div>
             }
           </div>
-          <div class="mu" style="margin-top:10px">Follows the agent's own plan. Agents only show steps if they write one, so ask for a plan (for example "work through SPEC.md step by step") if this stays empty.</div>
-        } @else { <div class="empty">No plan yet. When the agent writes a step-by-step plan, it shows here with progress and a time estimate.</div> }
+          @if (p.file; as f) { <div class="mu" style="margin-top:10px">Read from {{ f.kind === 'tickets' ? 'the ticket files in' : 'the checklist in' }} <code>{{ f.source }}</code>, because the agent has not sent a plan. Click a step to open it. It updates as the files change.</div> }
+          @else { <div class="mu" style="margin-top:10px">Follows the agent's own plan. Agents only show steps if they write one, so ask for a plan (for example "work through SPEC.md step by step") if this stays empty.</div> }
+        } @else { <div class="empty">No plan yet. When the agent writes a step-by-step plan, it shows here with progress and a time estimate. Markdown tickets (files with a <code>Status:</code> line) or a checklist (<code>- [ ]</code> lines) in the repo are picked up too.</div> }
       } @else if (tab() === 'changes') {
-        @for (c of changes(); track c.repoId) {
-          @if (c.files.length) {
-            <div class="rg"><div class="rh"><b>{{ repoName(c.repoId) }}</b></div>
-              @for (f of c.files; track f.path) {
-                <div class="fr" (click)="diff(c.repoId, f.path)"><span [class]="'L ' + f.kind">{{ f.kind }}</span><span class="nm">{{ f.path }}</span>
-                  <span class="pl">+{{ f.added }}</span><span class="mi">-{{ f.removed }}</span></div>
-              }
-            </div>
-          }
-        }
-        @if (empty()) { <div class="empty">No changes yet.</div> }
+        <sy-changes [changes]="changes()" [repoName]="repoNameFn" (open)="diff($event.repoId, $event.path)" />
         <div class="mu">Click a file to open the IDE diff. Click a line number on the right side to comment.</div>
       } @else if (tab() === 'review') {
         @for (c of comments(); track c.id) {
@@ -130,26 +127,44 @@ import { ChatItemDto, CommentDto, RepoChangesDto, TaskDto } from './types';
           <div class="mu" style="margin-top:6px">Sent as a chat message when the agent is ready, otherwise typed into the agent terminal.</div></div>
       } @else {
         @for (r of task().repos; track r.repoId) {
-          <div class="rg"><div class="rh"><b>{{ r.name }}</b> @if (r.isPrimary) { <span class="badge" style="margin-left:6px">primary</span> }<span class="sp"></span><button class="ghost" title="Show this task's worktree folder in your file manager" (click)="openFolder(r.repoId, 'worktree')">Open folder</button><button class="ghost" title="Show the original repo folder in your file manager" (click)="openFolder(r.repoId, 'repo')">Repo</button><button class="ghost" title="Standing instructions for this repo" (click)="store.openInstructions(r.repoId)">{{ hasInstr(r.repoId) ? 'Instructions ●' : 'Instructions' }}</button></div>
-            <div class="mu">base {{ r.baseBranch }}</div>
-            @if (r.merged) { <div class="ok">merged</div> } @else if (r.error) { <div class="bad">{{ r.error }}</div> }
-            @else { <div class="mu">{{ r.changed }} files · {{ r.ahead }} ahead{{ r.uncommitted ? ' · uncommitted' : '' }}</div> }
-          </div>
+          <section class="rc">
+            <header class="rc-h"><b>{{ r.name }}</b> @if (r.isPrimary) { <span class="badge">primary</span> }<span class="sp"></span>
+              <button class="ghost" title="Show this task's worktree folder in your file manager" (click)="openFolder(r.repoId, 'worktree')">Open folder</button>
+              <button class="ghost" title="Show the original repo folder in your file manager" (click)="openFolder(r.repoId, 'repo')">Repo</button>
+              <button class="ghost" title="Standing instructions for this repo" (click)="store.openInstructions(r.repoId)">{{ hasInstr(r.repoId) ? 'Instructions ●' : 'Instructions' }}</button></header>
+            <div class="kv"><span class="k">Base</span><span class="v">{{ r.baseBranch }}</span></div>
+            @if (r.merged) { <div class="kv"><span class="k">Status</span><span class="v ok">merged</span></div> }
+            @else if (r.error) { <div class="kv"><span class="k">Status</span><span class="v bad">{{ r.error }}</span></div> }
+            @else { <div class="kv"><span class="k">Changes</span><span class="v">{{ r.changed }} {{ r.changed === 1 ? 'file' : 'files' }} · {{ r.ahead }} ahead{{ r.uncommitted ? ' · uncommitted' : '' }}</span></div> }
+          </section>
         }
         @for (r of task().readOnlyRepos; track r.repoId) {
-          <div class="rg"><div class="rh"><b>{{ r.name }}</b> <span class="badge">read-only</span></div><div class="mu">The agent can read this repo for context. It has no worktree and is never committed or merged.</div></div>
+          <section class="rc">
+            <header class="rc-h"><b>{{ r.name }}</b> <span class="badge">read-only</span></header>
+            <div class="rc-n">The agent can read this repo for context. It has no worktree and is never committed or merged.</div>
+          </section>
         }
-        <div class="rg"><div class="rh"><b>Design folder</b></div>
-          <div class="mu mono" style="word-break:break-all">{{ task().designDir || 'None attached' }}</div>
-          <div class="bar" style="margin-top:6px"><button class="out" (click)="setDesign()">{{ task().designDir ? 'Change' : 'Attach folder' }}</button>
-            @if (task().designDir) { <button class="ghost" (click)="clearDesign()">Remove</button> }</div>
-          <div class="mu">The agent is told about it when its session starts. Use Restart agent or New session to apply a change.</div></div>
+        <section class="rc">
+          <header class="rc-h"><b>Design folder</b><span class="sp"></span>
+            <button class="out" (click)="setDesign()">{{ task().designDir ? 'Change' : 'Attach folder' }}</button>
+            @if (task().designDir) { <button class="ghost" (click)="clearDesign()">Remove</button> }</header>
+          <div class="kv"><span class="k">Folder</span><span class="v mono">{{ task().designDir || 'None attached' }}</span></div>
+          <div class="rc-n">The agent is told about it when its session starts. Use Restart agent or New session to apply a change.</div>
+        </section>
         @if (task().ideDatabase) {
-          <div class="rg"><div class="rh"><b>Database</b> <span class="badge">WebStorm MCP</span></div><div class="mu">{{ task().databaseHint ? 'Data source: ' + task().databaseHint + '. ' : '' }}The agent can inspect it with the IDE's database tools. Queries are read-only by instruction.</div></div>
+          <section class="rc">
+            <header class="rc-h"><b>Database</b> <span class="badge">WebStorm MCP</span></header>
+            @if (task().databaseHint) { <div class="kv"><span class="k">Data source</span><span class="v">{{ task().databaseHint }}</span></div> }
+            <div class="rc-n">The agent can inspect it with the IDE's database tools. Queries are read-only by instruction.</div>
+          </section>
         }
-        <div class="mu">branch {{ task().branch }} · port offset {{ task().portOffset }}</div>
+        <section class="rc">
+          <header class="rc-h"><b>Task</b></header>
+          <div class="kv"><span class="k">Branch</span><span class="v mono">{{ task().branch }}</span></div>
+          <div class="kv"><span class="k">Port offset</span><span class="v">{{ task().portOffset }}</span></div>
+        </section>
         @if (task().status !== 'DONE') {
-          <div style="margin-top:14px"><button class="dng" style="padding:0" (click)="discard()">{{ confirmDiscard() ? 'Click again: unmerged work is lost' : 'Discard task' }}</button></div>
+          <div class="rc-x"><button class="dng out" (click)="discard()">{{ confirmDiscard() ? 'Click again: unmerged work is lost' : 'Discard task' }}</button></div>
         }
       }
     </div>
@@ -170,7 +185,16 @@ export class TaskView {
   readonly prog = computed(() => {
     const chat = this.store.chats()[this.task().id];
     const plan = (chat?.items ?? []).find((i: ChatItemDto) => i.kind === 'plan');
-    if (!plan || !plan.entries.length) return null;
+    if (!plan || !plan.entries.length) {
+      const f = this.fileProg();
+      if (!f || !f.steps.length) return null;
+      const fd = f.steps.filter((x) => x.status === 'completed').length;
+      return {
+        total: f.steps.length, done: fd, current: f.steps.findIndex((x) => x.status === 'in_progress'), pct: Math.round((fd / f.steps.length) * 100), eta: null as number | null, sample: 0, waiting: false,
+        file: { source: f.source, kind: f.kind } as { source: string; kind: string } | null,
+        steps: f.steps.map((x) => ({ text: x.content, state: x.status, ms: null as number | null, path: x.path, line: x.line })),
+      };
+    }
     const now = this.now();
     const e = plan.entries;
     const done = e.filter((x) => x.status === 'completed').length;
@@ -186,8 +210,8 @@ export class TaskView {
     }
     return {
       total: e.length, done, current: cur, pct: Math.round((done / e.length) * 100), eta, sample: ds.length,
-      waiting: chat?.state === 'WAITING',
-      steps: e.map((x) => ({ text: x.content, state: x.status, ms: x.status === 'completed' && x.startedAt && x.doneAt ? x.doneAt - x.startedAt : x.status === 'in_progress' && x.startedAt ? now - x.startedAt : null })),
+      waiting: chat?.state === 'WAITING', file: null as { source: string; kind: string } | null,
+      steps: e.map((x) => ({ path: '', line: 0, text: x.content, state: x.status, ms: x.status === 'completed' && x.startedAt && x.doneAt ? x.doneAt - x.startedAt : x.status === 'in_progress' && x.startedAt ? now - x.startedAt : null })),
     };
   });
   fmt(ms: number) {
@@ -199,9 +223,22 @@ export class TaskView {
   readonly designUrl = signal('');
   readonly confirmDiscard = signal(false);
 
+  /** The plan read from ticket files or a spec in the worktree; only used while the agent has sent no plan. */
+  readonly fileProg = signal<FileProgressDto | null>(null);
+  private fpTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly planKey = computed(() => { const c = this.store.chats()[this.task().id]; return this.task().id + ':' + (c?.state ?? '') + ':' + (c?.items.length ?? 0) + ':' + (c?.items.some((i) => i.kind === 'plan' && i.entries.length) ? 1 : 0); });
+  private async loadFileProg() {
+    const id = this.task().id;
+    if ((this.store.chats()[id]?.items ?? []).some((i) => i.kind === 'plan' && i.entries.length)) { this.fileProg.set(null); return; }
+    const r = await this.store.run<FileProgressDto | null>('fileProgress', { taskId: id });
+    if (this.task().id === id) this.fileProg.set(r ?? null);
+  }
+  openStep(s: { path: string; line: number }) { this.store.run('openFile', { taskId: this.task().id, path: s.path, line: s.line || 1 }); }
+
   constructor() {
     const tick = setInterval(() => this.now.set(Date.now()), 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(tick));
+    inject(DestroyRef).onDestroy(() => { clearInterval(tick); clearTimeout(this.fpTimer); });
+    effect(() => { this.planKey(); this.tab(); clearTimeout(this.fpTimer); this.fpTimer = setTimeout(() => this.loadFileProg(), 350); });
     effect(() => {
       const r = this.store.sideTab();
       if (r && r.taskId === this.task().id) { this.tab.set(r.tab); this.store.sideTab.set(null); }
@@ -231,24 +268,27 @@ export class TaskView {
   private repoCfg(id: string) { return this.store.workspace()?.repos.find((r) => r.id === id); }
   cmd(id: string) { return this.repoCfg(id)?.runCommand?.trim() ?? ''; }
   runUrl(id: string) { return this.repoCfg(id)?.runUrl?.trim() ?? ''; }
-  draft(id: string, k: 'c' | 'u') { return this.runDrafts()[id + k] ?? (k === 'c' ? this.cmd(id) : this.runUrl(id)); }
-  setDraft(id: string, k: 'c' | 'u', v: string) { this.runDrafts.update((d) => ({ ...d, [id + k]: v })); }
+  setup(id: string) { return this.repoCfg(id)?.setupCommand?.trim() ?? ''; }
+  draft(id: string, k: 'c' | 'u' | 's') { return this.runDrafts()[id + k] ?? (k === 'c' ? this.cmd(id) : k === 's' ? this.setup(id) : this.runUrl(id)); }
+  /** Both boxes start three lines tall so the hint is readable, and grow with the commands (plus a spare line to type on). */
+  rows(id: string, k: 'c' | 's') { return Math.max(3, Math.min(10, this.draft(id, k).split('\n').length + 1)); }
+  setDraft(id: string, k: 'c' | 'u' | 's', v: string) { this.runDrafts.update((d) => ({ ...d, [id + k]: v })); }
   async saveRun(id: string) {
     const ws = this.store.workspace(); if (!ws) return;
-    const r = await this.store.run('setRepoRun', { workspaceId: ws.id, repoId: id, command: this.draft(id, 'c'), url: this.draft(id, 'u') }, 'Run settings saved.');
-    if (r) this.runDrafts.update((d) => { const n = { ...d }; delete n[id + 'c']; delete n[id + 'u']; return n; });
+    const r = await this.store.run('setRepoRun', { workspaceId: ws.id, repoId: id, command: this.draft(id, 'c'), setup: this.draft(id, 's'), url: this.draft(id, 'u') }, 'Run settings saved.');
+    if (r) this.runDrafts.update((d) => { const n = { ...d }; delete n[id + 'c']; delete n[id + 'u']; delete n[id + 's']; return n; });
   }
   /** The repo the header Run button acts on: the primary one if it has a command, otherwise the first that does. */
-  runRepo() { const rs = this.task().repos.filter((r) => !r.merged && this.cmd(r.repoId)); return rs.find((r) => r.isPrimary) ?? rs[0] ?? null; }
-  runnable() { return this.task().repos.filter((r) => !r.merged && !r.running && this.cmd(r.repoId)); }
+  runRepo() { const rs = this.task().repos.filter((r) => !r.merged && this.draft(r.repoId, 'c').trim()); return rs.find((r) => r.isPrimary) ?? rs[0] ?? null; }
+  runnable() { return this.task().repos.filter((r) => !r.merged && !r.running && this.draft(r.repoId, 'c').trim()); }
   runningCount() { return this.task().repos.filter((r) => r.running).length; }
-  dirty(id: string) { return this.draft(id, 'c').trim() !== this.cmd(id) || this.draft(id, 'u').trim() !== this.runUrl(id); }
+  dirty(id: string) { return this.draft(id, 'c').trim() !== this.cmd(id) || this.draft(id, 'u').trim() !== this.runUrl(id) || this.draft(id, 's').trim() !== this.setup(id); }
   runAll() { this.runnable().forEach((r) => this.run(r.repoId)); }
   stopAll() { this.task().repos.filter((r) => r.running).forEach((r) => this.stopRun(r.repoId)); }
   private readonly guesses = signal<Record<string, string>>({});
   private readonly asked = new Set<string>();
   guessNote(id: string) { return this.guesses()[id] ?? ''; }
-  /** Fills an empty command and address from what the project's own files suggest. Nothing is saved until the user presses Save or Start. */
+  /** Fills an empty command and address from what the project's own files suggest. It can be started straight away; Start saves it first. */
   private async prefill(id: string) {
     const key = this.task().id + '/' + id;
     if (this.asked.has(key) || this.cmd(id)) return;
@@ -256,14 +296,15 @@ export class TaskView {
     const g = await this.store.run<{ command: string; url: string; source: string } | null>('detectRun', { taskId: this.task().id, repoId: id });
     if (!g || this.cmd(id) || this.runDrafts()[id + 'c'] !== undefined) return;
     this.runDrafts.update((d) => ({ ...d, [id + 'c']: g.command, [id + 'u']: g.url }));
-    this.guesses.update((x) => ({ ...x, [id]: 'Filled in from ' + g.source + '. Check it, then press Start.' }));
+    this.guesses.update((x) => ({ ...x, [id]: 'Filled in from ' + g.source + '. Edit it if needed, then press Start.' }));
   }
   openFolder(id: string, which: 'worktree' | 'repo') { this.store.run('openFolder', { taskId: this.task().id, repoId: id, which }); }
   restart(id: string) { this.store.run('restartRun', { taskId: this.task().id, repoId: id }); }
   openUrl(id: string) { this.store.run('openRunUrl', { taskId: this.task().id, repoId: id }); }
-  async run(id: string) { if (this.dirty(id)) await this.saveRun(id); await this.store.run('runRepo', { taskId: this.task().id, repoId: id }); }
+  async run(id: string, redoSetup = false) { if (this.dirty(id)) await this.saveRun(id); await this.store.run('runRepo', { taskId: this.task().id, repoId: id, redoSetup }); }
   stopRun(id: string) { this.store.run('stopRun', { taskId: this.task().id, repoId: id }); }
   hasInstr(id: string) { return !!this.store.workspace()?.repos.find((r) => r.id === id)?.instructions?.trim(); }
+  readonly repoNameFn = (id: string) => this.repoName(id);
   repoName(id: string) { return this.task().repos.find((r) => r.repoId === id)?.name ?? id; }
   async load() {
     const id = this.task().id;

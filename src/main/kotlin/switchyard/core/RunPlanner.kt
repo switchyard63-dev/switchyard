@@ -3,7 +3,7 @@ package switchyard.core
 import java.io.File
 
 /** Where and how to start a Repo's run command: the folder to run it in, the command to type, or the reason it cannot work. */
-data class RunPlan(val cwd: File?, val command: String, val error: String? = null)
+data class RunPlan(val cwd: File?, val command: String, val error: String? = null, val prep: String? = null, val body: String = command)
 
 /**
  * A Task's worktree is a clean checkout of a branch. The project to run may sit in a subfolder of it (a web app next to an API), may not have its
@@ -65,7 +65,7 @@ object RunPlanner {
             File(dir, "yarn.lock").isFile -> "yarn install"
             else -> "npm install"
         }
-        return RunPlan(dir, if (install == null) body else chain(install, body, windows))
+        return RunPlan(dir, if (install == null) body else chain(install, body, windows), null, install, body)
     }
 
     private fun dotnet(root: File, cmd: String, port: Int?): RunPlan {
@@ -77,6 +77,50 @@ object RunPlanner {
 
     /** One line that installs first and then runs, whichever shell the terminal uses: cmd.exe understands && and so does bash, but Windows PowerShell 5 does not. */
     fun chain(first: String, second: String, windows: Boolean) = if (windows) "cmd /c \"$first && $second\"" else "$first && $second"
+
+
+    /** Splits what is typed in a commands box into commands: one per line, and also at a ';' outside quotes. Blank lines and #comments are dropped. */
+    fun split(text: String): List<String> = text.lineSequence().flatMap { splitSemicolons(it) }.map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toList()
+
+    private fun splitSemicolons(line: String): List<String> {
+        val out = ArrayList<String>(); val cur = StringBuilder(); var quote = '\u0000'
+        for (c in line) {
+            when {
+                quote != '\u0000' -> { cur.append(c); if (c == quote) quote = '\u0000' }
+                c == '"' || c == '\'' -> { quote = c; cur.append(c) }
+                c == ';' -> { out.add(cur.toString()); cur.setLength(0) }
+                else -> cur.append(c)
+            }
+        }
+        out.add(cur.toString())
+        return out
+    }
+
+    /**
+     * Several commands as one terminal line: [setup] first (only when the caller passes some), then [run], in order, stopping at the first that fails.
+     * The terminal opens where the last run command lives; a command that belongs in another folder is run there and the terminal comes back.
+     * A dependency install that two commands would both add is added once.
+     */
+    fun planAll(root: File, setup: List<String>, run: List<String>, windows: Boolean, port: Int? = null): RunPlan {
+        if (run.isEmpty()) return RunPlan(null, "", "Set a run command for this Repo first.")
+        val setupPlans = setup.map { plan(root, it, windows, null) }
+        val runPlans = run.map { plan(root, it, windows, port) }
+        (setupPlans + runPlans).firstOrNull { it.error != null }?.let { return it }
+        val dir = runPlans.last().cwd!!
+        val parts = ArrayList<String>()
+        val installed = HashSet<String>()
+        fun push(text: String, cwd: File) {
+            val line = if (cwd == dir) text else if (windows) "pushd \"${cwd.path}\" && $text && popd" else "(cd \"${cwd.path}\" && $text)"
+            if (parts.lastOrNull() != line) parts.add(line)
+        }
+        for (p in setupPlans + runPlans) {
+            p.prep?.takeIf { installed.add(it + "@" + p.cwd) }?.let { push(it, p.cwd!!) }
+            push(p.body, p.cwd!!)
+        }
+        return RunPlan(dir, if (parts.size == 1) parts[0] else chainAll(parts, windows))
+    }
+
+    fun chainAll(parts: List<String>, windows: Boolean) = if (windows) "cmd /c \"" + parts.joinToString(" && ") + "\"" else parts.joinToString(" && ")
 
     /** [root] itself, else the first subfolder (breadth first, two levels) that satisfies [ok]. */
     fun firstDir(root: File, ok: (File) -> Boolean): File? {

@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { Changes } from './changes';
+import { STATUS_NAME, statusCounts, totals } from './change-groups';
 import { Store } from './store';
 import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
 
@@ -11,6 +13,7 @@ interface PushResultDto { repoId: string; outcome: string; message: string; url:
 @Component({
   selector: 'sy-reviews',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Changes],
   template: `
   <div class="page"><div class="pg wide">
     <div class="pgh"><h1>Reviews · {{ store.workspace()?.name ?? 'Project' }}</h1><span class="chip">{{ tasks().length }} open</span></div>
@@ -19,7 +22,10 @@ interface PushResultDto { repoId: string; outcome: string; message: string; url:
     @for (t of tasks(); track t.id) {
       <div class="rvw" [class.on]="t.id === store.selectedTaskId()">
         <div class="rvw-h">
-          <div><b>{{ t.ticket }} {{ t.title }}</b><div class="mu mono">{{ t.branch }}</div></div>
+          <div><b>{{ t.ticket }} {{ t.title }}</b><div class="mu mono">{{ t.branch }}</div>
+            @if (total(t.id); as x) { <div class="rvw-tot"><b>{{ x.n }}</b> {{ x.n === 1 ? 'file' : 'files' }} changed in {{ x.repos }} {{ x.repos === 1 ? 'repo' : 'repos' }} <span class="pl">+{{ x.added }}</span><span class="mi">-{{ x.removed }}</span>
+              @for (s of x.by; track s.k) { <span [class]="'L ' + s.k">{{ s.n }} {{ STATUS[s.k]?.toLowerCase() ?? s.k }}</span> }</div> }
+          </div>
           <span class="pill" [class.g]="stateOf(t) === 'Merged'" [class.w]="stateOf(t) === 'In review'">{{ stateOf(t) }}</span>
         </div>
         @for (r of t.repos; track r.repoId) {
@@ -31,8 +37,8 @@ interface PushResultDto { repoId: string; outcome: string; message: string; url:
               <span class="sp"></span>
               <span class="pill" [class.g]="repoState(r) === 'Merged'" [class.w]="repoState(r) === 'Pushed'">{{ repoState(r) }}</span>
             </div>
-            @for (f of files(t.id, r.repoId); track f.path) {
-              <div class="rvw-f" (click)="openDiff(t.id, r.repoId, f.path)"><span class="mono">{{ f.path }}</span><span class="mu"><span class="ad">+{{ f.added }}</span> <span class="rm">−{{ f.removed }}</span></span></div>
+            @if (files(t.id, r.repoId).length) {
+              <div class="rvw-ch"><sy-changes [bare]="true" [changes]="repoChanges()[t.id + '|' + r.repoId]" [repoName]="repoName" (open)="openDiff(t.id, $event.repoId, $event.path)" /></div>
             }
             @if (r.pushed && !r.merged) {
               <div class="bar" style="margin-top:6px">
@@ -67,6 +73,13 @@ export class Reviews {
   readonly tasks = computed(() => this.store.tasks().filter((t) => t.repos.length && t.status !== 'DONE')
     .sort((a, b) => Number(b.id === this.store.selectedTaskId()) - Number(a.id === this.store.selectedTaskId())));
   readonly changes = signal<Record<string, RepoChangesDto[]>>({});
+  /** One single-repo list per task and repo, so each repo block can show its files in the chosen layout. Kept stable between refreshes. */
+  readonly repoChanges = computed(() => {
+    const out: Record<string, RepoChangesDto[]> = {};
+    for (const [taskId, list] of Object.entries(this.changes())) for (const c of list) out[taskId + '|' + c.repoId] = [c];
+    return out;
+  });
+  readonly repoName = (id: string) => this.store.workspace()?.repos.find((r) => r.id === id)?.name ?? id;
   readonly msgs = signal<Record<string, string>>({});
   readonly squash = signal<Record<string, boolean>>({});
   readonly notes = signal<Record<string, { text: string; bad: boolean }>>({});
@@ -81,6 +94,12 @@ export class Reviews {
   }
 
   async load(id: string) { const c = await this.store.run<RepoChangesDto[]>('getChanges', { taskId: id }); if (c) this.changes.update((m) => ({ ...m, [id]: c })); }
+  readonly STATUS = STATUS_NAME;
+  /** Everything the task has changed, across all of its repos. Null while nothing has changed. */
+  total(taskId: string) {
+    const list = this.changes()[taskId] ?? [], all = list.flatMap((c) => c.files), t = totals(all);
+    return t.n ? { ...t, repos: list.filter((c) => c.files.length).length, by: statusCounts(all) } : null;
+  }
   files(taskId: string, repoId: string) { return this.changes()[taskId]?.find((c) => c.repoId === repoId)?.files ?? []; }
   summary(taskId: string, r: TaskRepoDto) {
     const f = this.files(taskId, r.repoId); const a = f.reduce((n, x) => n + x.added, 0), d = f.reduce((n, x) => n + x.removed, 0);

@@ -31,6 +31,7 @@ export class Bridge {
         if (!window.switchyardNative) {
           this.mocked = true;
           this.mock = new MockBackend((e, p) => this.emit(e, p));
+          (window as unknown as { __mock?: MockBackend }).__mock = this.mock; // lets the browser tests see what the dialogs asked for
           resolve();
         }
       }, 3000);

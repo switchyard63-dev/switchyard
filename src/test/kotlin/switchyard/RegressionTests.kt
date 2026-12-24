@@ -2,16 +2,60 @@ package switchyard
 
 import java.io.File
 import switchyard.core.TaskStatus
+import switchyard.core.Repo
+import switchyard.core.RepoWorktree
+import switchyard.core.Registry
+import switchyard.core.RegistryCodec
+import switchyard.core.SwitchTask
+import switchyard.core.Workspace
 import switchyard.core.AgentDocs
+import switchyard.core.ProgressFiles
+import switchyard.core.ProgressRoot
 import switchyard.core.RunDetect
 import switchyard.core.RunPlanner
 import switchyard.core.RunPorts
+import switchyard.git.FolderKind
+import switchyard.git.RepoSetup
 
 /** Each test here pins a bug that was found by hand once, so it cannot come back unnoticed. */
 class RunPlannerTests {
     private fun tmp(): File = java.nio.file.Files.createTempDirectory("rp").toFile()
 
     /** Bug: "ng serve" ran in a worktree whose Angular app sits in a subfolder, so Angular found no project. */
+    fun testSeveralRunCommandsSplitOnLinesAndSemicolonsAndChainInOrder() {
+        check(RunPlanner.split("pnpm build; pnpm run dev") == listOf("pnpm build", "pnpm run dev"))
+        check(RunPlanner.split("a\n\n# note\nb ; c") == listOf("a", "b", "c"))
+        check(RunPlanner.split("echo \"x;y\"") == listOf("echo \"x;y\""))
+        val root = java.nio.file.Files.createTempDirectory("sy").toFile()
+        java.io.File(root, "package.json").writeText("{}"); java.io.File(root, "node_modules").mkdir()
+        val p = RunPlanner.planAll(root, emptyList(), listOf("pnpm build", "pnpm run dev"), windows = false)
+        check(p.command == "pnpm build && pnpm run dev") { p.command }
+        val w = RunPlanner.planAll(root, emptyList(), listOf("pnpm build", "pnpm run dev"), windows = true)
+        check(w.command == "cmd /c \"pnpm build && pnpm run dev\"") { w.command }
+        check(RunPlanner.planAll(root, emptyList(), listOf("pnpm run dev"), windows = true).command == "pnpm run dev")
+    }
+
+    fun testSetupCommandsComeFirstAndAnInstallIsNotAddedTwice() {
+        val root = java.nio.file.Files.createTempDirectory("sy").toFile()
+        java.io.File(root, "package.json").writeText("{}"); java.io.File(root, "pnpm-lock.yaml").writeText("")
+        // node_modules is missing, so each node command would add its own install; the setup line is that install.
+        val p = RunPlanner.planAll(root, listOf("pnpm install"), listOf("pnpm build", "pnpm run dev"), windows = false)
+        check(p.command == "pnpm install && pnpm build && pnpm run dev") { p.command }
+        // Without setup the automatic install is still added, once.
+        val q = RunPlanner.planAll(root, emptyList(), listOf("pnpm build", "pnpm run dev"), windows = false)
+        check(q.command == "pnpm install && pnpm build && pnpm run dev") { q.command }
+        check(RunPlanner.planAll(root, emptyList(), emptyList(), windows = false).error != null)
+    }
+
+    fun testSetupDoneAndSetupCommandSurviveARestart() {
+        val repo = Repo("r1", "web", "/w", "main", "", "pnpm run dev", "", "pnpm install")
+        val task = SwitchTask("t1", "w1", "T-1", "", "t-1", "switchyard/t-1", "r1", listOf(RepoWorktree("r1", "/wt", "main", setupDone = true)))
+        val reg = Registry(workspaces = listOf(Workspace("w1", "ws", listOf(repo))), tasks = listOf(task))
+        val back = RegistryCodec.fromJson(RegistryCodec.toJson(reg))
+        check(back.workspaces[0].repos[0].setupCommand == "pnpm install")
+        check(back.tasks[0].worktrees[0].setupDone)
+    }
+
     fun testAngularAppInASubfolderRunsThereNotInTheRoot() {
         val root = tmp(); val app = File(root, "tiny-app").also { it.mkdirs() }
         File(app, "package.json").writeText("""{"scripts":{"start":"ng serve"}}"""); File(app, "angular.json").writeText("{}"); File(app, "node_modules").mkdirs()
@@ -523,3 +567,252 @@ class ReviewFlowTests {
         check(git.run(e.repo, "rev-parse", "--verify", "--quiet", "refs/heads/${t2.branch}").ok) { "branch kept" }
     }
 }
+
+/** Bug: the Progress tab stayed empty when the agent sent no plan, though the repos held markdown tickets and checklists saying what was left. */
+class ProgressFilesTests {
+    private fun tmp(): File = java.nio.file.Files.createTempDirectory("pf").toFile()
+    private fun put(root: File, path: String, text: String, age: Long = 0): File {
+        val f = File(root, path); f.parentFile.mkdirs(); f.writeText(text); f.setLastModified(System.currentTimeMillis() - age); return f
+    }
+    private fun scan(root: File, touched: Set<String> = emptySet()) = ProgressFiles.scan(listOf(ProgressRoot("r", root, touched)))
+
+    fun testFilesWithAStatusLineBecomeTicketsInNumberOrderWhateverTheFolderIsCalled() {
+        val root = tmp()
+        put(root, "work/login/2-add-form.md", "# Add the form\n\nStatus: done\n")
+        put(root, "work/login/10-polish.md", "---\ntitle: Polish\nstatus: in-progress\n---\nbody\n")
+        put(root, "work/login/1-schema.md", "# Create the schema\n**Status:** Closed\n")
+        put(root, "work/login/3-docs.md", "# Write docs\nStatus: open\n")
+        val p = scan(root)!!
+        assertEquals("tickets", p.kind)
+        assertEquals("work/login", p.source)
+        assertEquals(listOf("Create the schema", "Add the form", "Write docs", "Polish"), p.steps.map { it.content })
+        assertEquals(listOf("completed", "completed", "pending", "in_progress"), p.steps.map { it.status })
+        assertEquals("work/login/1-schema.md", p.steps[0].path)
+    }
+
+    fun testHiddenFoldersAreSearchedToo() {
+        val root = tmp()
+        put(root, ".scratch/x/a.md", "# A\nStatus: done\n"); put(root, ".scratch/x/b.md", "# B\nStatus: todo\n")
+        assertEquals(".scratch/x", scan(root)!!.source)
+    }
+
+    fun testStatusWordsAreReadSensibly() {
+        assertEquals("completed", ProgressFiles.statusOf("Done"))
+        assertEquals("completed", ProgressFiles.statusOf("**closed**"))
+        assertEquals("in_progress", ProgressFiles.statusOf("In Progress"))
+        assertEquals("in_progress", ProgressFiles.statusOf("wip"))
+        assertEquals("pending", ProgressFiles.statusOf("not done"))
+        assertEquals("pending", ProgressFiles.statusOf("needs-triage"))
+        assertEquals("pending", ProgressFiles.statusOf(""))
+    }
+
+    fun testAnyMarkdownFileWithCheckboxesIsAChecklist() {
+        val root = tmp()
+        put(root, "notes/whats-left.md", "# Spec\n- [x] Step 0: scaffold\n- [x] Step 1: store\n  - [ ] Step 2: **worktrees**\n- [~] Step 3: chat\nplain line\n")
+        val p = scan(root)!!
+        assertEquals("checklist", p.kind)
+        assertEquals("notes/whats-left.md", p.source)
+        assertEquals(listOf("Step 0: scaffold", "Step 1: store", "Step 2: worktrees", "Step 3: chat"), p.steps.map { it.content })
+        assertEquals(listOf("completed", "completed", "pending", "in_progress"), p.steps.map { it.status })
+        assertEquals(4, p.steps[2].line)
+    }
+
+    fun testSeveralChecklistsInOneFolderAreNotMistakenForTickets() {
+        val root = tmp()
+        put(root, "docs/a.md", "- [ ] one\n- [x] two\n"); put(root, "docs/b.md", "- [ ] three\n- [ ] four\n", age = 60_000)
+        val p = scan(root)!!
+        assertEquals("checklist", p.kind)
+        assertEquals("docs/a.md", p.source)
+    }
+
+    fun testTicketsNeedAtLeastTwoFilesWithAStatusInTheSameFolder() {
+        val root = tmp()
+        put(root, "a/one.md", "# One\nStatus: done\n"); put(root, "b/two.md", "# Two\nStatus: done\n"); put(root, "a/readme.md", "# no status here\n")
+        check(scan(root) == null)
+    }
+
+    fun testFilesTheAgentChangedBeatNewerUntouchedOnes() {
+        val root = tmp()
+        put(root, "old-mine.md", "- [ ] mine a\n- [ ] mine b\n", age = 3 * 86_400_000L)
+        put(root, "newer-theirs.md", "- [ ] theirs a\n- [ ] theirs b\n")
+        assertEquals("newer-theirs.md", scan(root)!!.source)
+        assertEquals("old-mine.md", scan(root, setOf("old-mine.md"))!!.source)
+    }
+
+    fun testWithNothingTouchedTheMostRecentSourceWins() {
+        val root = tmp()
+        put(root, "old/1.md", "# Old one\nStatus: done\n", age = 5 * 86_400_000L); put(root, "old/2.md", "# Old two\nStatus: done\n", age = 5 * 86_400_000L)
+        put(root, "fresh.md", "- [ ] fresh a\n- [ ] fresh b\n")
+        assertEquals("fresh.md", scan(root)!!.source)
+    }
+
+    fun testDependencyAndBuildFoldersAreNeverSearched() {
+        val root = tmp()
+        put(root, "node_modules/pkg/1.md", "# x\nStatus: done\n"); put(root, "node_modules/pkg/2.md", "# y\nStatus: done\n")
+        put(root, "node_modules/pkg/TODO.md", "- [ ] a\n- [ ] b\n"); put(root, "dist/PLAN.md", "- [ ] a\n- [ ] b\n")
+        check(scan(root) == null, "nothing outside the project's own files should count")
+    }
+
+    fun testNothingUsefulGivesNoPlanNotAnEmptyOne() {
+        val root = tmp()
+        put(root, "README.md", "- [ ] only one box\n")
+        check(scan(root) == null)
+        check(scan(File(root, "missing")) == null)
+    }
+
+    fun testTheWorktreeThatHoldsThePlanIsReported() {
+        val a = tmp(); val b = tmp()
+        put(b, "notes.md", "- [ ] one\n- [x] two\n")
+        assertEquals("b", ProgressFiles.scan(listOf(ProgressRoot("a", a), ProgressRoot("b", b)))!!.rootId)
+    }
+
+    fun testAnEditedFileIsReadAgainNotServedFromTheCache() {
+        val root = tmp()
+        val f = put(root, "t.md", "- [ ] one\n- [ ] two\n")
+        assertEquals(listOf("pending", "pending"), scan(root)!!.steps.map { it.status })
+        f.writeText("- [x] one\n- [x] two\n- [ ] three\n"); f.setLastModified(System.currentTimeMillis() + 5000)
+        assertEquals(listOf("completed", "completed", "pending"), scan(root)!!.steps.map { it.status })
+    }
+}
+
+
+/** Adding a folder that has no git yet, or a git repo with no commits, used to fail with "base branch 'HEAD' does not exist". */
+class RepoSetupTests {
+    private val setup = RepoSetup()
+    private val git = Fixtures.git
+    private fun dir(): File = Fixtures.tempDir("rs")
+    private fun emptyRepo(branch: String = "main"): File {
+        val d = dir()
+        check(git.run(d, "init", "-b", branch).ok)
+        for (c in listOf("user.name" to "T", "user.email" to "t@example.com", "commit.gpgsign" to "false")) git.run(d, "config", c.first, c.second)
+        return d
+    }
+    private fun tracked(d: File): List<String> = git.run(d, "ls-files").stdout.lines().filter { it.isNotBlank() }
+
+    /** Bug: an empty repo was saved with base branch "HEAD" (what rev-parse says when there are no commits). */
+    fun testAnEmptyRepoReportsItsRealBranchNotHEAD() {
+        val d = emptyRepo("main")
+        assertEquals("main", WorktreeServiceTest2.service.currentBranch(d.path))
+        assertEquals("main", setup.inspect(d.path).branch)
+        val d2 = emptyRepo("trunk")
+        assertEquals("trunk", WorktreeServiceTest2.service.currentBranch(d2.path))
+    }
+
+    fun testFoldersAreToldApart() {
+        val none = dir(); File(none, "a.txt").writeText("x")
+        val i = setup.inspect(none.path)
+        assertEquals(FolderKind.NOT_GIT, i.kind); assertEquals(1, i.files)
+        assertEquals(FolderKind.EMPTY, setup.inspect(emptyRepo().path).kind)
+        assertEquals(FolderKind.READY, setup.inspect(Fixtures.repo(dir(), "r").path).kind)
+        assertEquals(FolderKind.MISSING, setup.inspect(File(none, "nope").path).kind)
+    }
+
+    fun testCreatingTheFirstCommitMakesAnEmptyRepoUsable() {
+        val d = emptyRepo(); File(d, "a.txt").writeText("hello")
+        val r = setup.prepare(d.path, includeFiles = true)
+        check(r.ok, r.error ?: "")
+        assertEquals("main", r.branch)
+        assertEquals(FolderKind.READY, setup.inspect(d.path).kind)
+        check("a.txt" in tracked(d), "the existing file should be in the first commit")
+    }
+
+    fun testANonGitFolderGetsARepoOnMainWithItsFiles() {
+        val d = dir(); File(d, "src").mkdirs(); File(d, "src/app.ts").writeText("x"); File(d, "node_modules/lib").mkdirs(); File(d, "node_modules/lib/i.js").writeText("y"); File(d, ".env").writeText("SECRET=1")
+        val r = setup.prepare(d.path, includeFiles = true)
+        check(r.ok, r.error ?: "")
+        assertEquals(FolderKind.READY, setup.inspect(d.path).kind)
+        val t = tracked(d)
+        check("src/app.ts" in t, t.toString())
+        check(t.none { it.startsWith("node_modules") }, "dependencies must not be committed: $t")
+        check(".env" !in t, "secrets must not be committed: $t")
+        check(".gitignore" in t, "a starter .gitignore should be added when there is none")
+        check(r.branch.isNotBlank() && r.branch != "HEAD", r.branch)
+    }
+
+    fun testAnExistingGitignoreIsKeptAsItIs() {
+        val d = dir(); File(d, ".gitignore").writeText("secret.txt\n"); File(d, "secret.txt").writeText("s"); File(d, "a.txt").writeText("a")
+        check(setup.prepare(d.path, true).ok)
+        assertEquals("secret.txt\n", File(d, ".gitignore").readText())
+        check("secret.txt" !in tracked(d) && "a.txt" in tracked(d), tracked(d).toString())
+    }
+
+    fun testWithoutIncludingFilesTheCommitIsEmptyAndTheFilesStayPut() {
+        val d = dir(); File(d, "a.txt").writeText("a")
+        check(setup.prepare(d.path, includeFiles = false).ok)
+        check(tracked(d).isEmpty(), "nothing should be committed")
+        check(File(d, "a.txt").readText() == "a" && !File(d, ".gitignore").exists(), "the folder's files are left alone and no .gitignore is added")
+        assertEquals(FolderKind.READY, setup.inspect(d.path).kind)
+    }
+
+    fun testARepoThatAlreadyHasHistoryIsLeftAlone() {
+        val d = Fixtures.repo(dir(), "r")
+        val before = git.run(d, "rev-parse", "HEAD").out()
+        File(d, "new.txt").writeText("n")
+        val r = setup.prepare(d.path, true)
+        check(r.ok)
+        assertEquals(before, git.run(d, "rev-parse", "HEAD").out())
+        check("new.txt" !in tracked(d), "an existing repo must not get commits it did not ask for")
+    }
+
+    /** The actual path people take: pick an empty repo, make the first commit, start a task. */
+    fun testATaskCanStartAfterTheFirstCommitAndSaysWhyBeforeIt() {
+        val d = emptyRepo()
+        val service = WorktreeServiceTest2.service
+        val repo = Repo("r1", "web", d.path, service.currentBranch(d.path))
+        val ws = Workspace("w", "Board", listOf(repo))
+        val req = switchyard.git.NewTaskRequest("TB-1", "Add login", listOf("r1"), "r1")
+        val before = service.create(ws, req, "t1", 1L, 100)
+        check(before is switchyard.git.CreateResult.Failed, "should not create: $before")
+        val msg = before.toString()
+        check("no commits yet" in msg && "does not exist" !in msg, msg)
+        check(setup.prepare(d.path, false).ok)
+        val after = service.create(ws, req, "t1", 1L, 100)
+        check(after is switchyard.git.CreateResult.Created, "create failed: $after")
+    }
+
+    fun testNewProjectsAreCreatedInsideTheChosenFolderWithAFirstCommit() {
+        val parent = dir()
+        val (d, r) = setup.createProject(parent.path, "  my-app ")
+        check(r.ok && d != null, r.error ?: "")
+        assertEquals(File(parent, "my-app").canonicalPath, d!!.canonicalPath)
+        assertEquals(FolderKind.READY, setup.inspect(d.path).kind)
+        assertEquals("main", r.branch)
+    }
+
+    fun testBadProjectNamesAndExistingFoldersAreRefused() {
+        val parent = dir(); File(parent, "taken").mkdirs(); File(File(parent, "taken"), "f").writeText("x"); File(parent, "empty-ok").mkdirs()
+        for (bad in listOf("", "  ", "a/b", "a\\b", "con", "CON.txt", "..", "x:y", "name.")) {
+            val (d, r) = setup.createProject(parent.path, bad)
+            check(d == null && !r.ok, "'$bad' should be refused")
+        }
+        check(!setup.createProject(parent.path, "taken").second.ok, "a folder that already has files is refused")
+        check(setup.createProject(parent.path, "empty-ok").second.ok, "an existing empty folder is fine")
+        check(!setup.createProject(File(parent, "missing").path, "x").second.ok, "a missing parent is refused")
+    }
+
+    /** Bug: a repo added while it had no commits stayed saved with base branch "HEAD", so tasks kept failing even after the first commit. */
+    fun testARepoSavedWithHEADGetsItsRealBranchOnceItHasACommit() {
+        val d = emptyRepo("main")
+        assertEquals("main", setup.healedBase("HEAD", setup.inspect(d.path)))
+        assertEquals("main", setup.healedBase("", setup.inspect(d.path)))
+        check(setup.prepare(d.path, false).ok)
+        assertEquals("main", setup.healedBase("HEAD", setup.inspect(d.path)))
+        assertEquals(null, setup.healedBase("develop", setup.inspect(d.path)), "a branch the person chose is kept")
+        assertEquals(null, setup.healedBase("main", setup.inspect(d.path)))
+        assertEquals(null, setup.healedBase("HEAD", setup.inspect(File(d, "nope").path)), "a missing folder cannot say")
+        assertEquals(null, setup.healedBase("HEAD", setup.inspect(dir().path)), "a folder with no git cannot say")
+    }
+
+    fun testMissingGitIdentityGivesAnActionableMessage() {
+        if (File.separatorChar != '/') return // uses a small shell wrapper
+        val wrapper = File(Fixtures.tempDir("rs-git"), "git-noident").apply {
+            writeText("#!/bin/sh\nexec git -c user.useConfigOnly=true -c user.name= -c user.email= \"$@\"\n"); setExecutable(true)
+        }
+        val d = dir()
+        val r = RepoSetup(switchyard.git.GitCli(wrapper.path)).prepare(d.path, false)
+        check(!r.ok && "git config --global user.name" in (r.error ?: ""), r.error ?: "no error")
+    }
+}
+
+/** One shared service for the setup tests. */
+private object WorktreeServiceTest2 { val service = switchyard.git.WorktreeService() }

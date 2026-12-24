@@ -1,14 +1,26 @@
 import { ChatItemDto, StatsDto, AppState, ChatDto, TaskDto } from './types';
 
 /** Fake plugin for running the UI in a normal browser. Only the calls the screens need. */
+const CF = (path: string, kind: string, added: number, removed: number) => ({ path, kind, added, removed, untracked: false, oldPath: null });
+/** More changed files for the browser preview, so the Changes tab layouts have something to group. */
+const MORE_CHANGES = {
+  web: [CF('src/app/orders/export.component.ts', 'A', 64, 0), CF('src/app/orders/export.component.html', 'A', 18, 0), CF('src/app/orders/export.component.spec.ts', 'A', 71, 0), CF('src/app/orders/orders.page.ts', 'M', 14, 3),
+    CF('src/app/shared/csv.ts', 'M', 41, 12), CF('src/app/shared/legacy-export.ts', 'D', 0, 96), CF('src/styles.scss', 'M', 9, 2), CF('package.json', 'M', 2, 1), CF('docs/exporting.md', 'A', 38, 0), CF('docs/orders.md', 'M', 24, 2)],
+  api: [CF('src/Orders.Api/Controllers/ExportController.cs', 'A', 88, 0), CF('src/Orders.Api/Services/CsvWriter.cs', 'A', 64, 0), CF('tests/Orders.Api.Tests/CsvWriterTests.cs', 'A', 77, 0), CF('src/Orders.Api/Services/OldReportBuilder.cs', 'D', 0, 143), CF('README.md', 'M', 7, 2)],
+};
+
 export class MockBackend {
   private sub = '';
+  /** Repos the mock treats as having no commits yet (id "r9" is one), and what the dialogs asked the backend to prepare. Read by the e2e. */
+  private emptyRepos = new Set<string>(['r9']);
+  prepared: { path: string; includeFiles: boolean; prepare: boolean }[] = [];
   private s: AppState = {
     ide: 'Browser mock', activeWorkspaceId: 'w1',
     workspaces: [{ id: 'w1', name: 'Shop', repos: [
       { id: 'r1', name: 'web-ui', path: 'C:/src/web-ui', defaultBranch: 'main' },
       { id: 'r2', name: 'orders-api', path: 'C:/src/orders-api', defaultBranch: 'main' },
-      { id: 'r3', name: 'orders-db', path: 'C:/src/orders-db', defaultBranch: 'develop' }] }],
+      { id: 'r3', name: 'orders-db', path: 'C:/src/orders-db', defaultBranch: 'develop' }] },
+      { id: 'w2', name: 'Internal tools', repos: [{ id: 'r9', name: 'admin-portal', path: 'C:/src/admin-portal', defaultBranch: 'main' }] }],
     tasks: [], hooks: { installed: false, disabledBySettings: false, configFile: '~/.copilot/hooks/switchyard.json', copilotExe: 'copilot', claudeAcp: 'npx -y @agentclientprotocol/claude-agent-acp', claudeExe: 'claude', ideMcpUrl: '' },
   };
   private chats: Record<string, ChatDto> = {};
@@ -18,7 +30,7 @@ export class MockBackend {
       stats: mockStats(id === 't1' ? 5 : id === 't2' ? 9 : 3),
       usage: { effortId: 'medium', efforts: [{ id: 'low', name: 'Low' }, { id: 'medium', name: 'Medium' }, { id: 'high', name: 'High' }, { id: 'xhigh', name: 'Extra high' }, { id: 'max', name: 'Max' }], model: 'Claude Sonnet 4.5', modelId: 'sonnet', models: [{ id: 'default', name: 'Default (recommended)', description: 'Opus 4.1 for complex work, Sonnet 4.5 for the rest' }, { id: 'sonnet', name: 'Claude Sonnet 4.5', description: 'Best for everyday tasks' }, { id: 'opus', name: 'Claude Opus 4.1', description: 'Most capable, for complex reasoning' }, { id: 'haiku', name: 'Claude Haiku 4.5', description: 'Fastest, for quick answers' }], contextUsed: 58000, contextSize: 200000, inputTokens: 91200, outputTokens: 14300, totalTokens: 105500, cost: 0.42, currency: 'USD' },
       commands: [{ name: 'compact', description: 'Summarise the conversation to free context', hint: '' }, { name: 'review', description: 'Review the changes', hint: 'what to review' }, { name: 'init', description: 'Create project instructions', hint: '' }],
-      items: [
+      items: ([
         ...(id === 't1' ? mockSubagents() : []),
         { id: 'i1', kind: 'user', text: 'Add an export button to the orders page and an endpoint to back it', title: '', toolKind: '', status: '', output: '', diffs: [], locations: [], entries: [], permission: null },
         { id: 'i1b', kind: 'user', text: 'Here is the design\n📎 design.png', title: '', toolKind: '', status: '', output: '', diffs: [], locations: [], entries: [], permission: null },
@@ -30,6 +42,9 @@ export class MockBackend {
           { content: 'Step 2: worktree service', status: 'in_progress', startedAt: Date.now() - 60000, doneAt: null },
           { content: 'Step 3: chat over ACP', status: 'pending' }, { content: 'Step 4: review comments', status: 'pending' }] },
         { id: 'i3', kind: 'tool', text: '', title: 'Read orders-api/src/routes/orders.ts', toolKind: 'read', status: 'completed', output: '', diffs: [], locations: [], entries: [], permission: null },
+        { id: 'i3a', kind: 'tool', text: '', title: 'cd /c/code/orders-api && grep -n "requireAuth" src/routes/orders.ts | head', toolKind: 'execute', status: 'completed', output: '', diffs: [], locations: [], entries: [], permission: null },
+        { id: 'i3b', kind: 'tool', text: '', title: "sed -i 's/a/b/' src/lib/csv.ts", toolKind: 'execute', status: 'completed', output: '', diffs: [], locations: [], entries: [], permission: null },
+        { id: 'i3c', kind: 'tool', text: '', title: "cat > src/lib/export.ts <<'EOF' export const x = 1; EOF", toolKind: 'execute', status: 'completed', output: '', diffs: [], locations: [], entries: [], permission: null },
         { id: 'i4', kind: 'tool', text: '', title: 'Edit orders-api/src/routes/orders.ts', toolKind: 'edit', status: 'completed', output: '', locations: [], entries: [], permission: null,
           diffs: [{ path: 'orders-api/src/routes/orders.ts', added: 6, removed: 1, isNew: false, lines: [
             { t: ' ', text: "router.get('/orders', list);" }, { t: '-', text: "router.post('/orders', create);" },
@@ -37,7 +52,7 @@ export class MockBackend {
             { t: '+', text: "  res.type('text/csv').send(toCsv(rows));" }, { t: '+', text: '});' }, { t: '+', text: "router.post('/orders', create);" }] }] },
         { id: 'i5', kind: 'tool', text: '', title: 'Run npm test -- orders', toolKind: 'execute', status: id === 't2' ? 'pending' : 'in_progress', output: '', diffs: [], locations: [], entries: [],
           permission: id === 't2' ? { requestId: 'p1', options: [{ optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' }, { optionId: 'allow-always', name: 'Always allow', kind: 'allow_always' }, { optionId: 'reject', name: 'Deny', kind: 'reject_once' }] } : null },
-      ],
+      ] as ChatItemDto[]).filter((i) => !(id === 't3' && i.kind === 'plan')), // the Done task has no agent plan, so its Progress comes from ticket files
     });
   }
   constructor(private emit: (e: string, p: unknown) => void) {
@@ -50,9 +65,13 @@ export class MockBackend {
   async handle(type: string, p: Record<string, any>): Promise<any> {
     switch (type) {
       case 'getState': return this.s;
-      case 'setActiveWorkspace': this.s.activeWorkspaceId = p['id']; return this.s;
+      case 'setActiveWorkspace': this.s.activeWorkspaceId = p['id']; this.emit('state', { ...this.s }); return { ...this.s };
       case 'planTask': return { slug: String(p['ticket']).toLowerCase(), branch: String(p['title'] || p['ticket']).trim().replace(/[^A-Za-z0-9._\/-]+/g, '-').replace(/-{2,}/g, '-').replace(/^-|-$/g, '') || 'task', worktrees: (p['repoIds'] as string[]).map((id) => ({ repoId: id, repoName: id, path: 'C:/src/' + id + '.switchyard/x', baseBranch: 'main' })) };
-      case 'getChanges': return this.s.workspaces[0].repos.map((r, i) => ({ repoId: r.id, merged: false, files: i === 0 ? [{ path: 'src/login.ts', kind: 'A', added: 40, removed: 0, untracked: false, oldPath: null }, { path: 'src/app.ts', kind: 'M', added: 3, removed: 1, untracked: false, oldPath: null }] : [] }));
+      case 'fileProgress': return p['taskId'] === 't3' ? { repoId: 'r1', source: '.scratch/footer', kind: 'tickets', steps: [
+        { content: 'Fix the footer links', status: 'completed', path: '.scratch/footer/1-links.md', line: 1 },
+        { content: 'Centre the copyright line', status: 'in_progress', path: '.scratch/footer/2-centre.md', line: 1 },
+        { content: 'Add the cookie notice', status: 'pending', path: '.scratch/footer/10-cookies.md', line: 1 }] } : null;
+      case 'getChanges': return this.s.workspaces[0].repos.map((r, i) => ({ repoId: r.id, merged: false, files: i === 0 ? [{ path: 'src/login.ts', kind: 'A', added: 40, removed: 0, untracked: false, oldPath: null }, { path: 'src/app.ts', kind: 'M', added: 3, removed: 1, untracked: false, oldPath: null }, ...MORE_CHANGES.web] : i === 1 ? MORE_CHANGES.api : [] }));
       case 'dailyStats': {
         const o: Record<string, unknown> = {}; const n = new Date();
         for (let i = 0; i < 400; i++) { if (i % 4 === 3) continue; const d = new Date(n.getTime() - i * 86_400_000); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -84,7 +103,32 @@ export class MockBackend {
         setTimeout(() => { sd.items.push({ id: 'r' + Date.now(), kind: 'agent', text: /date|utc/i.test(q) ? 'Dates are exported as UTC ISO 8601, for example `2026-12-20T14:03:00Z`, because the API stores them that way.' : 'The escaper is 12 lines and the three tests cover commas, quotes and newlines.' }); sd.state = 'READY'; this.emit('chat', { taskId: p['taskId'], chat: c }); }, 600);
         return null;
       }
-      case 'repoBranches': return { branches: ['develop', 'main', 'release/2.4', 'feature/checkout'], default: 'develop' };
+      case 'repoBranches': return { branches: ['develop', 'main', 'release/2.4', 'feature/checkout'], default: 'develop', empty: this.emptyRepos.has(String(p['repoId'])), files: 4 };
+      // Folders: a path containing "nogit" is not a repo yet, "empty" has git but no commits, "missing" does not exist.
+      case 'inspectFolder': {
+        const path = String(p['path']), added = this.s.workspaces.find((w) => w.id === p['workspaceId'])?.repos.find((r) => r.path === path)?.name ?? null;
+        const kind = /missing/i.test(path) ? 'missing' : /nogit/i.test(path) ? 'not_git' : /empty/i.test(path) ? 'empty' : 'ready';
+        return { kind, branch: kind === 'ready' ? 'main' : kind === 'empty' ? 'main' : '', files: kind === 'ready' || kind === 'missing' ? 0 : /bare/i.test(path) ? 0 : 12, hasGitignore: /ignored/i.test(path), added };
+      }
+      case 'addRepo': {
+        const path = String(p['path']), ws = this.s.workspaces.find((w) => w.id === p['workspaceId']); if (!ws) throw new Error('Unknown Workspace.');
+        const needs = /nogit|empty/i.test(path);
+        if (needs && !p['prepare']) throw new Error(path + (/nogit/i.test(path) ? ' is not a git repository yet.' : ' has no commits yet.'));
+        this.prepared.push({ path, includeFiles: !!p['includeFiles'], prepare: !!p['prepare'] });
+        // Already added (before it had commits): repaired, not added twice.
+        if (ws.repos.some((r) => r.path === path)) { if (!needs) throw new Error('That Repo is already in this Workspace.'); this.emit('state', this.s); return this.s; }
+        ws.repos.push({ id: 'n' + Date.now(), name: String(p['name'] || '') || path.split(/[\\/]/).pop()!, path, defaultBranch: 'main' });
+        this.emit('state', this.s); return this.s;
+      }
+      case 'createProject': {
+        const ws = this.s.workspaces.find((w) => w.id === p['workspaceId']); if (!ws) throw new Error('Unknown Workspace.');
+        const name = String(p['name']).trim();
+        if (!name || /[\\/:*?"<>|]/.test(name)) throw new Error('A project name cannot contain \\ / : * ? " < > |');
+        this.prepared.push({ path: p['parent'] + '/' + name, includeFiles: false, prepare: true });
+        ws.repos.push({ id: 'n' + Date.now(), name, path: p['parent'] + '/' + name, defaultBranch: 'main' });
+        this.emit('state', this.s); return this.s;
+      }
+      case 'makeFirstCommit': this.emptyRepos.delete(String(p['repoId'])); this.prepared.push({ path: String(p['repoId']), includeFiles: !!p['includeFiles'], prepare: true }); this.emit('state', this.s); return this.s;
       case 'reviewPush': {
         const t = this.s.tasks.find((x) => x.id === p['taskId']); if (!t) return { results: [] };
         const results = t.repos.map((r) => (r.changed > 0 ? { repoId: r.repoId, outcome: 'PUSHED', message: '', url: 'https://gitlab.example.com/team/' + r.name + '/-/merge_requests/' + (300 + t.repos.indexOf(r)), committed: false } : { repoId: r.repoId, outcome: 'NOTHING_TO_PUSH', message: 'No changes in this repo.', url: '', committed: false }));
@@ -121,7 +165,7 @@ export class MockBackend {
       case 'hooksInstall': this.s.hooks.installed = true; return this.s.hooks;
       case 'hooksUninstall': this.s.hooks.installed = false; return this.s.hooks;
       case 'setRepoInstructions': { const r = this.s.workspaces[0].repos.find((x) => x.id === p['repoId']); if (r) r.instructions = String(p['text'] ?? ''); this.emit('state', this.s); return this.s; }
-      case 'setRepoRun': { const r = this.s.workspaces[0].repos.find((x) => x.id === p['repoId']); if (r) { r.runCommand = String(p['command'] ?? ''); r.runUrl = String(p['url'] ?? ''); } this.emit('state', this.s); return this.s; }
+      case 'setRepoRun': { const r = this.s.workspaces[0].repos.find((x) => x.id === p['repoId']); if (r) { r.runCommand = String(p['command'] ?? ''); r.setupCommand = String(p['setup'] ?? ''); r.runUrl = String(p['url'] ?? ''); } this.emit('state', this.s); return this.s; }
       case 'attachmentData': return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500'><rect width='800' height='500' fill='%234a6cf7'/><circle cx='400' cy='250' r='120' fill='white'/></svg>";
       case 'openAttachment': case 'attachmentOpen': return null;
       case 'agentDocs': return [
@@ -137,7 +181,7 @@ export class MockBackend {
       case 'setSettings': if (p['subagentModel'] !== undefined) this.sub = String(p['subagentModel']); return { subagentModel: this.sub };
       case 'chatRestart': return this.chatFor(p['taskId']);
       case 'detectRun': return p['repoId'] === 'r1' ? { command: 'npm start', url: 'http://localhost:4200', source: 'package.json' } : p['repoId'] === 'r2' ? { command: 'dotnet run --project Api/Api.csproj', url: 'http://localhost:5001', source: 'launchSettings.json' } : null;
-      case 'runRepo': case 'stopRun': { const t = this.s.tasks.find((x) => x.id === p['taskId']); const r = t?.repos.find((x) => x.repoId === p['repoId']); if (r) { r.running = type === 'runRepo'; r.runUrl = r.running ? 'http://localhost:' + (4200 + this.s.tasks.filter((x) => x.id !== p['taskId'] && x.repos.some((y) => y.repoId === p['repoId'] && y.running)).length) : null; } this.emit('state', this.s); return null; }
+      case 'runRepo': case 'stopRun': { const t = this.s.tasks.find((x) => x.id === p['taskId']); const r = t?.repos.find((x) => x.repoId === p['repoId']); if (r) { r.running = type === 'runRepo'; if (type === 'runRepo') { const rc = this.s.workspaces[0].repos.find((x) => x.id === p['repoId']); if (rc?.setupCommand?.trim()) r.setupDone = true; } r.runUrl = r.running ? 'http://localhost:' + (4200 + this.s.tasks.filter((x) => x.id !== p['taskId'] && x.repos.some((y) => y.repoId === p['repoId'] && y.running)).length) : null; } this.emit('state', this.s); return null; }
       case 'setDesignDir': { const t = this.s.tasks.find((x) => x.id === p['taskId']); if (t) t.designDir = String(p['path'] ?? ''); this.emit('state', this.s); return this.s; }
       case 'pickFolder': return { path: 'C:/src/new-repo' };
       default: this.emit('state', this.s); return null;

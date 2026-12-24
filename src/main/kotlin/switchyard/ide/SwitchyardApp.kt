@@ -32,6 +32,7 @@ class SwitchyardApp : Disposable {
     private val log = logger<SwitchyardApp>()
 
     val worktrees = WorktreeService()
+    val repoSetup = switchyard.git.RepoSetup()
     val review = ReviewStore()
     val tracker = StatusTracker()
     val chat = ChatService(this)

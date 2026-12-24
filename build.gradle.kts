@@ -25,6 +25,15 @@ dependencies {
 intellijPlatform {
     pluginConfiguration {
         changeNotes = """
+            <b>0.3.0</b>
+            <ul>
+              <li><b>Themes:</b> Spectrum Neon (new default) and Classic, picked in Settings.</li>
+              <li><b>Add repository:</b> pick a folder with no git and Switchyard can create it, make the first commit for an empty repo, or start a new project. Fixes "base branch HEAD does not exist" for repos with no commits.</li>
+              <li><b>Reviews:</b> scrolls, has the same five layouts as the Changes tab (List, Change, Type, Kind, Folders) with Expand all / Collapse all, and shows the total files changed and lines added/removed per task and per repo.</li>
+              <li><b>Chat:</b> /commands work in queued messages and anywhere in a message; the message box keeps a stable height; tool-call views (Classic, Summary, Timeline, Chips) chosen in Settings; chips, step line and Working line line up.</li>
+              <li><b>Progress</b> falls back to the markdown files in the worktree (ticket status, checklists) when the agent sends no plan. Ghost chats are named after your first question.</li>
+              <li>Changes tab layouts under each repo, coloured change kinds, a styled Workspace menu and aligned Repos cards.</li>
+            </ul>
             <b>0.2.0</b>
             <ul>
               <li><b>Review by merge request:</b> a task's branch is named from its title and cut from origin/develop (or any base you pick per repo). Push for review from the new Reviews page, follow the GitLab merge request link, and the task finishes once every repo has merged. Update from the base branch with one click.</li>

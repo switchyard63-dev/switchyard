@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Store } from './store';
 import { parseMd } from './md';
 import { MdView } from './md-view';
 import { Pick } from './picker';
+import { ICON, LABEL, ChipKind, Run, Row, counts, failedCount, groupRows, needsYou, summarise } from './tool-rows';
 import { ChatDto, ChatItemDto, ModelOpt, PermissionOption, SideDto, TaskDto } from './types';
 
 interface SlashCmd { name: string; description: string; hint: string; local?: boolean }
@@ -21,7 +22,7 @@ const LOCAL_COMMANDS: SlashCmd[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:flex;flex-direction:column;flex:1;min-width:0;min-height:0', '(dragover)': 'over($event)', '(dragleave)': 'leave($event)', '(drop)': 'drop($event)', '(window:keydown.escape)': 'zoom.set(null)' },
   template: `
-  <div class="feed" #feed (scroll)="onScroll()">
+  <div class="feed" #feed [class.tv-classic]="toolView() === 'classic'" (scroll)="onScroll()">
     @if (task().inTerminal) {
       <div class="idle">
         <h2>The agent is running in the IDE terminal</h2>
@@ -40,75 +41,9 @@ const LOCAL_COMMANDS: SlashCmd[] = [
         }
       </div>
     }
-    @for (it of items(); track it.id) {
-      @switch (it.kind) {
-        @case ('user') {
-          @if (stopped(it.text)) { <div class="intr"><span class="ic">■</span>Stopped by you</div> }
-          @else {
-            @let m = parts(it.text);
-            <div class="umsg"><div>
-              @if (m.thumbs.length) { <div class="thumbs">@for (t of m.thumbs; track $index) {
-                @if (t.url) { <a class="th" [title]="t.name" (click)="zoom.set(t.url)"><img [src]="t.url" [alt]="t.name" /></a> } @else { <a class="th nf" [title]="'Open ' + t.name" (click)="openAtt(t.name)">{{ icon(t.name) }} {{ t.name }}</a> }
-              }</div> }
-              @if (m.text) { <div>{{ m.text }}</div> }
-              @for (b of m.blocks; track b.key) {
-                <div class="pst in"><div class="ph"><span>📋</span><b>{{ b.name }}</b><span class="mu">{{ b.lines }} lines</span><span class="sp"></span>
-                  <button class="ghost" (click)="toggleBlock(it.id + b.key)">{{ opened().has(it.id + b.key) ? 'Collapse' : 'Expand' }}</button></div>
-                  @if (opened().has(it.id + b.key)) { <pre class="pbody">{{ b.body }}</pre> }
-                </div>
-              }
-            </div></div>
-          }
-        }
-        @case ('agent') {
-          <div class="amsg" [class.sel]="thOpen().has(it.id)">
-            @if (canBranch()) { <div class="act"><button class="ghost thbtn" title="Ask in thread: ask about this message without touching the main chat" aria-label="Ask in thread" (click)="openThread(it.id)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="4" cy="3.5" r="1.6"/><circle cx="4" cy="12.5" r="1.6"/><circle cx="12" cy="6.5" r="1.6"/><path d="M4 5.1v5.8M12 8.1c0 2.4-2.4 2.9-8 3.6"/></svg>@if (side(it.id)) { <span class="thn">{{ qCount(side(it.id)!) }}</span> }</button></div> }
-            <sy-md [text]="it.text" />
-          </div>
-          <ng-container [ngTemplateOutlet]="thread" [ngTemplateOutletContext]="{ it: it, sd: side(it.id) }" />
-        }
-        @case ('thought') {
-          <button class="thought" (click)="toggle(it.id)">{{ open().has(it.id) ? it.text : 'Thinking… ' + preview(it.text) }}</button>
-        }
-        @case ('plan') {
-          <div class="plan">
-            @for (e of it.entries; track $index) {
-              <div class="pl-row" [class.done]="e.status === 'completed'"><span class="box">{{ e.status === 'completed' ? '✓' : e.status === 'in_progress' ? '…' : '' }}</span>{{ e.content }}</div>
-            }
-          </div>
-        }
-        @case ('notice') { @if (stopped(it.text)) { <div class="intr"><span class="ic">■</span>Stopped by you</div> } @else { <div class="notice">{{ it.text }}</div> } }
-        @case ('tool') {
-          <div class="tool" [class.asks]="!!it.permission">
-            <button class="trow2" (click)="toggle(it.id)" [disabled]="!it.output && !it.diffs.length">
-              <span class="ts" [class]="'ts ' + it.status"></span>
-              <span class="tt">{{ it.title || it.toolKind }}</span>
-              @for (d of it.diffs; track d.path) { <span class="pl">+{{ d.added }}</span><span class="mi">-{{ d.removed }}</span> }
-            </button>
-            @for (d of it.diffs; track d.path) {
-              <div class="diff">
-                <div class="dh"><span class="dp" [title]="d.path">{{ base(d.path) }}</span>
-                  <button class="ghost" title="Open this file in the editor at the changed line" (click)="openFile(d)">Open at line {{ d.line || 1 }}</button>
-                  <button class="ghost" title="Tell the agent what to change here" (click)="cmt.set(cmt() === it.id + d.path ? null : it.id + d.path)">Comment</button></div>
-                @if (cmt() === it.id + d.path) {
-                  <div class="cmtbox"><textarea #cb rows="2" placeholder="What should the agent change here? Ctrl+Enter sends." (keydown)="cmtKey($event, d, cb.value)"></textarea>
-                    <button class="pri" (click)="sendCmt(d, cb.value)">Send to agent</button></div>
-                }
-                @for (l of shown(it, d.lines); track $index) { <div [class]="'dl ' + (l.t === '+' ? 'add' : l.t === '-' ? 'del' : '')"><span class="sg">{{ l.t }}</span>{{ l.text }}</div> }
-                @if (d.lines.length > 12 && !open().has(it.id)) { <button class="ghost more" (click)="toggle(it.id)">Show {{ d.lines.length - 12 }} more lines</button> }
-              </div>
-            }
-            @if (it.output && open().has(it.id)) { <pre class="codeblk">{{ it.output }}</pre> }
-            @if (it.permission; as perm) {
-              <div class="perm"><span class="mu">{{ task().agentLabel }} wants to run this.</span>
-                @for (o of perm.options; track o.optionId) {
-                  <button [class]="isAllow(o) ? 'pri' : 'out'" (click)="answer(perm.requestId, o.optionId)">{{ o.name }}</button>
-                }
-              </div>
-            }
-          </div>
-        }
-      }
+    @for (row of rows(); track row.key) {
+      @if (row.run; as run) { <ng-container [ngTemplateOutlet]="runTpl" [ngTemplateOutletContext]="{ run: run, last: row.last }" /> }
+      @else { <ng-container [ngTemplateOutlet]="itemTpl" [ngTemplateOutletContext]="{ it: row.it }" /> }
     }
     @for (p of store.pins()[task().id] ?? []; track p.id) {
       <div class="sctx" [class.sent]="p.sent"><div><b>⑂ Context from a side thread</b><span class="mu"> · {{ p.sent ? 'sent with your last message' : 'goes with your next message' }}</span></div>
@@ -168,7 +103,7 @@ const LOCAL_COMMANDS: SlashCmd[] = [
           }
         </div>
       }
-      <textarea #box rows="1" [disabled]="!canType()" [value]="draft()" (input)="draft.set($any($event.target).value); grow(box)"
+      <textarea #box rows="1" [disabled]="!canType()" [value]="draft()" (input)="typed(box)" (keyup)="syncCaret(box)" (click)="syncCaret(box)"
         (keydown)="keydown($event)" (paste)="paste($event)" placeholder="{{ placeholder() }}"></textarea>
       <div class="pf2">
         <span class="meta"><span class="mu">{{ task().agentLabel }}</span>
@@ -198,6 +133,133 @@ const LOCAL_COMMANDS: SlashCmd[] = [
     </div>
   </div>
 
+  <ng-template #itemTpl let-it="it">
+      @switch (it.kind) {
+        @case ('user') {
+          @if (stopped(it.text)) { <div class="intr"><span class="ic">■</span>Stopped by you</div> }
+          @else {
+            @let m = parts(it.text);
+            <div class="umsg"><div>
+              @if (m.thumbs.length) { <div class="thumbs">@for (t of m.thumbs; track $index) {
+                @if (t.url) { <a class="th" [title]="t.name" (click)="zoom.set(t.url)"><img [src]="t.url" [alt]="t.name" /></a> } @else { <a class="th nf" [title]="'Open ' + t.name" (click)="openAtt(t.name)">{{ icon(t.name) }} {{ t.name }}</a> }
+              }</div> }
+              @if (m.text) { <div>{{ m.text }}</div> }
+              @for (b of m.blocks; track b.key) {
+                <div class="pst in"><div class="ph"><span>📋</span><b>{{ b.name }}</b><span class="mu">{{ b.lines }} lines</span><span class="sp"></span>
+                  <button class="ghost" (click)="toggleBlock(it.id + b.key)">{{ opened().has(it.id + b.key) ? 'Collapse' : 'Expand' }}</button></div>
+                  @if (opened().has(it.id + b.key)) { <pre class="pbody">{{ b.body }}</pre> }
+                </div>
+              }
+            </div></div>
+          }
+        }
+        @case ('agent') {
+          <div class="amsg" [class.sel]="thOpen().has(it.id)">
+            @if (canBranch()) { <div class="act"><button class="ghost thbtn" title="Ask in thread: ask about this message without touching the main chat" aria-label="Ask in thread" (click)="openThread(it.id)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="4" cy="3.5" r="1.6"/><circle cx="4" cy="12.5" r="1.6"/><circle cx="12" cy="6.5" r="1.6"/><path d="M4 5.1v5.8M12 8.1c0 2.4-2.4 2.9-8 3.6"/></svg>@if (side(it.id)) { <span class="thn">{{ qCount(side(it.id)!) }}</span> }</button></div> }
+            <sy-md [text]="it.text" />
+          </div>
+          <ng-container [ngTemplateOutlet]="thread" [ngTemplateOutletContext]="{ it: it, sd: side(it.id) }" />
+        }
+        @case ('thought') {
+          <button class="thought" (click)="toggle(it.id)">{{ open().has(it.id) ? it.text : 'Thinking… ' + preview(it.text) }}</button>
+        }
+        @case ('plan') {
+          <div class="plan">
+            @for (e of it.entries; track $index) {
+              <div class="pl-row" [class.done]="e.status === 'completed'"><span class="box">{{ e.status === 'completed' ? '✓' : e.status === 'in_progress' ? '…' : '' }}</span>{{ e.content }}</div>
+            }
+          </div>
+        }
+        @case ('notice') { @if (stopped(it.text)) { <div class="intr"><span class="ic">■</span>Stopped by you</div> } @else { <div class="notice">{{ it.text }}</div> } }
+        @case ('tool') { <ng-container [ngTemplateOutlet]="toolTpl" [ngTemplateOutletContext]="{ it: it }" /> }
+      }
+  </ng-template>
+  <ng-template #toolTpl let-it="it">
+          <div class="tool" [class.asks]="!!it.permission">
+    <button class="trow2" (click)="toggle(it.id)" [disabled]="!it.output && !it.diffs.length">
+      <span class="ts" [class]="'ts ' + it.status"></span>
+      <span class="tt">{{ it.title || it.toolKind }}</span>
+      @for (d of it.diffs; track d.path) { <span class="pl">+{{ d.added }}</span><span class="mi">-{{ d.removed }}</span> }
+    </button>
+    @for (d of it.diffs; track d.path) {
+      <div class="diff">
+        <div class="dh"><span class="dp" [title]="d.path">{{ base(d.path) }}</span>
+          <button class="ghost" title="Open this file in the editor at the changed line" (click)="openFile(d)">Open at line {{ d.line || 1 }}</button>
+          <button class="ghost" title="Tell the agent what to change here" (click)="cmt.set(cmt() === it.id + d.path ? null : it.id + d.path)">Comment</button></div>
+        @if (cmt() === it.id + d.path) {
+          <div class="cmtbox"><textarea #cb rows="2" placeholder="What should the agent change here? Ctrl+Enter sends." (keydown)="cmtKey($event, d, cb.value)"></textarea>
+            <button class="pri" (click)="sendCmt(d, cb.value)">Send to agent</button></div>
+        }
+        @for (l of shown(it, d.lines); track $index) { <div [class]="'dl ' + (l.t === '+' ? 'add' : l.t === '-' ? 'del' : '')"><span class="sg">{{ l.t }}</span>{{ l.text }}</div> }
+        @if (d.lines.length > 12 && !open().has(it.id)) { <button class="ghost more" (click)="toggle(it.id)">Show {{ d.lines.length - 12 }} more lines</button> }
+      </div>
+    }
+    @if (it.output && open().has(it.id)) { <pre class="codeblk">{{ it.output }}</pre> }
+    @if (it.permission; as perm) {
+      <div class="perm"><span class="mu">{{ task().agentLabel }} wants to run this.</span>
+        @for (o of perm.options; track o.optionId) {
+          <button [class]="isAllow(o) ? 'pri' : 'out'" (click)="answer(perm.requestId, o.optionId)">{{ o.name }}</button>
+        }
+      </div>
+    }
+  </div>
+  </ng-template>
+  <ng-template #stepTpl let-s="s">
+    <div class="stp" [class.fail]="s.it.status === 'failed'">
+      <button class="stpb" (click)="toggle(s.it.id)" [title]="s.raw">
+        @if (s.it.status !== 'completed') { <span [class]="'ts ' + s.it.status"></span> }
+        <span [class]="'sic k-' + s.k">{{ kindIcon(s.k) }}</span>
+        <span class="sv">{{ s.verb }}</span><span class="stg">{{ s.target }}</span>
+        @for (d of s.it.diffs; track d.path) { <span class="pl">+{{ d.added }}</span><span class="mi">-{{ d.removed }}</span> }
+      </button>
+      @if (open().has(s.it.id) || s.it.permission) { <div class="stpd"><ng-container [ngTemplateOutlet]="toolTpl" [ngTemplateOutletContext]="{ it: s.it }" /></div> }
+    </div>
+  </ng-template>
+  <ng-template #thoughtTpl let-it="it">
+    <button class="thought" (click)="toggle(it.id)">{{ open().has(it.id) ? it.text : 'Thinking… ' + preview(it.text) }}</button>
+  </ng-template>
+  <ng-template #partsTpl let-run="run">
+    @for (p of run.parts; track $index) {
+      @if (p.step) { <ng-container [ngTemplateOutlet]="stepTpl" [ngTemplateOutletContext]="{ s: p.step }" /> }
+      @else { <ng-container [ngTemplateOutlet]="thoughtTpl" [ngTemplateOutletContext]="{ it: p.thought }" /> }
+    }
+  </ng-template>
+  <ng-template #runTpl let-run="run" let-last="last">
+    @switch (toolView()) {
+      @case ('timeline') {
+        <div class="ttl" [class.hasfail]="failed(run) > 0"><ng-container [ngTemplateOutlet]="partsTpl" [ngTemplateOutletContext]="{ run: run }" /></div>
+      }
+      @case ('chips') {
+        <div class="tch">
+          <div class="chips">
+            @for (c of counts(run); track c.k) {
+              <button class="chip2" [class.on]="chipSel()[run.key] === c.k" [class]="'chip2 k-' + c.k + (chipSel()[run.key] === c.k ? ' on' : '')" (click)="pickChip(run.key, c.k)" [title]="'Show the ' + label(c.k).toLowerCase() + ' steps'"><span class="ci">{{ kindIcon(c.k) }}</span> {{ label(c.k) }} <b>{{ c.n }}</b></button>
+            }
+            @if (failed(run); as f) { <span class="trf">{{ f }} failed</span> }
+            <span class="mu">{{ run.steps.length }} steps</span>
+          </div>
+          @if (chipSel()[run.key]; as sel) {
+            <div class="tcl">
+              @for (p of run.parts; track $index) {
+                @if (p.step && p.step.k === sel) { <ng-container [ngTemplateOutlet]="stepTpl" [ngTemplateOutletContext]="{ s: p.step }" /> }
+                @else if (p.thought && sel === 'think') { <ng-container [ngTemplateOutlet]="thoughtTpl" [ngTemplateOutletContext]="{ it: p.thought }" /> }
+              }
+            </div>
+          }
+          @for (s of run.steps; track s.it.id) { @if (s.it.permission && chipSel()[run.key] !== s.k) { <ng-container [ngTemplateOutlet]="stepTpl" [ngTemplateOutletContext]="{ s: s }" /> } }
+          @if (last && busy() && run.steps.length) { <div class="tnow"><span class="spin"></span>{{ run.steps[run.steps.length - 1].verb }} {{ run.steps[run.steps.length - 1].target }}</div> }
+        </div>
+      }
+      @default {
+        <div class="trun" [class.open]="runOpen(run, last)">
+          <button class="trh" (click)="flipRun(run.key)"><span class="chev">›</span><span class="trs">{{ summarise(run) }}</span>
+            @if (failed(run); as f) { <span class="trf">{{ f }} failed</span> }
+            <span class="mu">{{ run.steps.length }} steps</span></button>
+          @if (runOpen(run, last)) { <div class="trb"><ng-container [ngTemplateOutlet]="partsTpl" [ngTemplateOutletContext]="{ run: run }" /></div> }
+        </div>
+      }
+    }
+  </ng-template>
   <ng-template #thread let-it="it" let-sd="sd">
     @if (thOpen().has(it.id)) {
       <div class="inl">
@@ -241,6 +303,25 @@ export class Chat {
   private readonly now = signal(Date.now());
   private readonly feed = viewChild<ElementRef<HTMLElement>>('feed');
   private stick = true;
+
+
+  /** How runs of tool calls are drawn. Chosen in Settings. */
+  readonly toolView = this.store.toolView;
+  readonly rows = computed<Row[]>(() => (this.toolView() === 'classic' ? this.items().map((it, i, a) => ({ key: it.id, it, last: i === a.length - 1 })) : groupRows(this.items())));
+  readonly counts = counts;
+  readonly summarise = summarise;
+  readonly failed = failedCount;
+  kindIcon(k: ChipKind) { return ICON[k]; }
+  label(k: ChipKind) { return LABEL[k]; }
+  /** A run is open by default while it is the one being worked on, or when it needs you or has a failure; clicking its header flips that. */
+  private readonly flipped = signal<Set<string>>(new Set());
+  runOpen(run: Run, last: boolean) {
+    const auto = (last && this.busy()) || needsYou(run) || failedCount(run) > 0;
+    return auto !== this.flipped().has(run.key);
+  }
+  flipRun(key: string) { this.flipped.update((s) => { const n = new Set(s); if (!n.delete(key)) n.add(key); return n; }); }
+  readonly chipSel = signal<Record<string, string>>({});
+  pickChip(key: string, k: string) { this.chipSel.update((m) => ({ ...m, [key]: m[key] === k ? '' : k })); }
 
   readonly chat = () => this.store.chats()[this.task().id] as ChatDto | undefined;
   readonly md = parseMd;
@@ -345,12 +426,33 @@ export class Chat {
 
   readonly queued = computed(() => this.store.queue()[this.task().id] ?? []);
   readonly sel = signal(0);
-  /** Commands matching what has been typed after a leading "/", while the command name is still being typed. */
+  /** Where the text cursor is, so a "/command" can be completed anywhere in the message, not only at its start. */
+  readonly caret = signal(0);
+  /** Start of a "/word" whose menu was closed with Escape. Typing again opens it. */
+  private readonly slashOff = signal(-1);
+  private readonly box = viewChild<ElementRef<HTMLTextAreaElement>>('box');
+  syncCaret(el: HTMLTextAreaElement) {
+    if (el.value !== this.draft()) return; // the box has not caught up with a change made in code yet: its cursor is stale
+    this.caret.set(el.selectionStart ?? el.value.length);
+  }
+  typed(el: HTMLTextAreaElement) { this.draft.set(el.value); this.grow(el); this.syncCaret(el); this.slashOff.set(-1); }
+  /** The "/word" being typed at the cursor: at the start of the message or after a space or line break. */
+  private slashToken(): { start: number; end: number; q: string } | null {
+    const d = this.draft(), c = Math.min(this.caret(), d.length);
+    const m = /(^|\s)\/([^\s/]*)$/.exec(d.slice(0, c));
+    return m ? { start: c - m[2].length - 1, end: c, q: m[2] } : null;
+  }
+  /**
+   * Commands matching the "/word" at the cursor. Works while the agent is busy (the message is queued) and in the middle of a message.
+   * Switchyard's own commands do things (open a tab, start a new chat), so they are offered only when the whole message is that one command.
+   */
   slash() {
-    const d = this.draft();
-    if (!d.startsWith('/') || /\s/.test(d) || this.chat()?.state !== 'READY') return [];
-    const q = d.slice(1).toLowerCase();
-    return this.allCommands().filter((c) => c.name.toLowerCase().includes(q))
+    if (!this.canType()) return [];
+    const t = this.slashToken();
+    if (!t || t.start === this.slashOff()) return [];
+    const whole = t.start === 0 && this.draft().slice(t.end).trim() === '';
+    const q = t.q.toLowerCase();
+    return this.allCommands().filter((c) => (whole || !c.local) && c.name.toLowerCase().includes(q))
       .sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)));
   }
   /** What the agent advertises, plus Switchyard's own commands for the ones it does not (the agent's version wins on a name clash). */
@@ -361,14 +463,21 @@ export class Chat {
   });
   pick(c: SlashCmd) {
     if (c.local) { this.draft.set(''); this.runLocal(c.name); return; }
-    this.draft.set('/' + c.name + ' '); this.sel.set(0);
+    const t = this.slashToken(), d = this.draft(), ins = '/' + c.name + ' ';
+    const next = t ? d.slice(0, t.start) + ins + d.slice(t.end).replace(/^ /, '') : ins;
+    const pos = (t ? t.start : 0) + ins.length;
+    this.draft.set(next); this.sel.set(0); this.caret.set(pos);
+    setTimeout(() => { const el = this.box()?.nativeElement; if (el) { el.focus(); el.setSelectionRange(pos, pos); } });
   }
   /** Runs a Switchyard command. Returns false when the text is not one. */
   private runLocal(name: string): boolean {
     const id = this.task().id;
     switch (name) {
       case 'model': case 'effort': if (this.task().ghost) { this.store.toast.set('Use the model and effort pickers under the message box.'); return true; } this.store.sideTab.set({ taskId: id, tab: 'models' }); return true;
-      case 'clear': case 'new': this.start(true); return true;
+      case 'clear': case 'new':
+        // While the agent is busy this waits in the queue and runs when it is ready, like any queued message.
+        if (this.busy()) { this.store.enqueue(id, '/' + name, []); this.store.say('Queued: a new conversation starts when the agent is ready.'); return true; }
+        this.start(true); return true;
       case 'terminal': this.store.run('openTask', { taskId: id, mode: 'auto' }); return true;
       case 'context': case 'usage': {
         const u = this.usage();
@@ -405,14 +514,16 @@ export class Chat {
     if (el) el.scrollTop = el.scrollHeight;
   }
   grow(el: HTMLTextAreaElement) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 180) + 'px'; }
+  /** Keeps the box the right height whenever the text changes, also when it is cleared after sending (it used to stay tall until the next keystroke). */
+  private readonly fit = afterRenderEffect(() => { this.draft(); const el = this.box()?.nativeElement; if (el) this.grow(el); });
   keydown(e: KeyboardEvent) {
     const list = this.slash();
     if (list.length) {
-      const i = Math.min(this.sel(), list.length - 1);
+      const i = Math.min(this.sel(), list.length - 1), t = this.slashToken();
       if (e.key === 'ArrowDown') { e.preventDefault(); this.sel.set((i + 1) % list.length); return; }
       if (e.key === 'ArrowUp') { e.preventDefault(); this.sel.set((i - 1 + list.length) % list.length); return; }
-      if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey && this.draft() !== '/' + list[i].name)) { e.preventDefault(); this.pick(list[i]); return; }
-      if (e.key === 'Escape') { e.preventDefault(); this.draft.set(''); return; }
+      if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey && t?.q.toLowerCase() !== list[i].name.toLowerCase())) { e.preventDefault(); this.pick(list[i]); return; }
+      if (e.key === 'Escape') { e.preventDefault(); this.slashOff.set(t?.start ?? -1); return; }
     }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.send(); }
   }

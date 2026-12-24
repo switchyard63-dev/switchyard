@@ -24,7 +24,7 @@ object RegistryCodec {
             linkedMapOf(
                 "id" to w.id,
                 "name" to w.name,
-                "repos" to w.repos.map { linkedMapOf("id" to it.id, "name" to it.name, "path" to it.path, "defaultBranch" to it.defaultBranch, "instructions" to it.instructions, "runCommand" to it.runCommand, "runUrl" to it.runUrl) },
+                "repos" to w.repos.map { linkedMapOf("id" to it.id, "name" to it.name, "path" to it.path, "defaultBranch" to it.defaultBranch, "instructions" to it.instructions, "runCommand" to it.runCommand, "setupCommand" to it.setupCommand, "runUrl" to it.runUrl) },
             )
         },
         "tasks" to r.tasks.map { t ->
@@ -48,7 +48,7 @@ object RegistryCodec {
                 "databaseHint" to t.databaseHint,
                 "designDir" to t.designDir,
                 "worktrees" to t.worktrees.map {
-                    linkedMapOf("repoId" to it.repoId, "worktreePath" to it.worktreePath, "baseBranch" to it.baseBranch, "merged" to it.merged, "pushed" to it.pushed, "mrUrl" to it.mrUrl)
+                    linkedMapOf("repoId" to it.repoId, "worktreePath" to it.worktreePath, "baseBranch" to it.baseBranch, "merged" to it.merged, "pushed" to it.pushed, "mrUrl" to it.mrUrl, "setupDone" to it.setupDone)
                 },
             )
         },
@@ -65,7 +65,7 @@ object RegistryCodec {
                 val rm = r as? Map<String, Any?> ?: return@mapNotNull null
                 val rid = rm.str("id") ?: return@mapNotNull null
                 val path = rm.str("path") ?: return@mapNotNull null
-                Repo(rid, rm.str("name") ?: rid, path, rm.str("defaultBranch") ?: "main", rm.str("instructions") ?: "", rm.str("runCommand") ?: "", rm.str("runUrl") ?: "")
+                Repo(rid, rm.str("name") ?: rid, path, rm.str("defaultBranch") ?: "main", rm.str("instructions") ?: "", rm.str("runCommand") ?: "", rm.str("runUrl") ?: "", rm.str("setupCommand") ?: "")
             },
         )
     }
@@ -87,7 +87,7 @@ object RegistryCodec {
                 val wm = w as? Map<String, Any?> ?: return@mapNotNull null
                 val repoId = wm.str("repoId") ?: return@mapNotNull null
                 val path = wm.str("worktreePath") ?: return@mapNotNull null
-                RepoWorktree(repoId, path, wm.str("baseBranch") ?: "main", wm.bool("merged"), wm.bool("pushed"), wm.str("mrUrl") ?: "")
+                RepoWorktree(repoId, path, wm.str("baseBranch") ?: "main", wm.bool("merged"), wm.bool("pushed"), wm.str("mrUrl") ?: "", wm.bool("setupDone"))
             },
             status = TaskStatus.parse(m.str("status")),
             createdAt = m.long("createdAt"),

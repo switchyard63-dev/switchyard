@@ -31,9 +31,22 @@ import { CompleteDialog, InstructionsDialog, NewTaskDialog, RepoDialog, Settings
     <aside class="sb">
       <div class="sbh">
         <div class="wsb">
-          <select [value]="store.workspace()?.id ?? ''" (change)="pick($event)">
-            @for (w of store.state()?.workspaces ?? []; track w.id) { <option [value]="w.id">{{ w.name }}</option> }
-          </select>
+          <div class="wsm">
+            <button class="wsm-b" aria-haspopup="listbox" [attr.aria-expanded]="wsOpen()" title="Switch Workspace" (click)="wsOpen.set(!wsOpen())">
+              <span class="wsm-n">{{ store.workspace()?.name ?? 'No Workspace' }}</span>
+              <svg class="wsm-c" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+            </button>
+            @if (wsOpen()) {
+              <div class="wsm-x" (click)="wsOpen.set(false)"></div>
+              <div class="wsm-l" role="listbox">
+                @for (w of store.state()?.workspaces ?? []; track w.id) {
+                  <button class="wsm-i" role="option" [class.on]="w.id === store.workspace()?.id" [attr.aria-selected]="w.id === store.workspace()?.id" (click)="pick(w.id)">
+                    <span class="wsm-t">{{ w.name }}</span>@if (w.id === store.workspace()?.id) { <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg> }
+                  </button>
+                } @empty { <div class="wsm-e mu">No Workspaces yet</div> }
+              </div>
+            }
+          </div>
           <button class="ghost" title="New Workspace" (click)="store.dialog.set('workspace')">+</button>
         </div>
         <label class="srch"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -45,7 +58,7 @@ import { CompleteDialog, InstructionsDialog, NewTaskDialog, RepoDialog, Settings
           <span class="seg"><button [class.on]="store.ghostAgent() === 'copilot'" (click)="store.ghostAgent.set('copilot')">Copilot</button><button [class.on]="store.ghostAgent() === 'claude'" (click)="store.ghostAgent.set('claude')">Claude</button></span>
         </div>
         @for (g of store.ghosts(); track g.id) {
-          <div class="grow" [class.on]="store.view() === 'ghost' && store.ghostId() === g.id" (click)="store.openGhost(g.id)"><span>👻 Ghost chat · {{ g.agentLabel }}</span><button class="x" title="Close and delete this ghost chat" (click)="$event.stopPropagation(); store.closeGhost(g.id)">✕</button></div>
+          <div class="grow" [class.on]="store.view() === 'ghost' && store.ghostId() === g.id" (click)="store.openGhost(g.id)"><span class="gn" [title]="store.ghostTitle(g) + ' · ' + g.agentLabel">👻 {{ store.ghostTitle(g) }}</span><span class="mu gl">{{ g.agent === 'claude' ? 'Claude' : 'Copilot' }}</span><button class="x" title="Close and delete this ghost chat" (click)="$event.stopPropagation(); store.closeGhost(g.id)">✕</button></div>
         }
         <button class="instr-link" [disabled]="!store.workspace()?.repos?.length" title="Standing instructions the agent gets for each repo" (click)="store.openInstructions()">Repo instructions</button>
       </div>
@@ -90,7 +103,7 @@ import { CompleteDialog, InstructionsDialog, NewTaskDialog, RepoDialog, Settings
           <sy-node [node]="root" [multi]="store.layout() > 1" />
         } @else if (store.view() === 'ghost' && store.ghostCurrent(); as gt) {
           <div class="ghostview">
-            <div class="ghosthd"><b>👻 Ghost chat</b><span class="mu">Not tied to any repo or Task. Disappears when you close it or close the IDE.</span><span class="sp"></span><button class="out" (click)="store.closeGhost(gt.id)">Close ghost chat</button></div>
+            <div class="ghosthd"><b>👻 {{ gt.title }}</b><span class="mu">Not tied to any repo or Task. Disappears when you close it or close the IDE.</span><span class="sp"></span><button class="out" (click)="store.closeGhost(gt.id)">Close ghost chat</button></div>
             <sy-chat [task]="gt" />
           </div>
         } @else if (store.view() === 'dash') {
@@ -162,7 +175,9 @@ export class App {
     const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
     return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd';
   }
-  pick(e: Event) {
-    this.store.run('setActiveWorkspace', { id: (e.target as HTMLSelectElement).value });
+  readonly wsOpen = signal(false);
+  pick(id: string) {
+    this.wsOpen.set(false);
+    if (id !== this.store.workspace()?.id) this.store.run('setActiveWorkspace', { id });
   }
 }

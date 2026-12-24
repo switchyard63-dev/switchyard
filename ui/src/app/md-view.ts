@@ -28,7 +28,7 @@ import { Inline, parseMd } from './md';
       @case ('table') {
         <div class="md-tw"><table class="md-t">
           <thead><tr>@for (c of b.head; track $index) { <th [style.text-align]="b.align[$index]"><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: c }" /></th> }</tr></thead>
-          <tbody>@for (r of b.rows; track $index) { <tr>@for (c of r; track $index) { <td [style.text-align]="b.align[$index]"><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: c }" /></td> }</tr> }</tbody>
+          <tbody>@for (r of b.rows; track $index) { <tr>@for (c of r; track $index) { <td [class.nw]="short(c)" [style.text-align]="b.align[$index]"><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: c }" /></td> }</tr> }</tbody>
         </table></div>
       }
       @default { <p><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: $any(b).inl }" /></p> }
@@ -51,6 +51,8 @@ export class MdView {
   readonly text = input.required<string>();
   readonly blocks = computed(() => parseMd(this.text()));
   icon(href: string) { try { return 'https://www.google.com/s2/favicons?sz=32&domain=' + new URL(href).hostname; } catch { return ''; } }
+  /** Short cells (a number, an id, "01, 02") must not wrap, or they break mid-word in a narrow column. */
+  short(c: { v: string }[]) { return c.map((x) => x.v).join('').length <= 16; }
   hide(e: Event) { (e.target as HTMLElement).style.display = 'none'; }
   open(e: Event, href: string) { e.preventDefault(); this.store.run('openLink', { url: href }); }
 }

@@ -1,5 +1,8 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 import { Bridge } from './bridge';
+import { ToolView } from './tool-rows';
+import { DEFAULT_THEME, THEME_KEY, ThemeId, isTheme } from './themes';
+import { CHANGE_VIEW_KEY, ChangeView, isChangeView } from './change-groups';
 import { AppState, CatalogDto, ChatDto, GhostDto, TaskDto, TaskUsageDto } from './types';
 import { MAX_PANES, zoneAt, TreeNode, Zone, leaf, leaves, mapLeaf, prune, removeLeaf, setRatioAt, swapLeaves } from './layouts';
 
@@ -41,14 +44,54 @@ export class Store {
   }
   readonly sideTab = signal<{ taskId: string; tab: 'models' | 'repos' } | null>(null);
   readonly toast = signal<string>('');
+  /** How changed files are laid out, on the Changes tab and on the Reviews page. One choice for both, remembered in this browser. */
+  readonly changesView = signal<ChangeView>(Store.loadChangesView());
+  setChangesView(v: ChangeView) {
+    this.changesView.set(v);
+    try { localStorage.setItem(CHANGE_VIEW_KEY, v); } catch { /* storage can be unavailable */ }
+  }
+  private static loadChangesView(): ChangeView {
+    try { const v = localStorage.getItem(CHANGE_VIEW_KEY); if (isChangeView(v)) return v; } catch { /* storage can be unavailable */ }
+    return 'tree';
+  }
+  /** The colour theme. Chosen in Settings, remembered in this browser, and set on <html> so the stylesheet can switch. */
+  readonly theme = signal<ThemeId>(Store.loadTheme());
+  setTheme(id: ThemeId) {
+    this.theme.set(id);
+    document.documentElement.setAttribute('data-theme', id);
+    try { localStorage.setItem(THEME_KEY, id); } catch { /* storage can be unavailable */ }
+  }
+  private static loadTheme(): ThemeId {
+    try { const v = localStorage.getItem(THEME_KEY); if (isTheme(v)) return v; } catch { /* storage can be unavailable */ }
+    return DEFAULT_THEME;
+  }
+  /** How runs of commands are drawn in every chat. Chosen in Settings and remembered in this browser. */
+  readonly toolView = signal<ToolView>(Store.loadToolView());
+  setToolView(v: ToolView) {
+    this.toolView.set(v);
+    try { localStorage.setItem('switchyard.toolView', v); } catch { /* storage can be unavailable */ }
+  }
+  private static loadToolView(): ToolView {
+    try { const v = localStorage.getItem('switchyard.toolView'); if (v === 'classic' || v === 'summary' || v === 'timeline' || v === 'chips') return v; } catch { /* storage can be unavailable */ }
+    return 'summary';
+  }
   readonly view = signal<'board' | 'task' | 'stats' | 'dash' | 'ghost' | 'reviews'>('board');
   // ---- Ghost chats: throwaway chats with no Task, repos or context. They live until closed or the IDE closes. ----
   readonly ghostId = signal<string | null>(null);
   readonly ghostAgent = signal<'copilot' | 'claude'>('copilot');
   readonly ghosts = computed(() => this.state()?.ghosts ?? []);
   /** A stand-in Task so the normal chat view can show a ghost; it has no repos and never leaves the chat. */
+  /** A ghost chat is named after what it is about: the start of the first thing you asked. */
+  ghostTitle(g: GhostDto): string {
+    const first = this.chats()[g.id]?.items.find((i) => i.kind === 'user' && (i.text ?? '').trim());
+    const t = (first?.text ?? '').replace(/\s+/g, ' ').replace(/^[\s#>*\-]+/, '').trim();
+    if (!t) return 'New chat';
+    if (t.length <= 34) return t;
+    const cut = t.slice(0, 34), sp = cut.lastIndexOf(' ');
+    return (sp > 18 ? cut.slice(0, sp) : cut).replace(/[\s,.;:\-]+$/, '') + '…';
+  }
   ghostTask(g: GhostDto): TaskDto {
-    return { id: g.id, workspaceId: '', ticket: '', title: 'Ghost chat', slug: g.id, branch: '', primaryRepoId: '', status: 'IDLE', statusLabel: '', agent: g.agent, agentLabel: g.agentLabel,
+    return { id: g.id, workspaceId: '', ticket: '', title: this.ghostTitle(g), slug: g.id, branch: '', primaryRepoId: '', status: 'IDLE', statusLabel: '', agent: g.agent, agentLabel: g.agentLabel,
       inTerminal: false, ideDatabase: false, designDir: '', databaseHint: '', readOnlyRepos: [], source: 'chat', unsentComments: 0, repos: [], ghost: true } as unknown as TaskDto;
   }
   readonly ghostCurrent = computed(() => { const g = this.ghosts().find((x) => x.id === this.ghostId()); return g ? this.ghostTask(g) : null; });
@@ -131,6 +174,13 @@ export class Store {
     if (!msg) return;
     this.flushing.add(taskId);
     this.unqueue(taskId, msg.id);
+    // A queued /clear (or /new) is Switchyard's own command: it starts a fresh conversation instead of being sent as text. An agent that has its own /clear gets it as text.
+    const w = /^\/(clear|new)\s*$/i.exec(msg.text)?.[1]?.toLowerCase();
+    if (w && !msg.images.length && !(this.chats()[taskId]?.commands ?? []).some((c) => c.name.toLowerCase() === w)) {
+      try { const c = await this.run<ChatDto>('chatOpen', { taskId, fresh: true }); if (c) this.chats.update((m) => ({ ...m, [taskId]: c })); }
+      finally { this.flushing.delete(taskId); }
+      return;
+    }
     try {
       await this.bridge.call('chatSend', { taskId, text: msg.text, images: msg.images, context: this.contextFor(taskId) });
       this.markSent(taskId);
@@ -164,6 +214,7 @@ export class Store {
 
   private readonly peeked = new Set<string>();
   constructor(readonly bridge: Bridge) {
+    document.documentElement.setAttribute('data-theme', this.theme());
     // A waiting task needs its chat state to tell a real question from a finished reply.
     effect(() => { for (const t of this.tasks()) if (t.status === 'WAITING' && !this.chats()[t.id] && !this.peeked.has(t.id)) { this.peeked.add(t.id); this.loadChat(t.id); } });
     effect(() => {

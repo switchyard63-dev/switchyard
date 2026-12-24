@@ -49,13 +49,16 @@ class BridgeHandler(
             "createWorkspace" -> createWorkspace(p.s("name"))
             "deleteWorkspace" -> deleteWorkspace(p.s("id"))
             "pickFolder" -> pickFolder()
-            "addRepo" -> addRepo(p.s("workspaceId"), p.s("path"), p.sOrNull("name"))
+            "inspectFolder" -> inspectFolder(p.sOrNull("workspaceId"), p.s("path"))
+            "addRepo" -> addRepo(p.s("workspaceId"), p.s("path"), p.sOrNull("name"), p.bool("prepare", false), p.bool("includeFiles", true))
+            "createProject" -> createProject(p.s("workspaceId"), p.s("parent"), p.s("name"))
+            "makeFirstCommit" -> makeFirstCommit(p.s("workspaceId"), p.s("repoId"), p.bool("includeFiles", false))
             "removeRepo" -> removeRepo(p.s("workspaceId"), p.s("repoId"))
             "setRepoInstructions" -> setRepoInstructions(p.s("workspaceId"), p.s("repoId"), p.sOrNull("text") ?: "")
             "planTask" -> planTask(p)
             "createTask" -> createTask(p)
-            "setRepoRun" -> setRepoRun(p.s("workspaceId"), p.s("repoId"), p.sOrNull("command") ?: "", p.sOrNull("url") ?: "")
-            "runRepo" -> runRepo(p.s("taskId"), p.s("repoId"))
+            "setRepoRun" -> setRepoRun(p.s("workspaceId"), p.s("repoId"), p.sOrNull("command") ?: "", p.sOrNull("url") ?: "", p.sOrNull("setup") ?: "")
+            "runRepo" -> runRepo(p.s("taskId"), p.s("repoId"), p["redoSetup"] == true)
             "chatRestart" -> { withContext(Dispatchers.IO) { app.chat.stop(p.s("taskId")) }; chatOpen(p.s("taskId"), false) }
             "detectRun" -> detectRun(p.s("taskId"), p.s("repoId"))
             "attachmentData" -> app.chat.attachmentDataUrl(p.s("taskId"), p.sOrNull("name").orEmpty(), p.sOrNull("file"))
@@ -89,6 +92,7 @@ class BridgeHandler(
             "chatStop" -> { app.chat.stop(p.s("taskId")); null }
             "discardTask" -> discardTask(p.s("taskId"))
             "getChanges" -> changes(p.s("taskId"))
+            "fileProgress" -> fileProgress(p.s("taskId"))
             "openDiff" -> { diff.open(p.s("taskId"), p.s("repoId"), p.s("path")); null }
             "addComment" -> addComment(p)
             "removeComment" -> { app.review.remove(p.s("id")); app.fireCommentsChanged(); null }
@@ -191,15 +195,69 @@ class BridgeHandler(
         FileChooser.chooseFile(FileChooserDescriptorFactory.createSingleFolderDescriptor(), project, null)?.let { mapOf("path" to it.path) }
     }
 
-    private fun addRepo(workspaceId: String, path: String, name: String?): Any? {
-        val ws = app.registry().workspace(workspaceId) ?: error("Unknown Workspace.")
+    /** What a folder is, so the Add repo dialog can offer to create the repository or make a first commit before adding it. */
+    private suspend fun inspectFolder(workspaceId: String?, path: String): Any? = withContext(Dispatchers.IO) {
+        val dir = File(path).absoluteFile
+        val i = app.repoSetup.inspect(dir.path)
+        val added = workspaceId?.let { app.registry().workspace(it) }?.repos?.firstOrNull { sameFolder(it.path, dir) }
+        mapOf("kind" to i.kind.name.lowercase(), "branch" to i.branch, "files" to i.files, "hasGitignore" to i.hasGitignore, "added" to added?.name)
+    }
+
+    private fun sameFolder(a: String, b: File) = runCatching { File(a).canonicalFile == b.canonicalFile }.getOrDefault(false)
+
+    /** Repos saved with "HEAD" as their base branch (older versions did that for a repo with no commits) get their real branch. Returns the fresh Workspace. */
+    private fun healBases(workspaceId: String): Workspace? {
+        val ws = app.registry().workspace(workspaceId) ?: return null
+        val fixes = ws.repos.filter { it.defaultBranch.isBlank() || it.defaultBranch == "HEAD" }
+            .mapNotNull { r -> app.repoSetup.healedBase(r.defaultBranch, app.repoSetup.inspect(r.path))?.let { r.id to it } }.toMap()
+        if (fixes.isEmpty()) return ws
+        app.update { reg -> reg.copy(workspaces = reg.workspaces.map { w -> if (w.id == workspaceId) w.copy(repos = w.repos.map { x -> fixes[x.id]?.let { x.copy(defaultBranch = it) } ?: x }) else w }) }
+        return app.registry().workspace(workspaceId)
+    }
+
+    private suspend fun addRepo(workspaceId: String, path: String, name: String?, prepare: Boolean, includeFiles: Boolean): Any? = withContext(Dispatchers.IO) {
+        val ws = healBases(workspaceId) ?: error("Unknown Workspace.")
         val dir = File(path).canonicalFile
-        require(app.worktrees.isGitRepo(dir.path)) { "${dir.path} is not a git repository." }
-        require(ws.repos.none { File(it.path).canonicalFile == dir }) { "That Repo is already in this Workspace." }
+        require(dir.isDirectory) { "Folder not found: ${dir.path}" }
+        val info = app.repoSetup.inspect(dir.path)
+        val existing = ws.repos.firstOrNull { sameFolder(it.path, dir) }
+        if (info.kind != switchyard.git.FolderKind.READY) {
+            // Never change a folder unless the person said to.
+            require(prepare) { if (info.kind == switchyard.git.FolderKind.NOT_GIT) "${dir.path} is not a git repository yet." else "${dir.path} has no commits yet." }
+            val r = app.repoSetup.prepare(dir.path, includeFiles)
+            require(r.ok) { r.error ?: "Could not set up the repository." }
+            // Already in the Workspace (added before it had commits): it is repaired, not added twice.
+            if (existing != null) { healBases(workspaceId); return@withContext state() }
+        }
+        require(existing == null) { "That Repo is already in this Workspace." }
+        registerRepo(workspaceId, dir, name)
+        state()
+    }
+
+    private fun registerRepo(workspaceId: String, dir: File, name: String?) {
         val branch = app.worktrees.currentBranch(dir.path).ifBlank { "main" }
         val repo = Repo(newId(), name?.takeIf { it.isNotBlank() } ?: dir.name, dir.path, branch)
         app.update { r -> r.copy(workspaces = r.workspaces.map { if (it.id == workspaceId) it.copy(repos = it.repos + repo) else it }) }
-        return state()
+    }
+
+    /** A new folder with git set up, added as a Repo. */
+    private suspend fun createProject(workspaceId: String, parent: String, name: String): Any? = withContext(Dispatchers.IO) {
+        require(app.registry().workspace(workspaceId) != null) { "Unknown Workspace." }
+        val (dir, r) = app.repoSetup.createProject(parent, name)
+        require(r.ok && dir != null) { r.error ?: "Could not create the project." }
+        registerRepo(workspaceId, dir.canonicalFile, name.trim())
+        state()
+    }
+
+    /** For a Repo that was added with no commits: makes the first commit and fixes the base branch that was saved as "HEAD". */
+    private suspend fun makeFirstCommit(workspaceId: String, repoId: String, includeFiles: Boolean): Any? = withContext(Dispatchers.IO) {
+        val repo = app.registry().workspace(workspaceId)?.repo(repoId) ?: error("Unknown Repo.")
+        val r = app.repoSetup.prepare(repo.path, includeFiles)
+        require(r.ok) { r.error ?: "Could not make the first commit." }
+        if (r.branch.isNotBlank() && r.branch != repo.defaultBranch) {
+            app.update { reg -> reg.copy(workspaces = reg.workspaces.map { w -> if (w.id == workspaceId) w.copy(repos = w.repos.map { x -> if (x.id == repoId) x.copy(defaultBranch = r.branch) else x }) else w }) }
+        }
+        state()
     }
 
     private fun setRepoInstructions(workspaceId: String, repoId: String, text: String): Any? {
@@ -209,12 +267,15 @@ class BridgeHandler(
         return state()
     }
 
-    private fun setRepoRun(workspaceId: String, repoId: String, command: String, url: String): Any? {
+    private fun setRepoRun(workspaceId: String, repoId: String, command: String, url: String, setup: String = ""): Any? {
         require(app.registry().workspace(workspaceId)?.repo(repoId) != null) { "Unknown Repo." }
-        val cmd = command.replace("\r", "").replace("\n", " ").trim().take(500)
+        // One command per line; a ';' also separates them, so both are stored as lines.
+        fun lines(t: String) = RunPlanner.split(t.replace("\r", "")).take(20).joinToString("\n") { it.take(300) }
+        val cmd = lines(command)
+        val setupCmd = lines(setup)
         val u = url.trim().take(300)
         require(u.isEmpty() || u.startsWith("http://") || u.startsWith("https://")) { "The address must start with http:// or https://." }
-        app.update { r -> r.copy(workspaces = r.workspaces.map { w -> if (w.id == workspaceId) w.copy(repos = w.repos.map { x -> if (x.id == repoId) x.copy(runCommand = cmd, runUrl = u) else x }) else w }) }
+        app.update { r -> r.copy(workspaces = r.workspaces.map { w -> if (w.id == workspaceId) w.copy(repos = w.repos.map { x -> if (x.id == repoId) x.copy(runCommand = cmd, runUrl = u, setupCommand = setupCmd) else x }) else w }) }
         return state()
     }
 
@@ -222,7 +283,7 @@ class BridgeHandler(
     private val runLock = kotlinx.coroutines.sync.Mutex()
 
     /** Starts the Repo's run command in a terminal tab in this Task's worktree, then opens the browser once the address answers. */
-    private suspend fun runRepo(taskId: String, repoId: String): Any? {
+    private suspend fun runRepo(taskId: String, repoId: String, redoSetup: Boolean = false): Any? {
         val task = app.registry().task(taskId) ?: error("Unknown Task.")
         val repo = app.registry().workspace(task.workspaceId)?.repo(repoId) ?: error("Unknown Repo.")
         val wt = task.worktree(repoId) ?: error("This Task has no worktree for that Repo.")
@@ -232,10 +293,13 @@ class BridgeHandler(
             val alreadyUp = terminal.isRunning(taskId, repoId)
             val port = if (alreadyUp) terminal.portOf(taskId, repoId)
             else RunPorts.basePort(repo.runUrl, repo.runCommand)?.let { base -> withContext(Dispatchers.IO) { RunPorts.choose(base, terminal.portsInUse()) } }
-            val plan = RunPlanner.plan(java.io.File(wt.worktreePath), repo.runCommand, System.getProperty("os.name").startsWith("Windows", ignoreCase = true), port)
+            // Setup commands run once per Task and Repo (again on request), and only when a new run tab is being opened.
+            val setupLines = if (!alreadyUp && (!wt.setupDone || redoSetup)) RunPlanner.split(repo.setupCommand) else emptyList()
+            val plan = RunPlanner.planAll(java.io.File(wt.worktreePath), setupLines, RunPlanner.split(repo.runCommand), System.getProperty("os.name").startsWith("Windows", ignoreCase = true), port)
             plan.error?.let { error(it) }
             val url = if (port != null) RunPorts.addressFor(repo.runUrl, port) else repo.runUrl
             terminal.openRun(task, app.registry().workspace(task.workspaceId), repo.name, repoId, plan.cwd!!.path, plan.command, url, port)
+            if (setupLines.isNotEmpty()) app.update { r -> r.copy(tasks = r.tasks.map { t -> if (t.id == taskId) t.copy(worktrees = t.worktrees.map { x -> if (x.repoId == repoId) x.copy(setupDone = true) else x }) else t }) }
         }
         return null
     }
@@ -244,6 +308,21 @@ class BridgeHandler(
     private suspend fun detectRun(taskId: String, repoId: String): Any? = withContext(Dispatchers.IO) {
         val wt = app.registry().task(taskId)?.worktree(repoId) ?: return@withContext null
         RunDetect.detect(java.io.File(wt.worktreePath))?.let { mapOf("command" to it.command, "url" to it.url, "source" to it.source) }
+    }
+
+    /** A plan read from the worktrees' ticket folders or spec checklists, for the Progress tab when the agent sends none. Null when there is nothing to show. */
+    private suspend fun fileProgress(taskId: String): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(taskId) ?: return@withContext null
+        val roots = task.worktrees.filter { !it.merged }.mapNotNull { wt ->
+            val dir = wt.worktreePath ?: return@mapNotNull null
+            // Files the agent changed or added are looked at first, since a plan it wrote itself is the likeliest to be the live one.
+            val touched = runCatching { app.worktrees.changedFiles(dir, wt.baseBranch).filter { it.path.endsWith(".md", true) }.map { it.path.replace('\\', '/') }.toSet() }.getOrDefault(emptySet())
+            switchyard.core.ProgressRoot(wt.repoId, java.io.File(dir), touched)
+        }
+        switchyard.core.ProgressFiles.scan(roots)?.let { pl ->
+            mapOf("repoId" to pl.rootId, "source" to pl.source, "kind" to pl.kind,
+                "steps" to pl.steps.map { mapOf("content" to it.content, "status" to it.status, "path" to it.path, "line" to it.line) })
+        }
     }
 
     /** Documents and images the agent added to this Task's worktrees (new files only, git-ignored ones left out), oldest listed last. */
@@ -332,7 +411,7 @@ class BridgeHandler(
     // ---- tasks -----------------------------------------------------------------------------------------------------
 
     private fun request(p: Map<String, Any?>): Pair<Workspace, NewTaskRequest> {
-        val ws = app.registry().workspace(p.s("workspaceId")) ?: error("Unknown Workspace.")
+        val ws = healBases(p.s("workspaceId")) ?: error("Unknown Workspace.")
         @Suppress("UNCHECKED_CAST")
         val bases = (p["baseBranches"] as? Map<String, Any?>)?.mapValues { it.value.toString() } ?: emptyMap()
         val ids = (p["repoIds"] as? List<*>)?.map { it.toString() } ?: emptyList()
@@ -476,9 +555,14 @@ class BridgeHandler(
     // ---- review by merge request (ADR 6) ------------------------------------------------------------------------------
 
     private suspend fun repoBranches(workspaceId: String, repoId: String): Any? = withContext(Dispatchers.IO) {
-        val repo = app.registry().workspace(workspaceId)?.repo(repoId) ?: error("Unknown Repo.")
+        val repo = healBases(workspaceId)?.repo(repoId) ?: error("Unknown Repo.")
         app.worktrees.fetch(repo.path)
-        mapOf("branches" to app.worktrees.branchChoices(repo.path), "default" to repo.defaultBranch)
+        val info = app.repoSetup.inspect(repo.path)
+        mapOf(
+            "branches" to app.worktrees.branchChoices(repo.path), "default" to repo.defaultBranch,
+            // A repo with no commits has nothing to branch from: the dialog offers to make a first commit.
+            "empty" to (info.kind == switchyard.git.FolderKind.EMPTY), "files" to info.files,
+        )
     }
 
     private suspend fun reviewPush(p: Map<String, Any?>): Any? = withContext(Dispatchers.IO) {

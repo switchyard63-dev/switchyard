@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Store } from './store';
-import { CompletePlanDto, CompleteResultDto, HookFileDto, PlanDto } from './types';
+import { TOOL_VIEWS } from './tool-rows';
+import { THEMES } from './themes';
+import { CompletePlanDto, CompleteResultDto, FolderInfoDto, HookFileDto, PlanDto } from './types';
 
 const SHELL = `<div class="ov" (click)="close()"><div class="dlg" (click)="$event.stopPropagation()">`;
 
@@ -23,25 +25,94 @@ export class WorkspaceDialog {
 @Component({
   selector: 'sy-repo-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `${SHELL}<h2>Add repo</h2><div class="sub">Pick the main checkout of a git repository.</div>
-    <div class="bar"><input class="w sp" placeholder="Folder path" [value]="path()" (input)="path.set(val($event))" />
-      <button class="out" (click)="browse()">Browse…</button></div>
-    <label class="k">Name (optional)</label><input class="w" [value]="name()" (input)="name.set(val($event))" />
+  template: `${SHELL}<h2>Add repo</h2>
+    <div class="bar"><span class="ps-seg" role="group" aria-label="What to add">
+      <button [class.on]="mode() === 'add'" (click)="setMode('add')">Existing folder</button>
+      <button [class.on]="mode() === 'new'" (click)="setMode('new')">New project</button>
+    </span></div>
+    @if (mode() === 'add') {
+      <div class="sub">Pick the folder of a project. If it is not a git repository yet, you can create one here.</div>
+      <div class="bar"><input class="w sp" placeholder="Folder path" [value]="path()" (input)="onPath($event)" />
+        <button class="out" (click)="browse()">Browse…</button></div>
+      <label class="k">Name (optional)</label><input class="w" [value]="name()" (input)="name.set(val($event))" />
+      @if (pending(); as p) {
+        <div class="rd-prep">
+          @if (p.added) {
+            <b>{{ p.added }} is already in this workspace, but it {{ p.kind === 'not_git' ? 'is not a git repository' : 'has no commits' }} yet.</b>
+            <div class="mu">That is why tasks cannot start in it. Switchyard can {{ p.kind === 'not_git' ? 'create the repository' : 'make the first commit' }} now and fix the repo, without adding it twice.</div>
+          } @else if (p.kind === 'not_git') {
+            <b>This folder is not a git repository yet.</b>
+            <div class="mu">Switchyard needs git so each task can work on its own branch. It can create the repository here, on a branch called main.</div>
+          } @else {
+            <b>This repository has no commits yet.</b>
+            <div class="mu">A task branches from a commit, so there has to be a first one. Switchyard can make it now.</div>
+          }
+          @if (p.files > 0) {
+            <label class="rd-chk"><input type="checkbox" [checked]="includeFiles()" (change)="includeFiles.set(!includeFiles())" />
+              <span>Put the {{ p.files }} {{ p.files === 1 ? 'file or folder' : 'files and folders' }} already here in the first commit
+                @if (!p.hasGitignore) { <span class="mu"> (a starter .gitignore is added so node_modules, build output and .env stay out)</span> }
+                @else { <span class="mu"> (your .gitignore is respected)</span> }</span></label>
+          }
+        </div>
+      }
+    } @else {
+      <div class="sub">Creates a new folder with git set up and a first commit, then adds it.</div>
+      <label class="k">Project name</label><input class="w" placeholder="my-new-app" [value]="projectName()" (input)="projectName.set(val($event))" />
+      <label class="k">Create it inside</label>
+      <div class="bar"><input class="w sp" placeholder="Parent folder, for example C:\\Projects" [value]="parent()" (input)="parent.set(val($event))" />
+        <button class="out" (click)="browseParent()">Browse…</button></div>
+      @if (target()) { <div class="mu mono" style="margin-top:6px">{{ target() }}</div> }
+    }
     @if (error()) { <div class="err">{{ error() }}</div> }
     <div class="bar" style="margin-top:14px"><span class="sp"></span><button (click)="close()">Cancel</button>
-    <button class="pri" [disabled]="!path().trim()" (click)="save()">Add</button></div></div></div>`,
+    <button class="pri" [disabled]="busy() || !canGo()" (click)="save()">{{ goLabel() }}</button></div></div></div>`,
 })
 export class RepoDialog {
   private store = inject(Store);
-  path = signal(''); name = signal(''); error = signal('');
+  mode = signal<'add' | 'new'>('add');
+  path = signal(''); name = signal(''); error = signal(''); busy = signal(false);
+  /** Set when the chosen folder needs a repository or a first commit before it can be added. */
+  pending = signal<FolderInfoDto | null>(null);
+  includeFiles = signal(true);
+  projectName = signal(''); parent = signal('');
+  readonly target = computed(() => {
+    const p = this.parent().trim(), n = this.projectName().trim();
+    return p && n ? p.replace(/[\\/]+$/, '') + (p.includes('\\') ? '\\' : '/') + n : '';
+  });
   val(e: Event) { return (e.target as HTMLInputElement).value; }
   close() { this.store.dialog.set(null); }
-  async browse() { const r = await this.store.run<{ path: string } | null>('pickFolder'); if (r) this.path.set(r.path); }
+  setMode(m: 'add' | 'new') { this.mode.set(m); this.error.set(''); }
+  onPath(e: Event) { this.path.set(this.val(e)); this.pending.set(null); this.error.set(''); }
+  async browse() { const r = await this.store.run<{ path: string } | null>('pickFolder'); if (r) { this.path.set(r.path); this.pending.set(null); this.error.set(''); } }
+  async browseParent() { const r = await this.store.run<{ path: string } | null>('pickFolder'); if (r) this.parent.set(r.path); }
+  canGo() { return this.mode() === 'add' ? !!this.path().trim() : !!this.projectName().trim() && !!this.parent().trim(); }
+  goLabel() {
+    if (this.busy()) return 'Working…';
+    if (this.mode() === 'new') return 'Create project';
+    const p = this.pending();
+    if (!p) return 'Add';
+    const act = p.kind === 'not_git' ? 'Create repository' : 'Make first commit';
+    return p.added ? act : act + ' and add';
+  }
   async save() {
+    this.error.set(''); this.busy.set(true);
     try {
-      await this.store.bridge.call('addRepo', { workspaceId: this.store.workspace()!.id, path: this.path(), name: this.name() });
+      const ws = this.store.workspace()!.id;
+      if (this.mode() === 'new') {
+        await this.store.bridge.call('createProject', { workspaceId: ws, parent: this.parent().trim(), name: this.projectName().trim() });
+        this.close(); return;
+      }
+      if (!this.pending()) {
+        const info = await this.store.bridge.call<FolderInfoDto>('inspectFolder', { workspaceId: ws, path: this.path().trim() });
+        if (info.kind === 'missing') { this.error.set('That folder does not exist.'); return; }
+        if (info.kind === 'ready' && info.added) { this.error.set('That folder is already in this workspace as ' + info.added + '.'); return; }
+        if (info.kind !== 'ready') { this.includeFiles.set(info.files > 0); this.pending.set(info); return; }
+      }
+      const p = this.pending();
+      await this.store.bridge.call('addRepo', { workspaceId: ws, path: this.path().trim(), name: this.name(), prepare: !!p, includeFiles: !!p && p.files > 0 && this.includeFiles() });
       this.close();
     } catch (e) { this.error.set((e as Error).message); }
+    finally { this.busy.set(false); }
   }
 }
 
@@ -81,6 +152,15 @@ export class RepoDialog {
             <button type="button" [class.on]="mode(r.id) === 'read'" title="The agent can read it for context but not change it. No worktree or branch." (click)="setMode(r.id, 'read')">Read only</button>
           </div>
         </div>
+        @if (emptyOf(r.id); as e) {
+          <div class="nt-empty">
+            <b>{{ r.name }} has no commits yet</b>, so there is nothing for a task to branch from.
+            <div class="bar" style="margin-top:6px">
+              @if (e.files > 0) { <button type="button" class="out" [disabled]="fixing() === r.id" (click)="firstCommit(r.id, true)">Make first commit with its {{ e.files }} files</button> }
+              <button type="button" class="out" [disabled]="fixing() === r.id" (click)="firstCommit(r.id, false)">Make an empty first commit</button>
+            </div>
+          </div>
+        }
       }
     </div>
 
@@ -103,7 +183,7 @@ export class RepoDialog {
 }</pre> }
     @if (error()) { <div class="err">{{ error() }}</div> }
     <div class="bar nt-foot"><span class="sp"></span><button (click)="close()">Cancel</button>
-    <button class="pri" [disabled]="!ticket().trim() || !picked().length || busy()" (click)="create()">Create and start {{ agent() === 'claude' ? 'Claude Code' : 'Copilot' }}</button></div></div></div>`,
+    <button class="pri" [disabled]="!ticket().trim() || !picked().length || busy() || hasEmpty()" (click)="create()">Create and start {{ agent() === 'claude' ? 'Claude Code' : 'Copilot' }}</button></div></div></div>`,
 })
 export class NewTaskDialog {
   readonly store = inject(Store);
@@ -117,8 +197,26 @@ export class NewTaskDialog {
   setBase(id: string, v: string) { this.bases.update((m) => ({ ...m, [id]: v })); this.replan(); }
   private async loadChoices(id: string) {
     if (this.choices()[id]) return;
-    const r = await this.store.run<{ branches: string[] }>('repoBranches', { workspaceId: this.store.workspace()!.id, repoId: id });
-    if (r) this.choices.update((m) => ({ ...m, [id]: r.branches }));
+    const r = await this.store.run<{ branches: string[]; empty?: boolean; files?: number }>('repoBranches', { workspaceId: this.store.workspace()!.id, repoId: id });
+    if (!r) return;
+    this.choices.update((m) => ({ ...m, [id]: r.branches }));
+    this.empties.update((m) => ({ ...m, [id]: r.empty ? { files: r.files ?? 0 } : null }));
+  }
+  /** Repos with no commits yet: a task has nothing to branch from until someone makes the first commit. */
+  readonly empties = signal<Record<string, { files: number } | null>>({});
+  readonly fixing = signal('');
+  hasEmpty() { return this.picked().some((id) => this.emptyOf(id)); }
+  emptyOf(id: string) { return this.mode(id) === 'edit' ? this.empties()[id] ?? null : null; }
+  async firstCommit(id: string, includeFiles: boolean) {
+    this.fixing.set(id); this.error.set('');
+    try {
+      await this.store.bridge.call('makeFirstCommit', { workspaceId: this.store.workspace()!.id, repoId: id, includeFiles });
+      this.empties.update((m) => ({ ...m, [id]: null }));
+      this.choices.update((m) => { const c = { ...m }; delete c[id]; return c; });
+      this.bases.update((m) => { const c = { ...m }; delete c[id]; return c; });
+      await this.loadChoices(id); this.replan();
+    } catch (e) { this.error.set((e as Error).message); }
+    finally { this.fixing.set(''); }
   }
   ticket = signal(''); title = signal(''); picked = signal<string[]>([]); readOnly = signal<string[]>([]); db = signal(false); designDir = signal(''); dbHint = signal(''); primary = signal(''); plan = signal<PlanDto | null>(null); error = signal(''); busy = signal(false);
   val(e: Event) { return (e.target as HTMLInputElement).value; }
@@ -211,6 +309,20 @@ export class CompleteDialog {
   selector: 'sy-settings-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `${SHELL}<h2>Settings</h2>
+    <label class="k">Theme</label>
+    <div class="themes" role="radiogroup" aria-label="Theme">
+      @for (t of themes; track t.id) {
+        <button class="theme-c" role="radio" [class.on]="store.theme() === t.id" [attr.aria-checked]="store.theme() === t.id" (click)="store.setTheme(t.id)">
+          <span class="theme-sw">@for (c of t.swatch; track $index) { <i [style.background]="c"></i> }</span>
+          <b>{{ t.name }}</b><span class="mu">{{ t.tip }}</span>
+        </button>
+      }
+    </div>
+    <label class="k">Commands in chat</label>
+    <div class="bar"><span class="ps-seg" role="group" aria-label="Command view">
+      @for (v of toolViews; track v[0]) { <button [class.on]="store.toolView() === v[0]" (click)="store.setToolView(v[0])">{{ v[1] }}</button> }
+    </span></div>
+    <div class="sub">{{ toolViewTip() }}</div>
     <label class="k">Copilot CLI command</label>
     <div class="bar"><input class="w sp" [value]="exe()" (input)="exe.set(val($event))" /><button class="out" (click)="saveExe()">Save</button></div>
     <label class="k">Claude Code chat command (an ACP adapter)</label>
@@ -235,6 +347,9 @@ export class CompleteDialog {
 })
 export class SettingsDialog {
   readonly store = inject(Store);
+  readonly toolViews = TOOL_VIEWS;
+  readonly themes = THEMES;
+  toolViewTip() { return TOOL_VIEWS.find((v) => v[0] === this.store.toolView())?.[2] ?? ''; }
   claudeAcp = signal(this.store.state()?.hooks?.claudeAcp ?? ''); claudeExe = signal(this.store.state()?.hooks?.claudeExe ?? 'claude');
   exe = signal(this.store.state()?.hooks?.copilotExe ?? 'copilot'); files = signal<HookFileDto[]>([]);
   hooks() { return this.store.state()?.hooks; }
