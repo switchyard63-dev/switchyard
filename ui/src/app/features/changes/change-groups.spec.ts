@@ -59,6 +59,14 @@ describe('groupFiles', () => {
     ]);
   });
 
+  it('adds up the lines of each group', () => {
+    const files = [aFile('a.ts', { added: 4, removed: 1 }), aFile('b.ts', { added: 2 }), aFile('a.md', { removed: 9 })];
+    expect(groupFiles(files, 'type').map((g) => g.totals)).toEqual([
+      { n: 2, added: 6, removed: 1 },
+      { n: 1, added: 0, removed: 9 },
+    ]);
+  });
+
   it('keeps a file whose change it does not know', () => {
     expect(groupFiles([aFile('a.ts', { kind: 'U' })], 'status')).toMatchObject([
       { label: 'Other', files: [{ path: 'a.ts' }] },
@@ -114,6 +122,19 @@ describe('buildTree', () => {
   it('keeps folders of the same name apart by key', () => {
     const [root] = buildTree([aFile('x/a/same/1.ts'), aFile('x/b/same/2.ts')]).dirs;
     expect(root.dirs.map((d) => d.key)).toEqual(['x/a/same', 'x/b/same']);
+  });
+
+  it('adds up what is inside a folder at any depth', () => {
+    const [src] = buildTree([
+      aFile('src/a.ts', { added: 4 }),
+      aFile('src/deep/b.ts', { kind: 'A', added: 2, removed: 1 }),
+    ]).dirs;
+    expect(src.totals).toEqual({ n: 2, added: 6, removed: 1 });
+    expect(src.counts).toEqual([
+      { k: 'A', n: 1 },
+      { k: 'M', n: 1 },
+    ]);
+    expect(src.dirs[0].totals).toEqual({ n: 1, added: 2, removed: 1 });
   });
 
   it('is empty for no files', () => expect(buildTree([])).toEqual({ dirs: [], files: [] }));

@@ -80,23 +80,25 @@ with sync_playwright() as p:
         ok &= n['x'] + n['width'] <= c['x'] + c['width'] + 1
     check('dashboard status line stays inside its card', ok)
     # A status looks the same on the dashboard and in the Task list. A misspelt colour variable would leave the dot see-through.
-    dots = pg.evaluate("[...document.querySelectorAll('.db-card header .ps-dot')].map(e => getComputedStyle(e).backgroundColor)")
+    dots = pg.evaluate("[...document.querySelectorAll('.db-card .cover .dot')].map(e => getComputedStyle(e).backgroundColor)")
     listed = pg.evaluate("[...document.querySelectorAll('.trow .dot.WAITING, .trow .dot.READY')].map(e => getComputedStyle(e).backgroundColor)")
     check('dashboard dots have a colour, shared with the task list', 'rgba(0, 0, 0, 0)' not in dots and len(listed) > 0 and set(listed) <= set(dots), f'{dots} {listed}')
     pg.close()
 
     # Project stats: per-day section with a graph and a table.
     pg = fresh(b, 1500, 1300); pg.locator('button[title="Project stats"]').click(); pg.wait_for_timeout(1500)
-    check('stats has a by-day table', pg.locator('.ps-day').count() > 3, pg.locator('.ps-day').count())
-    check('stats has a 30-day graph', pg.locator('rect.grow').count() == 30, pg.locator('rect.grow').count())
-    check('graphs have date labels', pg.locator('.st-xl span').count() >= 8 and pg.locator('.st-xl').first.inner_text().strip() != '', pg.locator('.st-xl span').count())
-    check('daily graph spans several separate days', pg.locator('rect.grow').evaluate_all('r => r.filter(x => +x.getAttribute("height") > 0).length') >= 15)
+    days = pg.get_by_role('table', name='Daily usage').get_by_role('row')
+    check('stats has a by-day table', days.count() > 3, days.count())
+    usage = pg.get_by_role('img', name=re.compile('^Tokens per ')).locator('rect.grow')
+    check('stats has a 30-day graph', usage.count() == 30, usage.count())
+    check('graphs have date labels', pg.locator('sy-chart .axis span').count() >= 8 and pg.locator('sy-chart .axis').first.inner_text().strip() != '', pg.locator('sy-chart .axis span').count())
+    check('daily graph spans several separate days', usage.evaluate_all('r => r.filter(x => +x.getAttribute("height") > 0).length') >= 15)
     for lab, n in (('Weekly', 12), ('Monthly', 12), ('Yearly', 5)):
         pg.locator('.ps-seg label', has_text=lab).click(); pg.wait_for_timeout(250)
-        check('zoom ' + lab + ' gives ' + str(n) + ' buckets', pg.locator('rect.grow').count() == n, pg.locator('rect.grow').count())
-        check('zoom ' + lab + ' labels the axis', pg.locator('.st-xl').nth(1).inner_text().strip() != '')
+        check('zoom ' + lab + ' gives ' + str(n) + ' buckets', usage.count() == n, usage.count())
+        check('zoom ' + lab + ' labels the axis', pg.locator('sy-chart .axis').nth(1).inner_text().strip() != '')
     pg.locator('.ps-seg label', has_text='Line').click(); pg.wait_for_timeout(250)
-    check('line mode draws lines on both graphs', pg.locator('polyline.st-l1').count() >= 2 and pg.locator('polyline.st-l2').count() == 1, pg.locator('polyline').count())
+    check('line mode draws lines on both graphs', pg.locator('polyline.first').count() >= 2 and pg.locator('polyline.second').count() == 1, pg.locator('polyline').count())
     pg.locator('.ps-seg label', has_text='Bars').click(); pg.locator('.ps-seg label', has_text='Daily').click(); pg.wait_for_timeout(250)
     pg.close()
 
@@ -501,7 +503,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('sy-reviews .page').scrollTop = 0"); pg.wait_for_timeout(150)
     rcard = pg.locator('.rvw', has_text='Add login')
     check('every repo with changes has the five layouts', rcard.locator('.chv-tools .ps-seg').first.inner_text().split() == ['List', 'Change', 'Type', 'Kind', 'Folders'])
-    check('the repo header appears once per repo, not twice', rcard.locator('.rvw-rh b', has_text='web-ui').count() == 1 and rcard.locator('.chv-rh').count() == 0)
+    check('the repo header appears once per repo, not twice', rcard.get_by_role('heading', name='web-ui').count() == 1 and rcard.locator('.chv-rh').count() == 0)
     rseg = lambda name: rcard.locator('.chv-tools .ps-seg').get_by_role('radio', name=name, exact=True).first
     rseg('List').click(); pg.wait_for_timeout(200)
     check('List shows full paths, flat', rcard.locator('.fr').count() >= 3 and rcard.locator('.chv-g, .chv-node').count() == 0 and any('/' in t for t in rcard.locator('.fr .nm').all_inner_texts()))
@@ -518,9 +520,9 @@ with sync_playwright() as p:
     rr = rcard.locator('.rvw-r', has_text='web-ui').first
     n_groups = rr.locator('.chv-g').count()
     rr.get_by_role('button', name='Collapse all').first.click(); pg.wait_for_timeout(200)
-    check('Collapse all closes every group of that repo on the Reviews page', n_groups >= 2 and rr.locator('.chv-g.shut').count() == n_groups and rr.locator('.fr').count() == 0)
+    check('Collapse all closes every group of that repo on the Reviews page', n_groups >= 2 and rr.locator('.chv-gh[aria-expanded=false]').count() == n_groups and rr.locator('.fr').count() == 0)
     rr.get_by_role('button', name='Expand all').first.click(); pg.wait_for_timeout(200)
-    check('Expand all opens them again', rr.locator('.chv-g.shut').count() == 0 and rr.locator('.fr').count() >= 3)
+    check('Expand all opens them again', rr.locator('.chv-gh[aria-expanded=false]').count() == 0 and rr.locator('.fr').count() >= 3)
     rr.locator('.chv-q').first.fill('zzz-nothing'); pg.wait_for_timeout(200)
     check('the filter works on Reviews too', rr.locator('.fr').count() == 0)
     rr.locator('.chv-q').first.fill(''); pg.wait_for_timeout(150)

@@ -56,7 +56,7 @@ describe('Late replies', () => {
       .answer('getComments', [])
       .answer('fileProgress', null)
       .answer('detectRun', null)
-      .answer('modelCatalog', { models: [] })
+      .answer('modelCatalog', { models: [], arena: { boards: {} } })
       .answer('getSettings', {})
       .answer('chatGet', aChat());
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });

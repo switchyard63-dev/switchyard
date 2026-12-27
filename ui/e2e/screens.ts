@@ -72,7 +72,7 @@ export const screens: Screen[] = [
       await expect(page.getByRole('alert')).toContainText('The registry is locked');
     },
   },
-  railPage('stats', 'Project stats', '.ps-table .ps-day'),
+  railPage('stats', 'Project stats', 'sy-day-table tbody tr'),
   railPage('reviews', 'Reviews: push tasks for merge requests', 'sy-reviews .chv-tree'),
   railPage('dashboard', 'Dashboard: all ongoing tasks', '.db-say'),
 
@@ -116,7 +116,7 @@ export const screens: Screen[] = [
   taskTab('Run', '.rb2 .rn-ta'),
   taskTab('Models', '.rb2 .mo'),
   taskTab('Agents', '.rb2 .sa-note'),
-  taskTab('Stats', '.rb2 .st-tiles'),
+  taskTab('Stats', '.rb2 sy-chart'),
 
   {
     name: 'ghost chat',

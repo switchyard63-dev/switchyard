@@ -76,4 +76,69 @@ describe('Reviews', () => {
     await settle(fixture);
     expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('No access to the remote');
   });
+
+  describe('Mark merged', () => {
+    const button = (task: number, name: RegExp = /^(Mark merged|Sure\?)/) => {
+      const all = getAllByRole(fixture.nativeElement as HTMLElement, 'button', { name });
+      return all[task];
+    };
+    const press = async (b: HTMLElement) => {
+      b.focus();
+      b.click();
+      await settle(fixture);
+    };
+    const labels = () =>
+      [0, 1].map(
+        (task) =>
+          button(task)
+            .textContent?.trim()
+            .split(/\s{2,}| Mark /)[0],
+      );
+
+    beforeEach(async () => {
+      const s = state({ pushed: true });
+      await push({ ...s, tasks: s.tasks.map((t) => ({ ...t, repos: [{ ...t.repos[0], pushed: true }] })) });
+      bridge.answer('reviewMarkMerged', null);
+    });
+
+    it('asks first, for that repo only, and then marks it', async () => {
+      await press(button(1));
+      expect(labels()).toEqual(['Mark merged', 'Sure?']);
+      expect(bridge.callsTo('reviewMarkMerged')).toEqual([]);
+      await press(button(1));
+      expect(bridge.callsTo('reviewMarkMerged')).toEqual([{ taskId: 't2', repoId: 'r1' }]);
+      expect(labels()).toEqual(['Mark merged', 'Mark merged']);
+    });
+
+    it('forgets the question when the person goes on to something else', async () => {
+      await press(button(1));
+      button(0, /^Check merge status/).focus();
+      await settle(fixture);
+      expect(labels()).toEqual(['Mark merged', 'Mark merged']);
+      await press(button(1));
+      expect(bridge.callsTo('reviewMarkMerged')).toEqual([]);
+    });
+
+    it('asks again when another repo was asked about in between', async () => {
+      await press(button(0));
+      await press(button(1));
+      await press(button(0));
+      expect(labels()).toEqual(['Sure?', 'Mark merged']);
+      expect(bridge.callsTo('reviewMarkMerged')).toEqual([]);
+    });
+  });
+
+  it('has a heading for each Task and for each of its repos', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    const names = (level: number) => getAllByRole(page, 'heading', { level }).map((h) => h.textContent?.trim());
+    expect(names(2)).toEqual(['TB-1 Add login', 'TB-1 Fix basket']);
+    expect(names(3)).toEqual(['web', 'web']);
+  });
+
+  it('opens the diff of a file', async () => {
+    bridge.answer('openDiff', null);
+    getAllByRole(fixture.nativeElement as HTMLElement, 'button', { name: /a\.ts/ })[1].click();
+    await settle(fixture);
+    expect(bridge.callsTo('openDiff')).toEqual([{ taskId: 't2', repoId: 'r1', path: 'src/a.ts' }]);
+  });
 });

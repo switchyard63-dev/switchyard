@@ -1,0 +1,119 @@
+:host {
+  display: block;
+}
+button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 8px 9px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  text-align: left;
+  white-space: normal;
+}
+button:not(:disabled):hover {
+  border-color: var(--blue2);
+  background: var(--mut);
+}
+button:disabled {
+  color: var(--fg);
+  background: transparent;
+  cursor: default;
+}
+button[aria-current] {
+  border-color: var(--blue2);
+  box-shadow: inset 3px 0 0 var(--blue2);
+}
+.name {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.text {
+  font-size: 11.5px;
+  color: var(--mfg);
+  line-height: 1.4;
+}
+i {
+  font-style: normal;
+}
+.cur {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: var(--blue2);
+  color: var(--on-blue);
+  margin-left: 4px;
+  vertical-align: 1px;
+}
+.track {
+  align-self: stretch;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mut);
+  overflow: hidden;
+  margin-top: 3px;
+}
+.track i {
+  display: block;
+  height: 100%;
+  background: var(--blue2);
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.facts i {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--mut);
+  color: var(--mfg);
+}
+.ranks i {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px;
+  background: color-mix(in srgb, var(--blue2) 18%, transparent);
+  color: var(--fg);
+}
+em {
+  font-style: normal;
+  color: var(--mfg);
+}
+.ranks b {
+  font-weight: 600;
+}
+.rank {
+  font-variant-numeric: tabular-nums;
+}
+.hash {
+  margin-right: 3px;
+  color: var(--qfg);
+}
+u {
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 10.5px;
+  min-width: 22px;
+  text-align: center;
+  padding: 0 5px;
+  border-radius: 7px;
+  background: var(--mut);
+  color: var(--mfg);
+}
+u.mid {
+  background: color-mix(in srgb, var(--warn) 25%, transparent);
+  color: var(--warn);
+}
+u.hi {
+  background: color-mix(in srgb, var(--ok) 25%, transparent);
+  color: var(--ok);
+}

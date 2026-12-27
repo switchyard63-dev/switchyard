@@ -1,0 +1,61 @@
+@let m = facts().model;
+@let s = facts().specs;
+<button
+  class="mo"
+  [attr.aria-current]="inUse() ? 'true' : null"
+  [disabled]="disabled() || !!inUse()"
+  (click)="picked.emit()"
+>
+  <span class="name"
+    >{{ m.name }}
+    @if (inUse()) {
+      <i class="cur">in use</i>
+    }
+  </span>
+  @if (m.description) {
+    <span class="text">{{ m.description }}</span>
+  }
+  @if (context(); as c) {
+    <span class="track"><i [style.width.%]="c.percent"></i></span><span class="text">Context: {{ c.text }}</span>
+  }
+  @if (s) {
+    <span class="facts">
+      @if (s.context) {
+        <i title="Context window">{{ s.context | tokens }} ctx</i>
+      }
+      @if (s.output) {
+        <i title="Maximum output">{{ s.output | tokens }} out</i>
+      }
+      @if (s.costIn !== undefined) {
+        <i title="Price per million tokens, input / output">{{ '$' + s.costIn }} / {{ '$' + (s.costOut ?? '?') }}</i>
+      }
+      @if (s.reasoning) {
+        <i>reasoning</i>
+      }
+      @if (s.tools) {
+        <i>tools</i>
+      }
+      @if (s.attachments) {
+        <i>images</i>
+      }
+      @if (s.released) {
+        <i>{{ s.released }}</i>
+      }
+    </span>
+  }
+  @if (facts().ranks.length) {
+    <span class="facts ranks">
+      @for (r of facts().ranks; track r.board) {
+        <i [title]="r.tip"
+          ><em>{{ r.label }}</em
+          >&ngsp;<span class="rank"><span class="hash">#</span>{{ r.row.rank }}</span
+          >&ngsp;<b>{{ r.row.rating | number: '1.0-0' }}</b
+          >&ngsp;<u [class.hi]="r.score >= 90" [class.mid]="r.score >= 70 && r.score < 90">{{ r.score }}</u></i
+        >
+      }
+    </span>
+  }
+  @if (looked() && !s && !facts().ranks.length) {
+    <span class="text">No online specs or rankings found for this model yet.</span>
+  }
+</button>

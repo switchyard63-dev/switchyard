@@ -1,0 +1,44 @@
+.rvw {
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rvw[aria-current] {
+  border-color: rgba(127, 127, 127, 0.55);
+}
+.rvw-h {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: flex-start;
+}
+h2 {
+  margin: 0;
+  font-size: inherit;
+}
+.rvw-tot {
+  margin-top: 4px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font-size: 12px;
+  color: var(--mfg);
+}
+.rvw-tot b {
+  color: var(--fg);
+}
+.rvw-f2 {
+  border-top: 1px solid rgba(127, 127, 127, 0.2);
+  padding-top: 10px;
+}
+.w {
+  width: 100%;
+}
+.bar {
+  margin-top: 8px;
+}

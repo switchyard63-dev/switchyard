@@ -1,0 +1,31 @@
+:host {
+  display: block;
+  border-top: 1px solid rgba(127, 127, 127, 0.2);
+  padding-top: 8px;
+}
+.rvw-rh {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+h3 {
+  margin: 0;
+  font-size: inherit;
+}
+sy-changes {
+  display: block;
+  margin-top: 8px;
+}
+.bar {
+  margin-top: 6px;
+}
+.note {
+  font-size: 12px;
+  margin-top: 6px;
+  color: var(--mfg);
+}
+.note.bad {
+  margin-bottom: 8px;
+  color: #e5534b;
+}

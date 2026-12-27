@@ -1,0 +1,11 @@
+:host {
+  display: block;
+}
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.source {
+  margin-top: 12px;
+}

@@ -18,7 +18,7 @@ test.beforeEach(({ page }) => page.goto('/'));
 /** Presses Tab until something has the focus, as a person looking for it would. */
 const tabTo = async (page: Page, target: Locator) => {
   const isFocused = () => target.evaluate((el) => el === document.activeElement);
-  for (let presses = 0; presses < 60; presses++) {
+  for (let presses = 0; presses < 150; presses++) {
     if (await isFocused()) return;
     await page.keyboard.press('Tab');
   }
@@ -65,6 +65,68 @@ test('a ghost chat is opened and closed from the sidebar with the keys', async (
   await expect(row).toHaveCount(0);
   await expect(start).toBeFocused();
   await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
+});
+
+/** Keeps a list of the commands of these types that the page sends from now on, and gives the way to read it. */
+const watchCommands = async (page: Page, ...types: string[]): Promise<() => Promise<[string, unknown][]>> => {
+  await page.evaluate((watched) => {
+    interface Mock {
+      handle(type: string, payload: unknown): Promise<unknown>;
+    }
+    const seen = window as unknown as { __mock: Mock; __sent: [string, unknown][] };
+    const handle = seen.__mock.handle.bind(seen.__mock);
+    seen.__sent = [];
+    seen.__mock.handle = (type, payload) => {
+      if (watched.includes(type)) seen.__sent.push([type, payload]);
+      return handle(type, payload);
+    };
+  }, types);
+  return () => page.evaluate(() => (window as unknown as { __sent: [string, unknown][] }).__sent);
+};
+
+test('a changed file is opened and its Task pushed for review with nothing but the keyboard', async ({ page }) => {
+  const sent = await watchCommands(page, 'openDiff', 'reviewPush');
+  const main = page.getByRole('main');
+  await tabTo(page, page.getByRole('complementary').getByRole('button', { name: 'TB-101 Add login' }));
+  await press(page, 'Enter');
+
+  const changes = main.getByRole('tabpanel', { name: 'Changes' });
+  const folder = changes.getByRole('button', { name: /^src\/ / }).first();
+  await tabTo(page, folder);
+  await press(page, 'Enter');
+  await expect(folder).toHaveAttribute('aria-expanded', 'false');
+  await press(page, 'Space');
+  await expect(folder).toHaveAttribute('aria-expanded', 'true');
+  await tabTo(page, changes.getByRole('button', { name: /^Added login\.ts/ }));
+  await press(page, 'Enter');
+  const opened = ['openDiff', { taskId: 't1', repoId: 'r1', path: 'src/login.ts' }];
+  await expect.poll(sent).toEqual([opened]);
+
+  await tabTo(page, main.getByRole('button', { name: 'Review and push' }));
+  await press(page, 'Enter');
+  const task = main.getByRole('article').filter({ has: page.getByRole('heading', { name: 'TB-101 Add login' }) });
+  await tabTo(page, task.getByRole('button', { name: /^Added login\.ts/ }));
+  await press(page, 'Space');
+  await expect.poll(sent).toEqual([opened, opened]);
+  await tabTo(page, task.getByRole('button', { name: 'Push for review' }));
+  await press(page, 'Enter');
+  await expect(task.getByRole('button', { name: 'Push again' })).toBeEnabled();
+  expect((await sent()).at(-1)).toMatchObject(['reviewPush', { taskId: 't1' }]);
+  // Working its way on from there: the button was out of use for a moment, and that must not send the person back to the top.
+  await press(page, 'Shift+Tab');
+  await expect(task.getByRole('button', { name: 'Check merge status' })).toBeFocused();
+});
+
+test('every row of the changed files is at least 24 pixels high', async ({ page }) => {
+  await openTask(page, 'Add login');
+  const panel = page.getByRole('tabpanel', { name: 'Changes' });
+  for (const layout of ['Folders', 'List', 'Kind']) {
+    await panel.getByRole('radio', { name: layout }).click();
+    const rows = panel.locator('sy-group-button button, sy-changed-files button');
+    await expect(rows.first()).toBeVisible();
+    const heights = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(24);
+  }
 });
 
 test('a step that has a file, and the picture of a document, open with the keys', async ({ page }) => {
@@ -288,18 +350,68 @@ test('the theme is chosen with the arrow keys', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic');
 });
 
-test('effort in the Models tab is chosen with the arrow keys', async ({ page }) => {
+test('effort in the Models tab is chosen with the arrow keys, and sent once', async ({ page }) => {
   await openTask(page, 'Order export');
   await page.getByRole('button', { name: 'Allow once' }).first().click();
   await page.getByRole('tab', { name: 'Models' }).click();
-  const effort = page.getByRole('radiogroup', { name: 'Effort' });
-  const current = effort.getByRole('radio', { checked: true });
+  const sent = await watchCommands(page, 'chatSetEffort');
+  const current = page.getByRole('radiogroup', { name: 'Effort' }).getByRole('radio', { checked: true });
   await expect(current).toBeEnabled({ timeout: 10_000 });
-  const before = await current.inputValue();
+  await expect(current).toHaveValue('medium');
   await current.focus();
   await press(page, 'ArrowRight');
-  await expect.poll(() => current.inputValue()).not.toBe(before);
+  await expect(current).toHaveValue('high');
+  await press(page, 'ArrowRight');
+  await expect(current).toHaveValue('xhigh');
   await expect(current).toBeFocused();
+  await expect.poll(sent).toEqual([['chatSetEffort', { taskId: 't2', value: 'xhigh' }]]);
+  await expect(page.getByRole('combobox', { name: 'Effort', exact: true })).toHaveText('Extra high');
+  expect(await sent()).toHaveLength(1);
+});
+
+test('a Dashboard card and a row of the Task table open their Task with the keys', async ({ page }) => {
+  const main = page.getByRole('main');
+  const rail = page.getByRole('navigation', { name: 'Pages' });
+  await rail.getByRole('button', { name: 'Dashboard' }).click();
+  await tabTo(page, main.getByRole('list', { name: 'Ongoing tasks' }).getByRole('button', { name: /^TB-102/ }));
+  await press(page, 'Enter');
+  await expect(main.getByRole('heading', { level: 1, name: 'Order export' })).toBeVisible();
+
+  await rail.getByRole('button', { name: 'Project stats' }).click();
+  await tabTo(page, main.getByRole('table', { name: 'Tasks', exact: true }).getByRole('button', { name: /^TB-101/ }));
+  await press(page, 'Space');
+  await expect(main.getByRole('heading', { level: 1, name: 'Add login' })).toBeVisible();
+});
+
+test('all of a Dashboard card and of a Task row can be clicked', async ({ page }) => {
+  const main = page.getByRole('main');
+  const rail = page.getByRole('navigation', { name: 'Pages' });
+  await rail.getByRole('button', { name: 'Dashboard' }).click();
+  const clickOn = async (target: Locator, x: number) => {
+    await target.scrollIntoViewIfNeeded();
+    const box = (await target.boundingBox())!;
+    await page.mouse.click(box.x + box.width * x, box.y + box.height / 2);
+  };
+  await clickOn(main.getByText('9 turns'), 0.5);
+  await expect(main.getByRole('heading', { level: 1, name: 'Order export' })).toBeVisible();
+  await rail.getByRole('button', { name: 'Project stats' }).click();
+  await clickOn(main.getByRole('table', { name: 'Tasks', exact: true }).getByRole('row', { name: /TB-101/ }), 0.98);
+  await expect(main.getByRole('heading', { level: 1, name: 'Add login' })).toBeVisible();
+});
+
+test('a chart is turned into a table and back with the keys', async ({ page }) => {
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Project stats' }).click();
+  const chart = page.getByRole('img', { name: 'Tokens per day, last 30 days' });
+  await expect(chart).toBeVisible();
+  await tabTo(page, page.getByRole('button', { name: 'Show as table (Tokens per day, last 30 days)' }));
+  await press(page, 'Enter');
+  const table = page.getByRole('table', { name: 'Tokens per day, last 30 days' });
+  await expect(table.getByRole('rowheader')).toHaveCount(30);
+  await expect(chart).toHaveCount(0);
+  const back = page.getByRole('button', { name: 'Show as chart (Tokens per day, last 30 days)' });
+  await expect(back).toBeFocused();
+  await press(page, 'Space');
+  await expect(chart).toBeVisible();
 });
 
 test('a run, a step in it and a comment on a change are opened with the keys', async ({ page }) => {

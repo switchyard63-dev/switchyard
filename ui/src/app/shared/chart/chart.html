@@ -1,0 +1,123 @@
+@let d = data();
+@if (asTable()) {
+  <!-- A long table scrolls, which takes a Tab stop to do by keyboard. -->
+  <div class="scroll" tabindex="0" role="group" [attr.aria-label]="label()">
+    <table>
+      <caption class="sr-only">
+        {{
+          label()
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ d.rowName }}</th>
+          @for (s of d.series; track s.name) {
+            <th scope="col">{{ s.name }}</th>
+          }
+          @if (kind() === 'share') {
+            <th scope="col">Share</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of d.rows; track $index) {
+          <tr>
+            <th scope="row">{{ r.name }}</th>
+            @for (v of r.values; track $index) {
+              <td>{{ figure(v) }}</td>
+            }
+            @if (kind() === 'share') {
+              <td>{{ share(r) }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else if (plot(); as p) {
+  <svg
+    [attr.viewBox]="'0 0 ' + frame().width + ' ' + frame().height"
+    [style.height.px]="frame().height"
+    [class.wide]="size() === 'wide'"
+    preserveAspectRatio="none"
+    role="img"
+    [attr.aria-label]="label()"
+  >
+    @if (d.series.length > 1) {
+      <!-- Stripes that lie flat are the same however wide the drawing is stretched. -->
+      <pattern [attr.id]="stripes" [class]="tone(1)" width="4" height="4" patternUnits="userSpaceOnUse">
+        <rect class="tint" width="4" height="4" />
+        <rect class="stripe" width="4" height="2" />
+      </pattern>
+    }
+    @if (p.limitY !== null) {
+      <line class="limit" x1="0" [attr.y1]="p.limitY" [attr.x2]="frame().width" [attr.y2]="p.limitY" />
+    }
+    @for (b of p.bars; track b.key) {
+      <rect
+        [class]="'bar ' + tone(b.series)"
+        [class.grow]="kind() === 'bars'"
+        [attr.fill]="b.series ? 'url(#' + stripes + ')' : null"
+        [attr.x]="b.x"
+        [attr.y]="b.y"
+        [attr.width]="b.width"
+        [attr.height]="b.height"
+      />
+    }
+    @for (l of p.lines; track l.series) {
+      <polygon [class]="'area ' + tone(l.series)" [attr.points]="l.area" />
+      <polyline [class]="'line ' + tone(l.series)" [class.dashed]="l.series > 0" [attr.points]="l.points" />
+    }
+    @for (c of p.columns; track $index) {
+      <rect class="hit" y="0" [attr.x]="c.x" [attr.width]="c.width" [attr.height]="frame().height">
+        <title>{{ c.text }}</title>
+      </rect>
+    }
+  </svg>
+  @if (axis().length) {
+    <div class="axis" aria-hidden="true">
+      @for (l of axis(); track $index) {
+        <span [style.left.%]="l.percent">{{ l.text }}</span>
+      }
+    </div>
+  }
+} @else {
+  <div class="stack" role="img" [attr.aria-label]="label()">
+    @for (r of d.rows; track r.name) {
+      <i
+        [style.flex]="r.values[0]"
+        [style.background]="r.colour"
+        [title]="r.name + ': ' + figure(r.values[0]) + ' ' + d.series[0].name.toLowerCase()"
+      ></i>
+    }
+  </div>
+  <ul class="shares">
+    @for (r of d.rows; track r.name) {
+      <li>
+        <i class="swatch" [style.background]="r.colour"></i>{{ r.name }} <b>{{ figure(r.values[0]) }}</b>&ngsp;<span
+          class="mu"
+          >{{ share(r) }}</span
+        >
+      </li>
+    }
+  </ul>
+}
+@if (captions().length) {
+  <div class="captions">
+    @for (c of captions(); track $index) {
+      <span>{{ c }}</span>
+    }
+  </div>
+}
+<div class="foot">
+  @if (d.series.length > 1 && !asTable()) {
+    <ul class="key">
+      @for (s of d.series; track s.name; let i = $index) {
+        <li><i [class]="'swatch ' + tone(i)" [class.striped]="i > 0"></i>{{ s.name }}</li>
+      }
+    </ul>
+  }
+  <button class="ghost" (click)="asTable.set(!asTable())">
+    <span>{{ asTable() ? 'Show as chart' : 'Show as table' }}</span>&ngsp;<span class="sr-only">({{ label() }})</span>
+  </button>
+</div>

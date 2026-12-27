@@ -92,6 +92,20 @@ const chatView = (view: string): Screen => ({
   },
 });
 
+/** A page with every one of its charts turned into a table. */
+const chartsAsTables = (screen: string): Screen => ({
+  name: `${screen}, charts as tables`,
+  open: async (page) => {
+    await screens.find((s) => s.name === screen)!.open(page);
+    const buttons = page.getByRole('button', { name: /^Show as table/ });
+    for (let left = await buttons.count(); left > 0; left--) {
+      await buttons.first().click();
+      await expect(buttons).toHaveCount(left - 1);
+    }
+    await expect(page.locator('sy-chart table').first()).toBeVisible();
+  },
+});
+
 /** What the 20 screens do not show on their own: open menus, side threads, errors and half-filled forms. */
 const more: Screen[] = [
   chatView('classic'),
@@ -143,6 +157,8 @@ const more: Screen[] = [
       await expect(page.locator('.pk-m')).toBeVisible();
     },
   },
+  chartsAsTables('stats'),
+  chartsAsTables('task stats'),
   {
     name: 'folder without git',
     open: async (page) => {

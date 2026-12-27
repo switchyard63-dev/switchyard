@@ -1,0 +1,37 @@
+/* The two large tables of the page. */
+:host {
+  display: block;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  overflow: auto;
+  background: var(--card);
+  --focus-offset: -2px;
+}
+table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+th,
+td {
+  padding: 8px 5px;
+  border-bottom: 1px solid var(--bd);
+  font-weight: 400;
+  text-align: left;
+}
+tr > :first-child {
+  padding-left: 12px;
+}
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+thead th {
+  color: var(--mfg);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+td[colspan] {
+  color: var(--mfg);
+}

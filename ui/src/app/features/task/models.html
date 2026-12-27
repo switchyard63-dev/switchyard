@@ -1,0 +1,67 @@
+<sy-effort [task]="task()" />
+<sy-sub-agent-model [task]="task()" />
+@if (models().length) {
+  <div class="mo-h">
+    <h2>{{ task().agentLabel }}</h2>
+    &ngsp;<span class="mu">reports {{ models().length }} {{ models().length === 1 ? 'model' : 'models' }}</span>
+  </div>
+  <div class="mo-note">
+    Rating is the Arena score (higher is better, only gaps matter). The coloured number is a 0 to 100 score: how many
+    ranked models it beats on that board.
+    {{
+      canPick()
+        ? 'Click a model to switch. It applies from your next message.'
+        : 'You can switch again when the agent has finished its turn.'
+    }}
+  </div>
+  <div class="sortbar">
+    <span class="mu">Sort</span>
+    <sy-segmented label="Sort models" [options]="orders" [value]="order()" (valueChange)="order.set($event)" />
+  </div>
+  <ul [attr.aria-label]="'Models of ' + task().agentLabel">
+    @for (m of models(); track m.model.id) {
+      <li>
+        <sy-model-card
+          [facts]="m"
+          [inUse]="m.model.id === usage()?.modelId ? usage() : null"
+          [disabled]="!canPick()"
+          [looked]="!!catalog()"
+          (picked)="pick(m.model)"
+        />
+      </li>
+    }
+  </ul>
+} @else {
+  <div class="mo-note">
+    @switch (chat()?.state ?? 'STOPPED') {
+      @case ('STOPPED') {
+        Open this task's chat to see the models its agent offers.
+      }
+      @case ('STARTING') {
+        The agent is starting…
+      }
+      @default {
+        This agent did not list any models, so there is nothing to pick here. Use the agent's own model command if it
+        has one.
+      }
+    }
+  </div>
+}
+
+<div class="mo-note source">
+  @if (modelCatalog.loading()) {
+    Loading specs from models.dev…
+  } @else if (catalog(); as c) {
+    @if (c.error) {
+      {{ c.error }}{{ c.models.length ? ' (showing the saved copy)' : '' }}
+    } @else {
+      Specs and prices are from models.dev, per million tokens. Ranks are from the Arena leaderboard{{
+        c.arena.date ? ' (' + c.arena.date + ')' : ''
+      }}: human votes on blind comparisons, a measure of preference and not of how a model does on your repo.
+      @if (c.arena.error) {
+        <br />{{ c.arena.error }}
+      }
+    }
+  }
+  <button class="ghost" title="Fetch the latest specs and ranks" (click)="modelCatalog.load(true)">↻ Refresh</button>
+</div>

@@ -1,0 +1,34 @@
+import { Component, inject, input } from '@angular/core';
+import { TaskRepoDto } from '../../core/models/task';
+import { Navigation } from '../../core/state/navigation';
+import { TaskStatuses } from '../../core/state/task-statuses';
+import { MoneyPipe } from '../../shared/format/money';
+import { RelativeTimePipe } from '../../shared/format/relative-time';
+import { StatusColourPipe } from '../../shared/format/status-colour';
+import { TokensPipe } from '../../shared/format/tokens';
+import { CardFacts } from './card-facts';
+
+/** One Task on the Dashboard: what its agent is doing now, and how far along it is. All of it opens the Task. */
+@Component({
+  selector: 'sy-task-card',
+  imports: [MoneyPipe, RelativeTimePipe, StatusColourPipe, TokensPipe],
+  host: { class: 'db-card', '[class.need]': 'facts().asks' },
+  templateUrl: './task-card.html',
+  styleUrl: './task-card.css',
+})
+export class TaskCard {
+  readonly facts = input.required<CardFacts>();
+  readonly now = input.required<number>();
+
+  protected readonly navigation = inject(Navigation);
+  protected readonly statuses = inject(TaskStatuses);
+
+  protected stepState(status: string): string {
+    if (status === 'failed') return 'Failed';
+    return status === 'completed' ? 'Done' : 'Running';
+  }
+
+  protected repoText(r: TaskRepoDto): string {
+    return r.error ?? `${r.name}: ${r.changed} changed, ${r.ahead} ahead`;
+  }
+}

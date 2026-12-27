@@ -48,13 +48,20 @@ import { TaskDto } from '../../core/models/task';
       }
       <ng-template #card let-a="a">
         <div class="sa" [class.open]="open() === a.item.id">
-          <button class="sa-h" (click)="open.set(open() === a.item.id ? null : a.item.id)">
+          <button
+            class="sa-h"
+            [attr.aria-expanded]="open() === a.item.id"
+            (click)="open.set(open() === a.item.id ? null : a.item.id)"
+          >
             <i
               class="sa-dot"
               [class.run]="a.state === 'running'"
               [class.bad]="a.state === 'failed'"
               [class.old]="a.state === 'done'"
             ></i>
+            @if (a.state === 'failed') {
+              <span class="bad">Failed</span>
+            }
             <span class="sa-t">{{ a.item.desc || a.item.title || 'Sub-agent' }}</span>
             @if (a.item.agentType) {
               <span class="sa-ty">{{ a.item.agentType }}</span>
@@ -76,6 +83,9 @@ import { TaskDto } from '../../core/models/task';
                       [class.run]="k.status === 'in_progress' || k.status === 'pending'"
                       [class.bad]="k.status === 'failed'"
                     ></i>
+                    @if (k.status === 'failed') {
+                      <span class="bad">Failed</span>
+                    }
                     <span class="mu">{{ k.toolKind }}</span><span class="sa-kt" [title]="k.title">{{ k.title }}</span>
                   </div>
                 }
