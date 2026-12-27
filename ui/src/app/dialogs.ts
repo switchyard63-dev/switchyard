@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Store } from './store';
 import { TOOL_VIEWS } from './tool-rows';
 import { THEMES } from './themes';
@@ -328,15 +328,16 @@ export class SettingsDialog {
       <div class="ins-edit">
         @if (cur(); as r) {
           <label class="k" style="margin-top:0">{{ r.name }}</label>
-          <textarea class="w" rows="10" [value]="text(r.id)" (input)="set($event)"
+          <textarea class="w" rows="10" [readOnly]="saving()" [value]="text(r.id)" (input)="set($event)"
             placeholder="One rule per line, for example:&#10;Use the Result pattern for errors, never throw.&#10;Controllers stay thin; logic goes in services.&#10;Every endpoint needs a test."></textarea>
           <div class="mu" style="margin-top:6px">{{ text(r.id).length }} / 4000. Stored on this computer only, not added to the repo.</div>
         }
       </div>
     </div>
     <div class="mu" style="margin-top:10px">Agents start with these in their first message, so a task that is already running picks them up the next time its agent starts (use Restart agent).</div>
+    @if (error().length) { <div class="err" role="alert">@for (line of error(); track $index) { <div>{{ line }}</div> }</div> }
     <div class="bar" style="margin-top:14px"><span class="sp"></span><button (click)="close()">Cancel</button>
-      <button class="pri" [disabled]="!dirty()" (click)="save()">Save</button></div></div></div>`,
+      <button class="pri" [disabled]="saving() || !dirty()" (click)="save()">{{ saving() ? 'Saving…' : 'Save' }}</button></div></div></div>`,
 })
 export class InstructionsDialog {
   private store = inject(Store);
@@ -347,15 +348,37 @@ export class InstructionsDialog {
   text(id: string) { return this.drafts()[id] ?? this.repos().find((r) => r.id === id)?.instructions ?? ''; }
   has(id: string) { return this.text(id).trim().length > 0; }
   set(e: Event) { const id = this.current(); if (id) this.drafts.update((d) => ({ ...d, [id]: (e.target as HTMLTextAreaElement).value.slice(0, 4000) })); }
-  dirty() { return Object.entries(this.drafts()).some(([id, v]) => v.trim() !== (this.repos().find((r) => r.id === id)?.instructions ?? '').trim()); }
+  readonly saving = signal(false);
+  /** What went wrong with the last save, one line each. */
+  readonly error = signal<string[]>([]);
+  /** Text saved from this dialog, by repo. The plugin's own copy arrives separately and may lag, and a retry must not send these again. */
+  private readonly saved = signal<Record<string, string>>({});
+  private closed = false;
+  constructor() { inject(DestroyRef).onDestroy(() => (this.closed = true)); }
+  private changed(id: string) { return this.text(id).trim() !== (this.saved()[id] ?? this.repos().find((r) => r.id === id)?.instructions ?? '').trim(); }
+  dirty() { return Object.keys(this.drafts()).some((id) => this.changed(id)); }
   close() { this.store.dialog.set(null); }
   async save() {
     const ws = this.store.workspace();
-    if (!ws) return;
-    for (const [id, text] of Object.entries(this.drafts())) {
-      if (text.trim() !== (this.repos().find((r) => r.id === id)?.instructions ?? '').trim()) await this.store.bridge.call('setRepoInstructions', { workspaceId: ws.id, repoId: id, text });
+    if (!ws || this.saving()) return;
+    this.saving.set(true); this.error.set([]);
+    const done: string[] = [], failed: string[] = [];
+    for (const [id, text] of Object.entries(this.drafts()).filter(([id]) => this.changed(id))) {
+      const name = this.repos().find((r) => r.id === id)?.name ?? id;
+      try {
+        await this.store.bridge.call('setRepoInstructions', { workspaceId: ws.id, repoId: id, text });
+        this.saved.update((m) => ({ ...m, [id]: text }));
+        done.push(name);
+      } catch (e) { failed.push('Could not save ' + name + ': ' + (e as Error).message); }
+    }
+    this.saving.set(false);
+    if (failed.length) {
+      const lines = done.length ? ['Saved: ' + done.join(', ') + '.', ...failed] : failed;
+      // Closed while saving: there is no dialog left to show it in.
+      if (this.closed) this.store.say(lines.join(' ')); else this.error.set(lines);
+      return;
     }
     this.store.toast.set('Instructions saved.');
-    this.close();
+    if (!this.closed) this.close();
   }
 }
