@@ -61,6 +61,8 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
       <div class="working"><span class="spin"></span>{{ chat()!.state === 'STARTING' ? 'Starting ' + task().agentLabel + '…' : 'Working for ' + elapsed() }}</div>
     }
     @if (chat()?.state === 'ERROR') {
+      <!-- White space shows here, so Prettier must not add any around the text. -->
+      <!-- display: inline -->
       <div class="errbox">{{ chat()!.error }}@if (!task().ghost) { <div class="bar" style="margin-top:8px"><button class="out" (click)="start(false)">Restart agent</button></div> }</div>
     }
   </div>
@@ -153,6 +155,8 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
               @if (m.text) { <div>{{ m.text }}</div> }
               @for (b of m.blocks; track b.key) {
                 <div class="pst in"><div class="ph"><span>📋</span><b>{{ b.name }}</b><span class="mu">{{ b.lines }} lines</span><span class="sp"></span>
+                  <!-- White space shows here, so Prettier must not add any around the text. -->
+                  <!-- display: inline -->
                   <button class="ghost" (click)="toggleBlock(it.id + b.key)">{{ opened().has(it.id + b.key) ? 'Collapse' : 'Expand' }}</button></div>
                   @if (opened().has(it.id + b.key)) { <pre class="pbody">{{ b.body }}</pre> }
                 </div>
@@ -197,7 +201,10 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
           <div class="cmtbox"><textarea #cb rows="2" [value]="cmt()!.text" (input)="keep({ comment: { key: it.id + d.path, text: cb.value } })" placeholder="What should the agent change here? Ctrl+Enter sends." (keydown)="cmtKey($event, d, cb.value)"></textarea>
             <button class="pri" (click)="sendCmt(d, cb.value)">Send to agent</button></div>
         }
-        @for (l of shown(it, d.lines); track $index) { <div [class]="'dl ' + (l.t === '+' ? 'add' : l.t === '-' ? 'del' : '')"><span class="sg">{{ l.t }}</span>{{ l.text }}</div> }
+        @for (l of shown(it, d.lines); track $index) {
+          <!-- White space shows here, so Prettier must not add any around the text. -->
+          <!-- display: inline -->
+          <div [class]="'dl ' + (l.t === '+' ? 'add' : l.t === '-' ? 'del' : '')"><span class="sg">{{ l.t }}</span>{{ l.text }}</div> }
         @if (d.lines.length > 12 && !open().has(it.id)) { <button class="ghost more" (click)="toggle(it.id)">Show {{ d.lines.length - 12 }} more lines</button> }
       </div>
     }
