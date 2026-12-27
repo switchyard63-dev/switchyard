@@ -11,36 +11,6 @@
   "neon / add repo dialog": {
     "label": 1
   },
-  "neon / workspace menu": {
-    "aria-input-field-name": 1
-  },
-  "neon / task changes": {
-    "aria-required-parent": 1
-  },
-  "neon / task progress": {
-    "aria-required-parent": 1
-  },
-  "neon / task review": {
-    "aria-required-parent": 1
-  },
-  "neon / task repos": {
-    "aria-required-parent": 1
-  },
-  "neon / task documents": {
-    "aria-required-parent": 1
-  },
-  "neon / task run": {
-    "aria-required-parent": 1
-  },
-  "neon / task models": {
-    "aria-required-parent": 1
-  },
-  "neon / task agents": {
-    "aria-required-parent": 1
-  },
-  "neon / task stats": {
-    "aria-required-parent": 1
-  },
   "classic / reviews": {
     "label": 2
   },
@@ -52,35 +22,5 @@
   },
   "classic / add repo dialog": {
     "label": 1
-  },
-  "classic / workspace menu": {
-    "aria-input-field-name": 1
-  },
-  "classic / task changes": {
-    "aria-required-parent": 1
-  },
-  "classic / task progress": {
-    "aria-required-parent": 1
-  },
-  "classic / task review": {
-    "aria-required-parent": 1
-  },
-  "classic / task repos": {
-    "aria-required-parent": 1
-  },
-  "classic / task documents": {
-    "aria-required-parent": 1
-  },
-  "classic / task run": {
-    "aria-required-parent": 1
-  },
-  "classic / task models": {
-    "aria-required-parent": 1
-  },
-  "classic / task agents": {
-    "aria-required-parent": 1
-  },
-  "classic / task stats": {
-    "aria-required-parent": 1
   }
 }

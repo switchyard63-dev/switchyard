@@ -36,10 +36,7 @@ const taskTab = (tab: string, shows: string): Screen => ({
   name: `task ${tab.toLowerCase()}`,
   open: async (page) => {
     await openTask(page);
-    await page
-      .locator('.rt')
-      .getByRole('button', { name: new RegExp(`^${tab}\\b`) })
-      .click();
+    await page.getByRole('tab', { name: new RegExp(`^${tab}\\b`) }).click();
     await expect(page.locator(shows).first()).toBeVisible();
   },
 });
@@ -62,7 +59,7 @@ export const screens: Screen[] = [
   {
     name: 'workspace menu',
     open: async (page) => {
-      await page.getByTitle('Switch Workspace').click();
+      await page.getByRole('combobox', { name: 'Workspace' }).click();
       await expect(page.getByRole('option').first()).toBeVisible();
     },
   },

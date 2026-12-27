@@ -16,7 +16,7 @@ import {
 import { ChatDraft, DraftStore } from './draft-store';
 import { Store } from './store';
 import { MdView } from './md-view';
-import { Pick } from './picker';
+import { OptionPicker } from './shared/ui/option-picker';
 import { ElapsedPipe } from './shared/format/duration';
 import { MoneyPipe, money } from './shared/format/money';
 import { TokensPipe, tokens } from './shared/format/tokens';
@@ -264,6 +264,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                     [value]="u.modelId"
                     [fallback]="u.model ?? 'Model'"
                     [disabled]="busy()"
+                    label="Model"
                     title="Switch model. Applies from your next message."
                     (picked)="setModel($event)"
                   />
@@ -276,6 +277,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                     [value]="u.effortId"
                     fallback="Effort"
                     [disabled]="busy()"
+                    label="Effort"
                     title="Effort: how hard the agent thinks. Applies from your next message."
                     (picked)="setEffort($event.id)"
                   />
@@ -689,7 +691,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
       }
     </ng-template>
   `,
-  imports: [NgTemplateOutlet, Pick, MdView, ElapsedPipe, MoneyPipe, TokensPipe],
+  imports: [NgTemplateOutlet, OptionPicker, MdView, ElapsedPipe, MoneyPipe, TokensPipe],
 })
 export class Chat {
   readonly store = inject(Store);

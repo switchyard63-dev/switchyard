@@ -37,7 +37,7 @@ def fresh(b, w=1500, h=900):
 
 def set_tool_view(pg, name):
     pg.get_by_role('button', name='Settings').first.click(); pg.wait_for_timeout(150)
-    pg.locator('.dlg .ps-seg button').filter(has_text=re.compile('^' + name + '$')).first.click(); pg.wait_for_timeout(100)
+    pg.locator('.dlg .ps-seg').get_by_role('radio', name=name, exact=True).first.click(); pg.wait_for_timeout(100)
     pg.get_by_role('button', name='Close', exact=True).last.click(); pg.wait_for_timeout(250)
 
 def open_task(pg, title='Add login'):
@@ -64,7 +64,7 @@ with sync_playwright() as p:
 
     # Footer pickers: opening one closes the other, and the second stays clickable.
     pg = fresh(b); open_task(pg, 'Order export'); pg.get_by_text('Allow once').first.click(); pg.wait_for_timeout(2500)
-    pk = pg.locator('sy-pick'); check('footer has model and effort pickers', pk.count() == 2, pk.count())
+    pk = pg.locator('sy-chat sy-pick'); check('footer has model and effort pickers', pk.count() == 2, pk.count())
     if pk.count() == 2:
         pk.nth(0).locator('button').first.click(); pg.wait_for_timeout(250)
         pk.nth(1).locator('button').first.click(); pg.wait_for_timeout(250)
@@ -92,12 +92,12 @@ with sync_playwright() as p:
     check('graphs have date labels', pg.locator('.st-xl span').count() >= 8 and pg.locator('.st-xl').first.inner_text().strip() != '', pg.locator('.st-xl span').count())
     check('daily graph spans several separate days', pg.locator('rect.grow').evaluate_all('r => r.filter(x => +x.getAttribute("height") > 0).length') >= 15)
     for lab, n in (('Weekly', 12), ('Monthly', 12), ('Yearly', 5)):
-        pg.locator('.ps-seg button', has_text=lab).click(); pg.wait_for_timeout(250)
+        pg.locator('.ps-seg label', has_text=lab).click(); pg.wait_for_timeout(250)
         check('zoom ' + lab + ' gives ' + str(n) + ' buckets', pg.locator('rect.grow').count() == n, pg.locator('rect.grow').count())
         check('zoom ' + lab + ' labels the axis', pg.locator('.st-xl').nth(1).inner_text().strip() != '')
-    pg.locator('.ps-seg button', has_text='Line').click(); pg.wait_for_timeout(250)
+    pg.locator('.ps-seg label', has_text='Line').click(); pg.wait_for_timeout(250)
     check('line mode draws lines on both graphs', pg.locator('polyline.st-l1').count() >= 2 and pg.locator('polyline.st-l2').count() == 1, pg.locator('polyline').count())
-    pg.locator('.ps-seg button', has_text='Bars').click(); pg.locator('.ps-seg button', has_text='Daily').click(); pg.wait_for_timeout(250)
+    pg.locator('.ps-seg label', has_text='Bars').click(); pg.locator('.ps-seg label', has_text='Daily').click(); pg.wait_for_timeout(250)
     pg.close()
 
     # Split screen by dragging with the pointer, from a sidebar row and from a pane header.
@@ -120,7 +120,7 @@ with sync_playwright() as p:
     pg.get_by_text('View', exact=True).first.click(); pg.wait_for_timeout(200)
     check('the pasted chip can be expanded', pg.locator('.pastes .pbody').count() == 1)
     # Documents tab lists what the agent made and what was attached.
-    pg.get_by_role('button', name='Documents').click(); pg.wait_for_timeout(1500)
+    pg.get_by_role('tab', name='Documents').click(); pg.wait_for_timeout(1500)
     check('documents tab lists agent and attached files', pg.locator('.doc').count() == 5, pg.locator('.doc').count())
     check('documents mark who made each file', pg.locator('.doc .src.ag').count() == 2)
     pg.close()
@@ -215,8 +215,8 @@ with sync_playwright() as p:
     check('steps use plain verbs and targets', any('Edited' in t and 'csv.ts' in t for t in steps) and any('Created' in t and 'export.ts' in t for t in steps) and any('Searched' in t and 'requireAuth' in t and '-n' not in t for t in steps), steps)
     check('the command view switch is not in the composer any more', pg.locator('.tv-seg').count() == 0)
     pg.get_by_role('button', name='Settings').first.click(); pg.wait_for_timeout(150)
-    check('Settings offers the four command views', pg.locator('.dlg .ps-seg button').all_inner_texts() == ['Classic', 'Summary', 'Timeline', 'Chips'])
-    check('the current view is marked and explained', 'on' in (pg.locator('.dlg .ps-seg button').nth(1).get_attribute('class') or '') and 'card per run' in pg.locator('.dlg').inner_text())
+    check('Settings offers the four command views', pg.locator('.dlg .ps-seg label').all_inner_texts() == ['Classic', 'Summary', 'Timeline', 'Chips'])
+    check('the current view is marked and explained', pg.locator('.dlg').get_by_role('radio', name='Summary').is_checked() and 'card per run' in pg.locator('.dlg').inner_text())
     pg.get_by_role('button', name='Close', exact=True).last.click(); pg.wait_for_timeout(150)
     hdr = run.locator('.trh'); hb = hdr.bounding_box(); pg.mouse.move(hb['x'] + 40, hb['y'] + 8); pg.mouse.down()
     pressed = hdr.evaluate('e => getComputedStyle(e).transform'); pg.mouse.up(); pg.wait_for_timeout(100)
@@ -245,7 +245,7 @@ with sync_playwright() as p:
 
     # Changes tab: five layouts, files always under their own repo, filter, collapse, remembered.
     pg = fresh(b); open_task(pg, 'Add login'); pg.wait_for_timeout(400)
-    seg = lambda name: pg.locator('.chv-tools .ps-seg button').filter(has_text=re.compile('^' + name + '$')).first
+    seg = lambda name: pg.locator('.chv-tools .ps-seg').get_by_role('radio', name=name, exact=True).first
     under_repo = "() => { const fr = [...document.querySelectorAll('.fr')]; return fr.length > 0 && fr.every(e => e.closest('.chv-repo')); }"
     repo_of = lambda text: pg.locator('.chv-repo').filter(has=pg.locator('.chv-rh b', has_text=text)).first
     check('the Changes tab opens in the Folders layout with one section per repo', pg.locator('.chv-node').count() >= 1 and pg.locator('.chv-repo').count() == 2)
@@ -380,7 +380,7 @@ with sync_playwright() as p:
         pg.get_by_role('button', name='Add repo').first.click(); pg.wait_for_timeout(250)
         return pg.locator('.dlg')
     dlg = add_dialog()
-    check('Add repo offers an existing folder or a new project', dlg.locator('.ps-seg button').all_inner_texts() == ['Existing folder', 'New project'])
+    check('Add repo offers an existing folder or a new project', dlg.locator('.ps-seg label').all_inner_texts() == ['Existing folder', 'New project'])
     dlg.get_by_placeholder('Folder path').fill('C:/src/ready-app'); dlg.get_by_role('button', name='Add', exact=True).click(); pg.wait_for_timeout(400)
     check('a normal repo is added straight away, nothing is changed in it', pg.locator('.dlg').count() == 0 and asked()[-1] == {'path': 'C:/src/ready-app', 'includeFiles': False, 'prepare': False})
     dlg = add_dialog()
@@ -409,7 +409,7 @@ with sync_playwright() as p:
     check('an empty folder has no files to include, so no tick box', dlg.locator('.rd-prep').count() == 1 and dlg.locator('.rd-chk').count() == 0)
     dlg.get_by_placeholder('Folder path').fill('C:/src/missing-folder'); dlg.get_by_role('button', name='Create repository and add').or_(dlg.get_by_role('button', name='Add', exact=True)).first.click(); pg.wait_for_timeout(300)
     check('a folder that does not exist says so', 'does not exist' in dlg.locator('.err').inner_text())
-    dlg.get_by_role('button', name='New project').click(); pg.wait_for_timeout(150)
+    dlg.get_by_role('radio', name='New project').click(); pg.wait_for_timeout(150)
     create = dlg.get_by_role('button', name='Create project')
     check('New project needs a name and a folder first', create.is_disabled())
     dlg.get_by_placeholder('my-new-app').fill('my-app'); dlg.get_by_placeholder(re.compile('Parent folder')).fill('C:\\Projects')
@@ -447,7 +447,7 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='New task').click(); pg.wait_for_timeout(300)
     row = pg.locator('.nt-repo', has_text='admin-portal')
     check('a repo that is not picked does not nag', pg.locator('.nt-empty').count() == 0)
-    row.get_by_role('button', name='Edit', exact=True).click(); pg.wait_for_timeout(400)
+    row.get_by_role('radio', name='Edit', exact=True).click(); pg.wait_for_timeout(400)
     note = pg.locator('.nt-empty')
     check('picking a repo with no commits shows why it cannot start', note.count() == 1 and 'admin-portal has no commits yet' in note.inner_text())
     check('it offers a first commit with or without the files', note.get_by_role('button', name='Make first commit with its 4 files').count() == 1 and note.get_by_role('button', name='Make an empty first commit').count() == 1)
@@ -470,7 +470,7 @@ with sync_playwright() as p:
     rcard = pg.locator('.rvw', has_text='Add login')
     check('every repo with changes has the five layouts', rcard.locator('.chv-tools .ps-seg').first.inner_text().split() == ['List', 'Change', 'Type', 'Kind', 'Folders'])
     check('the repo header appears once per repo, not twice', rcard.locator('.rvw-rh b', has_text='web-ui').count() == 1 and rcard.locator('.chv-rh').count() == 0)
-    rseg = lambda name: rcard.locator('.chv-tools .ps-seg button').filter(has_text=re.compile('^' + name + '$')).first
+    rseg = lambda name: rcard.locator('.chv-tools .ps-seg').get_by_role('radio', name=name, exact=True).first
     rseg('List').click(); pg.wait_for_timeout(200)
     check('List shows full paths, flat', rcard.locator('.fr').count() >= 3 and rcard.locator('.chv-g, .chv-node').count() == 0 and any('/' in t for t in rcard.locator('.fr .nm').all_inner_texts()))
     rseg('Change').click(); pg.wait_for_timeout(200)
@@ -502,7 +502,7 @@ with sync_playwright() as p:
     check('the Commit message box is full width', rcard.locator('.rvw-f2 input.w').bounding_box()['width'] > 300)
     pg.locator('nav.rail button[title^="Board"], nav.rail button').first.click(); pg.wait_for_timeout(100)
     open_task(pg, 'Add login'); pg.wait_for_timeout(500)
-    on_btn = pg.locator('.chv-tools .ps-seg button.on').first.inner_text().strip()
+    on_btn = pg.locator('.chv-tools .ps-seg label:has(:checked)').first.inner_text().strip()
     check('the layout picked on Reviews is the one the Changes tab uses', on_btn == 'Kind', on_btn)
     pg.close()
 
@@ -525,7 +525,7 @@ with sync_playwright() as p:
     pg = fresh(b)
     pg.get_by_role('button', name='New task').click(); pg.wait_for_timeout(300)
     pg.get_by_placeholder('TB-101').fill('PROJ-7'); pg.get_by_placeholder('Add checkout page').fill('Add CSV export!'); pg.wait_for_timeout(200)
-    pg.locator('.nt-repo').first.get_by_role('button', name='Edit').click(); pg.wait_for_timeout(600)
+    pg.locator('.nt-repo').first.get_by_role('radio', name='Edit').click(); pg.wait_for_timeout(600)
     check('a repo being edited offers a base branch picker', pg.locator('.nt-base').count() >= 1)
     check('the base picker lists origin branches', 'origin/release/2.4' in pg.locator('.nt-base').first.inner_text())
     pg.locator('.nt-base').first.select_option('release/2.4'); pg.wait_for_timeout(400)
@@ -548,7 +548,7 @@ with sync_playwright() as p:
     check('a long first question is shortened with an ellipsis', gname.endswith('…') and len(gname) <= 40, gname)
     check('the ghost header shows the same name', 'How do I rebase' in pg.locator('.ghosthd b').inner_text())
     check('the ghost row still says which agent it is', 'Copilot' in pg.locator('.grow .gl').first.inner_text())
-    pg.get_by_role('button', name='Claude', exact=True).click(); pg.get_by_role('button', name='👻 Ghost chat').click(); pg.wait_for_timeout(500)
+    pg.get_by_role('radio', name='Claude', exact=True).click(); pg.get_by_role('button', name='👻 Ghost chat').click(); pg.wait_for_timeout(500)
     check('a second ghost starts with its own name, so two are told apart', pg.locator('.grow').count() == 2 and 'New chat' in pg.locator('.grow').nth(1).inner_text())
     pg.locator('.ghostview textarea').fill('Explain git stash'); pg.keyboard.press('Enter'); pg.wait_for_timeout(700)
     check('each ghost keeps its own name', 'How do I rebase' in pg.locator('.grow .gn').nth(0).inner_text() and 'Explain git stash' in pg.locator('.grow .gn').nth(1).inner_text())
@@ -560,15 +560,15 @@ with sync_playwright() as p:
     # Progress from files: with no agent plan, tickets or a spec checklist in the worktree fill the tab.
     pg = fresh(b)
     open_task(pg, 'Add login')
-    pg.get_by_role('button', name='Progress').first.click(); pg.wait_for_timeout(400)
+    pg.get_by_role('tab', name='Progress').first.click(); pg.wait_for_timeout(400)
     check('an agent plan is still used when there is one', "Follows the agent's own plan" in pg.locator('.side, body').first.inner_text() and pg.locator('.pg-step').count() == 5)
     check('an agent plan is not labelled as read from files', 'Read from' not in pg.locator('body').inner_text())
     open_task(pg, 'Fix footer')
-    pg.get_by_role('button', name='Progress').first.click(); pg.wait_for_timeout(1200)
+    pg.get_by_role('tab', name='Progress').first.click(); pg.wait_for_timeout(1200)
     check('with no agent plan the tab shows the ticket files as steps', pg.locator('.pg-step').count() == 3, str(pg.locator('.pg-step').count()))
     check('the tickets keep their own state', pg.locator('.pg-step.dn').count() == 1 and pg.locator('.pg-step.cur').count() == 1)
     check('the tab says where the steps came from', 'Read from' in pg.locator('body').inner_text() and '.scratch/footer' in pg.locator('body').inner_text())
-    check('the tab badge counts the ticket progress', '1/3' in pg.get_by_role('button', name='Progress').first.inner_text())
+    check('the tab badge counts the ticket progress', '1/3' in pg.get_by_role('tab', name='Progress').first.inner_text())
     check('there is no time estimate for ticket files', 'Time estimate appears' not in pg.locator('body').inner_text() and 'left' not in pg.locator('.pg-eta').all_inner_texts().__str__())
     check('a step can be clicked to open its file', pg.locator('.pg-step.lnk').count() == 3 and 'footer/1-links.md' in (pg.locator('.pg-step.lnk').first.get_attribute('title') or ''))
     pg.locator('.pg-step.lnk').first.click(); pg.wait_for_timeout(300)
@@ -578,7 +578,7 @@ with sync_playwright() as p:
     # Repos tab: aligned cards with label/value rows and even padding.
     pg = fresh(b, 900, 900)
     open_task(pg, 'Add login')
-    pg.get_by_role('button', name='Repos').first.click(); pg.wait_for_timeout(400)
+    pg.get_by_role('tab', name='Repos').first.click(); pg.wait_for_timeout(400)
     check('the Repos tab shows one card per repo plus design folder and task cards', pg.locator('.rc').count() >= 5, str(pg.locator('.rc').count()))
     ks = pg.locator('.rc').first.locator('.kv .k').evaluate_all('els => els.map(e => Math.round(e.getBoundingClientRect().left))')
     vs = pg.locator('.rc').first.locator('.kv .v').evaluate_all('els => els.map(e => Math.round(e.getBoundingClientRect().left))')
@@ -599,7 +599,7 @@ with sync_playwright() as p:
     first, second = pg.evaluate("['Add login', 'Order export'].map((n) => __mock.s.tasks.find((t) => t.title.includes(n)))")
     ask = lambda t: pg.get_by_role('dialog', name=f"Discard {t['ticket']} {t['title']}?", exact=True)
     start = pg.get_by_role('button', name=re.compile('^(Discard task|Click again)'))
-    pg.locator('.rt').get_by_role('button', name='Repos').click(); start.click(); pg.wait_for_timeout(300)
+    pg.locator('.rt').get_by_role('tab', name='Repos').click(); start.click(); pg.wait_for_timeout(300)
     check('discarding asks first and names the task', ask(first).count() == 1 and 'unmerged work will be lost' in ask(first).inner_text())
     check('the discard confirmation starts on Cancel', pg.evaluate("document.activeElement.textContent.trim()") == 'Cancel')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
@@ -625,14 +625,14 @@ with sync_playwright() as p:
     neon_rows = pg.evaluate("[...document.querySelectorAll('.sec')].map(e => getComputedStyle(e).color)")
     check('Neon colour-codes the task groups (needs you, in progress, done differ)', len(set(neon_rows)) >= 3, str(neon_rows))
     pg.get_by_role('button', name='Settings').first.click(); pg.wait_for_timeout(200)
-    cards = pg.locator('.theme-c')
+    cards = pg.get_by_role('radiogroup', name='Theme').locator('label')
     check('Settings lists both themes with swatches', cards.count() == 2 and cards.nth(0).locator('.theme-sw i').count() >= 4 and 'Spectrum Neon' in cards.nth(1).inner_text() and 'Classic' in cards.nth(0).inner_text())
-    check('the current theme is marked', cards.nth(1).get_attribute('aria-checked') == 'true' and cards.nth(0).get_attribute('aria-checked') == 'false' and 'on' in (cards.nth(1).get_attribute('class') or ''))
+    check('the current theme is marked', cards.nth(1).locator('input').is_checked() and not cards.nth(0).locator('input').is_checked() and cards.nth(1).evaluate('e => getComputedStyle(e).boxShadow') != 'none')
     cards.nth(0).click(); pg.wait_for_timeout(250)
     check('picking Classic switches the app at once', pg.evaluate("document.documentElement.getAttribute('data-theme')") == 'classic')
     classic_bg = pg.evaluate("getComputedStyle(document.body).backgroundColor")
     check('Classic goes back to the plain base', classic_bg == 'rgb(10, 10, 10)' and classic_bg != neon_bg, classic_bg)
-    check('the picker follows the choice', pg.locator('.theme-c').nth(0).get_attribute('aria-checked') == 'true')
+    check('the picker follows the choice', pg.get_by_role('radio', name='Classic Neutral').is_checked())
     check('the choice is saved', pg.evaluate("localStorage.getItem('switchyard.theme')") == 'classic')
     pg.get_by_role('button', name='Close', exact=True).last.click(); pg.wait_for_timeout(150)
     classic_rows = pg.evaluate("[...document.querySelectorAll('.sec')].map(e => getComputedStyle(e).color)")
@@ -642,9 +642,9 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.setItem('switchyard.theme', 'nonsense')"); pg.reload(); pg.wait_for_timeout(3500)
     check('an unknown saved theme falls back to Neon instead of breaking', pg.evaluate("document.documentElement.getAttribute('data-theme')") == 'neon')
     pg.get_by_role('button', name='Settings').first.click(); pg.wait_for_timeout(200)
-    pg.locator('.theme-c').nth(0).click(); pg.get_by_role('button', name='Close', exact=True).last.click(); pg.wait_for_timeout(150)
+    pg.get_by_role('radiogroup', name='Theme').locator('label').nth(0).click(); pg.get_by_role('button', name='Close', exact=True).last.click(); pg.wait_for_timeout(150)
     pg.get_by_role('button', name='Settings').first.click(); pg.wait_for_timeout(200)
-    pg.locator('.theme-c').nth(1).click(); pg.wait_for_timeout(250)
+    pg.get_by_role('radiogroup', name='Theme').locator('label').nth(1).click(); pg.wait_for_timeout(250)
     check('switching back to Neon restores it', pg.evaluate("document.documentElement.getAttribute('data-theme')") == 'neon' and pg.evaluate("getComputedStyle(document.body).backgroundColor") == neon_bg)
     pg.close()
 
@@ -654,7 +654,7 @@ with sync_playwright() as p:
     check('the picker shows the current Workspace', 'Shop' in pg.locator('.wsm-b').inner_text())
     pg.locator('.wsm-b').click(); pg.wait_for_timeout(200)
     check('opening it lists every Workspace', pg.locator('.wsm-i').count() == 2)
-    check('the current Workspace is marked', 'on' in (pg.locator('.wsm-i').nth(0).get_attribute('class') or '') and pg.locator('.wsm-i').nth(0).get_attribute('aria-selected') == 'true')
+    check('the current Workspace is marked', pg.locator('.wsm-i').nth(0).get_attribute('aria-selected') == 'true')
     bg = pg.locator('.wsm-l').evaluate('e => getComputedStyle(e).backgroundColor')
     check('the list has the app background and a border, not transparent', bg not in ('rgba(0, 0, 0, 0)', 'transparent') and pg.locator('.wsm-l').evaluate('e => parseFloat(getComputedStyle(e).borderTopWidth)') >= 1, bg)
     pg.locator('.wsm-i').nth(1).click(); pg.wait_for_timeout(300)
@@ -676,9 +676,9 @@ with sync_playwright() as p:
     check('tour: a ghost chat opens', pg.locator('textarea').count() == 1, pg.locator('textarea').count())
     open_task(pg, 'Order export')
     for tab in ('Progress', 'Changes', 'Review', 'Repos', 'Documents', 'Run', 'Models', 'Agents', 'Stats'):
-        t = pg.locator('.rt button').filter(has_text=re.compile(r'^\s*' + tab + r'\s*\d*(/\d+)?\s*$')).first
+        t = pg.get_by_role('tab', name=re.compile('^' + tab + r'\b'))
         t.click(); pg.wait_for_timeout(700)
-        check('tour: the ' + tab + ' tab opens', 'on' in (t.get_attribute('class') or ''))
+        check('tour: the ' + tab + ' tab opens', t.get_attribute('aria-selected') == 'true')
     pg.close()
 
     b.close()

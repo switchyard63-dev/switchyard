@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import { Changes } from './changes';
 import { Chat } from './chat';
 import { DialogShell } from './dialog-shell';
@@ -11,10 +12,27 @@ import { Subagents } from './subagents';
 import { Store } from './store';
 import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } from './types';
 
+const SIDE_TABS = ['progress', 'changes', 'review', 'repos', 'docs', 'run', 'models', 'agents', 'stats'] as const;
+type SideTab = (typeof SIDE_TABS)[number];
+
 @Component({
   selector: 'sy-task',
   host: { style: 'display:flex;flex:1;min-width:0;min-height:0' },
-  imports: [Changes, Chat, DialogShell, Documents, Models, Stats, Subagents, DurationPipe],
+  imports: [
+    Changes,
+    Chat,
+    DialogShell,
+    Documents,
+    Models,
+    Stats,
+    Subagents,
+    DurationPipe,
+    Tab,
+    TabContent,
+    TabList,
+    TabPanel,
+    Tabs,
+  ],
   template: ` <section class="agent" style="padding:0;gap:0;overflow:hidden">
       <div
         class="bar"
@@ -98,7 +116,7 @@ import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } fro
     </section>
 
     @if (showSide()) {
-      <aside class="rs" [style.width.px]="panelW()">
+      <aside class="rs" ngTabs [style.width.px]="panelW()">
         <div
           class="rs-grip"
           title="Drag to resize the panel. Double-click to reset."
@@ -109,353 +127,373 @@ import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } fro
           (dblclick)="setW(392)"
         ></div>
         <div class="rt">
-          <button [class.on]="tab() === 'progress'" (click)="tab.set('progress')">
-            Progress
-            @if (prog(); as p) {
-              <span class="badge">{{ p.done }}/{{ p.total }}</span>
-            }
-          </button>
-          <button [class.on]="tab() === 'changes'" (click)="tab.set('changes')">Changes</button>
-          <button [class.on]="tab() === 'review'" (click)="tab.set('review')">
-            Review
-            @if (unsent()) {
-              <span class="badge">{{ unsent() }}</span>
-            }
-          </button>
-          <button [class.on]="tab() === 'repos'" (click)="tab.set('repos')">Repos</button>
-          <button [class.on]="tab() === 'docs'" (click)="tab.set('docs')">Documents</button>
-          <button [class.on]="tab() === 'run'" (click)="tab.set('run')">
-            Run
-            @if (runningCount()) {
-              <span class="badge">{{ runningCount() }}</span>
-            }
-          </button>
-          <button [class.on]="tab() === 'models'" (click)="tab.set('models')">Models</button>
-          <button [class.on]="tab() === 'agents'" (click)="tab.set('agents')">
-            Agents
-            @if (agentsRunning()) {
-              <span class="badge">{{ agentsRunning() }}</span>
-            }
-          </button>
-          <button [class.on]="tab() === 'stats'" (click)="tab.set('stats')">Stats</button>
+          <div
+            class="rt-l"
+            ngTabList
+            aria-label="Task details"
+            [selectedTab]="tab()"
+            (selectedTabChange)="show($event)"
+          >
+            <button ngTab value="progress">
+              Progress
+              @if (prog(); as p) {
+                <span class="badge">{{ p.done }}/{{ p.total }}</span>
+              }
+            </button>
+            <button ngTab value="changes">Changes</button>
+            <button ngTab value="review">
+              Review
+              @if (unsent()) {
+                <span class="badge">{{ unsent() }}</span>
+              }
+            </button>
+            <button ngTab value="repos">Repos</button>
+            <button ngTab value="docs">Documents</button>
+            <button ngTab value="run">
+              Run
+              @if (runningCount()) {
+                <span class="badge">{{ runningCount() }}</span>
+              }
+            </button>
+            <button ngTab value="models">Models</button>
+            <button ngTab value="agents">
+              Agents
+              @if (agentsRunning()) {
+                <span class="badge">{{ agentsRunning() }}</span>
+              }
+            </button>
+            <button ngTab value="stats">Stats</button>
+          </div>
           <span class="sp"></span><button class="ghost" title="Refresh" (click)="load()">↻</button>
         </div>
-        <div class="rb2">
-          @if (tab() === 'run') {
-            <div class="rn-top">
-              <b>Run</b><span class="sp"></span>
-              <button class="ghost" [disabled]="!runnable().length" (click)="runAll()">Start all</button>
-              <button class="ghost" [disabled]="!runningCount()" (click)="stopAll()">Stop all</button>
-            </div>
-            @for (r of task().repos; track r.repoId) {
-              <div class="rn" [class.merged]="r.merged">
-                <div class="rn-h">
-                  <span [class]="'dot ' + (r.running ? 'WORKING' : 'IDLE')"></span><b>{{ r.name }}</b
-                  ><span class="mu">{{
-                    r.merged
-                      ? 'merged'
-                      : r.running
-                        ? 'running' + (r.runUrl ? ' on ' + r.runUrl.replace('http://', '') : '')
-                        : 'stopped'
-                  }}</span
-                  ><span class="sp"></span
-                  ><button
-                    class="ghost"
-                    title="Show this task's worktree folder in your file manager"
-                    (click)="openFolder(r.repoId, 'worktree')"
-                  >
-                    Open folder
-                  </button>
+        @for (t of sideTabs; track t) {
+          <div class="rb2" ngTabPanel [value]="t">
+            <ng-template ngTabContent>
+              @if (tab() === 'run') {
+                <div class="rn-top">
+                  <b>Run</b><span class="sp"></span>
+                  <button class="ghost" [disabled]="!runnable().length" (click)="runAll()">Start all</button>
+                  <button class="ghost" [disabled]="!runningCount()" (click)="stopAll()">Stop all</button>
                 </div>
-                @if (guessNote(r.repoId); as n) {
-                  <div class="mu" style="font-size:11px">{{ n }}</div>
-                }
-                @if (!r.merged) {
-                  <label class="rn-l" [for]="'rs-' + r.repoId"
-                    >Set up once <span class="mu">runs the first time only, in this task's worktree</span></label
-                  >
-                  <textarea
-                    #setupBox
-                    class="rn-ta"
-                    [id]="'rs-' + r.repoId"
-                    [rows]="rows(r.repoId, 's')"
-                    placeholder="One command per line, for example&#10;pnpm install"
-                    [value]="draft(r.repoId, 's')"
-                    (input)="setDraft(r.repoId, 's', setupBox.value)"
-                  ></textarea>
-                  <label class="rn-l" [for]="'rc-' + r.repoId"
-                    >Run every time <span class="mu">one command per line, in order; it stops if one fails</span></label
-                  >
-                  <textarea
-                    #commandBox
-                    class="rn-ta"
-                    [id]="'rc-' + r.repoId"
-                    [rows]="rows(r.repoId, 'c')"
-                    placeholder="One command per line, for example&#10;pnpm build&#10;pnpm run dev"
-                    [value]="draft(r.repoId, 'c')"
-                    (input)="setDraft(r.repoId, 'c', commandBox.value)"
-                  ></textarea>
-                  <label class="rn-l" [for]="'ru-' + r.repoId"
-                    >Browser address <span class="mu">optional, opened once the app answers</span></label
-                  >
-                  <input
-                    #urlBox
-                    [id]="'ru-' + r.repoId"
-                    placeholder="for example http://localhost:4200"
-                    [value]="draft(r.repoId, 'u') || (r.running ? (r.runUrl ?? '') : '')"
-                    (input)="setDraft(r.repoId, 'u', urlBox.value)"
-                  />
-                  <div class="rn-b">
-                    @if (r.running) {
-                      <button class="out" (click)="restart(r.repoId)" title="Stop it and start it again">
-                        Restart
-                      </button>
-                      <button class="out" (click)="stopRun(r.repoId)">Stop</button>
-                    } @else {
-                      <button
-                        class="pri"
-                        [disabled]="!draft(r.repoId, 'c').trim()"
-                        (click)="run(r.repoId)"
-                        title="Run the commands in a terminal tab in this task's worktree"
+                @for (r of task().repos; track r.repoId) {
+                  <div class="rn" [class.merged]="r.merged">
+                    <div class="rn-h">
+                      <span [class]="'dot ' + (r.running ? 'WORKING' : 'IDLE')"></span><b>{{ r.name }}</b
+                      ><span class="mu">{{
+                        r.merged
+                          ? 'merged'
+                          : r.running
+                            ? 'running' + (r.runUrl ? ' on ' + r.runUrl.replace('http://', '') : '')
+                            : 'stopped'
+                      }}</span
+                      ><span class="sp"></span
+                      ><button
+                        class="ghost"
+                        title="Show this task's worktree folder in your file manager"
+                        (click)="openFolder(r.repoId, 'worktree')"
                       >
-                        Start
+                        Open folder
                       </button>
-                      @if (r.setupDone && draft(r.repoId, 's').trim()) {
+                    </div>
+                    @if (guessNote(r.repoId); as n) {
+                      <div class="mu" style="font-size:11px">{{ n }}</div>
+                    }
+                    @if (!r.merged) {
+                      <label class="rn-l" [for]="'rs-' + r.repoId"
+                        >Set up once <span class="mu">runs the first time only, in this task's worktree</span></label
+                      >
+                      <textarea
+                        #setupBox
+                        class="rn-ta"
+                        [id]="'rs-' + r.repoId"
+                        [rows]="rows(r.repoId, 's')"
+                        placeholder="One command per line, for example&#10;pnpm install"
+                        [value]="draft(r.repoId, 's')"
+                        (input)="setDraft(r.repoId, 's', setupBox.value)"
+                      ></textarea>
+                      <label class="rn-l" [for]="'rc-' + r.repoId"
+                        >Run every time
+                        <span class="mu">one command per line, in order; it stops if one fails</span></label
+                      >
+                      <textarea
+                        #commandBox
+                        class="rn-ta"
+                        [id]="'rc-' + r.repoId"
+                        [rows]="rows(r.repoId, 'c')"
+                        placeholder="One command per line, for example&#10;pnpm build&#10;pnpm run dev"
+                        [value]="draft(r.repoId, 'c')"
+                        (input)="setDraft(r.repoId, 'c', commandBox.value)"
+                      ></textarea>
+                      <label class="rn-l" [for]="'ru-' + r.repoId"
+                        >Browser address <span class="mu">optional, opened once the app answers</span></label
+                      >
+                      <input
+                        #urlBox
+                        [id]="'ru-' + r.repoId"
+                        placeholder="for example http://localhost:4200"
+                        [value]="draft(r.repoId, 'u') || (r.running ? (r.runUrl ?? '') : '')"
+                        (input)="setDraft(r.repoId, 'u', urlBox.value)"
+                      />
+                      <div class="rn-b">
+                        @if (r.running) {
+                          <button class="out" (click)="restart(r.repoId)" title="Stop it and start it again">
+                            Restart
+                          </button>
+                          <button class="out" (click)="stopRun(r.repoId)">Stop</button>
+                        } @else {
+                          <button
+                            class="pri"
+                            [disabled]="!draft(r.repoId, 'c').trim()"
+                            (click)="run(r.repoId)"
+                            title="Run the commands in a terminal tab in this task's worktree"
+                          >
+                            Start
+                          </button>
+                          @if (r.setupDone && draft(r.repoId, 's').trim()) {
+                            <button
+                              class="ghost"
+                              (click)="run(r.repoId, true)"
+                              title="Run the set up commands again, then start"
+                            >
+                              Set up again
+                            </button>
+                          }
+                        }
                         <button
                           class="ghost"
-                          (click)="run(r.repoId, true)"
-                          title="Run the set up commands again, then start"
+                          [disabled]="!(r.runUrl || runUrl(r.repoId))"
+                          (click)="openUrl(r.repoId)"
+                          title="Open the browser address now"
                         >
-                          Set up again
+                          Open in browser
                         </button>
-                      }
-                    }
-                    <button
-                      class="ghost"
-                      [disabled]="!(r.runUrl || runUrl(r.repoId))"
-                      (click)="openUrl(r.repoId)"
-                      title="Open the browser address now"
-                    >
-                      Open in browser
-                    </button>
-                    <span class="sp"></span>
-                    @if (dirty(r.repoId)) {
-                      <button class="out" (click)="saveRun(r.repoId)">Save</button>
+                        <span class="sp"></span>
+                        @if (dirty(r.repoId)) {
+                          <button class="out" (click)="saveRun(r.repoId)">Save</button>
+                        }
+                      </div>
                     }
                   </div>
                 }
-              </div>
-            }
-            <div class="mo-note">
-              Everything runs in one terminal tab inside the task's worktree, so it uses this task's code. Set up
-              commands run only the first time; the run commands run every time, one after another. Start opens the
-              browser address once it answers, for up to two minutes. Closing the tab also stops it.
-            </div>
-          } @else if (tab() === 'docs') {
-            <sy-documents [task]="task()" />
-          } @else if (tab() === 'models') {
-            <sy-models [task]="task()" />
-          } @else if (tab() === 'agents') {
-            <sy-subagents [task]="task()" />
-          } @else if (tab() === 'stats') {
-            <sy-stats [task]="task()" />
-          } @else if (tab() === 'progress') {
-            @if (prog(); as p) {
-              <div class="pg-top">
-                <b>{{
-                  p.current >= 0
-                    ? 'Step ' + (p.current + 1) + ' of ' + p.total
-                    : p.done === p.total
-                      ? 'All ' + p.total + ' steps done'
-                      : p.total + ' steps'
-                }}</b>
-                <span class="mu">{{ p.done }} done</span>
-              </div>
-              <div class="pg-bar"><i [style.width.%]="p.pct"></i></div>
-              @if (p.eta !== null && p.done < p.total) {
-                <div class="pg-eta">
-                  About {{ p.eta | duration }} left
-                  <span class="mu"
-                    >· rough, from the {{ p.sample }} finished {{ p.sample === 1 ? 'step' : 'steps' }}</span
-                  >
+                <div class="mo-note">
+                  Everything runs in one terminal tab inside the task's worktree, so it uses this task's code. Set up
+                  commands run only the first time; the run commands run every time, one after another. Start opens the
+                  browser address once it answers, for up to two minutes. Closing the tab also stops it.
                 </div>
-              } @else if (p.done < p.total && !p.file) {
-                <div class="mu pg-eta">Time estimate appears after the first step finishes.</div>
-              }
-              @if (p.waiting) {
-                <div class="mu">Paused while the agent waits for you.</div>
-              }
-              <div class="pg-list">
-                @for (s of p.steps; track $index) {
-                  <div
-                    class="pg-step"
-                    [class.cur]="s.state === 'in_progress'"
-                    [class.dn]="s.state === 'completed'"
-                    [class.lnk]="!!s.path"
-                    [attr.title]="s.path ? 'Open ' + s.path : null"
-                    (click)="s.path && openStep(s)"
-                  >
-                    <span class="pg-dot">{{
-                      s.state === 'completed' ? '✓' : s.state === 'in_progress' ? '●' : $index + 1
-                    }}</span>
-                    <span class="pg-tx">{{ s.text }}</span>
-                    @if (s.ms !== null) {
-                      <span class="mu pg-t">{{ s.ms | duration }}</span>
+              } @else if (tab() === 'docs') {
+                <sy-documents [task]="task()" />
+              } @else if (tab() === 'models') {
+                <sy-models [task]="task()" />
+              } @else if (tab() === 'agents') {
+                <sy-subagents [task]="task()" />
+              } @else if (tab() === 'stats') {
+                <sy-stats [task]="task()" />
+              } @else if (tab() === 'progress') {
+                @if (prog(); as p) {
+                  <div class="pg-top">
+                    <b>{{
+                      p.current >= 0
+                        ? 'Step ' + (p.current + 1) + ' of ' + p.total
+                        : p.done === p.total
+                          ? 'All ' + p.total + ' steps done'
+                          : p.total + ' steps'
+                    }}</b>
+                    <span class="mu">{{ p.done }} done</span>
+                  </div>
+                  <div class="pg-bar"><i [style.width.%]="p.pct"></i></div>
+                  @if (p.eta !== null && p.done < p.total) {
+                    <div class="pg-eta">
+                      About {{ p.eta | duration }} left
+                      <span class="mu"
+                        >· rough, from the {{ p.sample }} finished {{ p.sample === 1 ? 'step' : 'steps' }}</span
+                      >
+                    </div>
+                  } @else if (p.done < p.total && !p.file) {
+                    <div class="mu pg-eta">Time estimate appears after the first step finishes.</div>
+                  }
+                  @if (p.waiting) {
+                    <div class="mu">Paused while the agent waits for you.</div>
+                  }
+                  <div class="pg-list">
+                    @for (s of p.steps; track $index) {
+                      <div
+                        class="pg-step"
+                        [class.cur]="s.state === 'in_progress'"
+                        [class.dn]="s.state === 'completed'"
+                        [class.lnk]="!!s.path"
+                        [attr.title]="s.path ? 'Open ' + s.path : null"
+                        (click)="s.path && openStep(s)"
+                      >
+                        <span class="pg-dot">{{
+                          s.state === 'completed' ? '✓' : s.state === 'in_progress' ? '●' : $index + 1
+                        }}</span>
+                        <span class="pg-tx">{{ s.text }}</span>
+                        @if (s.ms !== null) {
+                          <span class="mu pg-t">{{ s.ms | duration }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                  @if (p.file; as f) {
+                    <div class="mu" style="margin-top:10px">
+                      Read from {{ f.kind === 'tickets' ? 'the ticket files in' : 'the checklist in' }}
+                      <code>{{ f.source }}</code>, because the agent has not sent a plan. Click a step to open it. It
+                      updates as the files change.
+                    </div>
+                  } @else {
+                    <div class="mu" style="margin-top:10px">
+                      Follows the agent's own plan. Agents only show steps if they write one, so ask for a plan (for
+                      example "work through SPEC.md step by step") if this stays empty.
+                    </div>
+                  }
+                } @else {
+                  <div class="empty">
+                    No plan yet. When the agent writes a step-by-step plan, it shows here with progress and a time
+                    estimate. Markdown tickets (files with a <code>Status:</code> line) or a checklist (<code
+                      >- [ ]</code
+                    >
+                    lines) in the repo are picked up too.
+                  </div>
+                }
+              } @else if (tab() === 'changes') {
+                <sy-changes [changes]="changes()" [repoName]="repoNameFn" (open)="diff($event.repoId, $event.path)" />
+                <div class="mu">
+                  Click a file to open the IDE diff. Click a line number on the right side to comment.
+                </div>
+              } @else if (tab() === 'review') {
+                @for (c of comments(); track c.id) {
+                  <div class="cm">
+                    <span class="mono mu">{{ repoName(c.repoId) }}/{{ c.filePath }}:{{ c.line }}</span
+                    ><span>{{ c.text }}</span>
+                    @if (c.sent) {
+                      <span class="ok">sent</span>
+                    } @else {
+                      <button class="ghost" style="align-self:flex-start;padding:0" (click)="remove(c)">Remove</button>
                     }
                   </div>
                 }
-              </div>
-              @if (p.file; as f) {
-                <div class="mu" style="margin-top:10px">
-                  Read from {{ f.kind === 'tickets' ? 'the ticket files in' : 'the checklist in' }}
-                  <code>{{ f.source }}</code>, because the agent has not sent a plan. Click a step to open it. It
-                  updates as the files change.
+                @if (!comments().length) {
+                  <div class="empty">No comments yet.</div>
+                }
+                <div style="margin-top:10px">
+                  <button class="pri" [disabled]="!unsent()" (click)="send()">Send {{ unsent() }} to agent</button>
+                  <div class="mu" style="margin-top:6px">
+                    Sent as a chat message when the agent is ready, otherwise typed into the agent terminal.
+                  </div>
                 </div>
               } @else {
-                <div class="mu" style="margin-top:10px">
-                  Follows the agent's own plan. Agents only show steps if they write one, so ask for a plan (for example
-                  "work through SPEC.md step by step") if this stays empty.
-                </div>
+                @for (r of task().repos; track r.repoId) {
+                  <section class="rc">
+                    <header class="rc-h">
+                      <b>{{ r.name }}</b>
+                      @if (r.isPrimary) {
+                        <span class="badge">primary</span>
+                      }
+                      <span class="sp"></span>
+                      <button
+                        class="ghost"
+                        title="Show this task's worktree folder in your file manager"
+                        (click)="openFolder(r.repoId, 'worktree')"
+                      >
+                        Open folder
+                      </button>
+                      <button
+                        class="ghost"
+                        title="Show the original repo folder in your file manager"
+                        (click)="openFolder(r.repoId, 'repo')"
+                      >
+                        Repo
+                      </button>
+                      <button
+                        class="ghost"
+                        title="Standing instructions for this repo"
+                        (click)="store.openInstructions(r.repoId)"
+                      >
+                        {{ hasInstr(r.repoId) ? 'Instructions ●' : 'Instructions' }}
+                      </button>
+                    </header>
+                    <div class="kv">
+                      <span class="k">Base</span><span class="v">{{ r.baseBranch }}</span>
+                    </div>
+                    @if (r.merged) {
+                      <div class="kv"><span class="k">Status</span><span class="v ok">merged</span></div>
+                    } @else if (r.error) {
+                      <div class="kv">
+                        <span class="k">Status</span><span class="v bad">{{ r.error }}</span>
+                      </div>
+                    } @else {
+                      <div class="kv">
+                        <span class="k">Changes</span
+                        ><span class="v"
+                          >{{ r.changed }} {{ r.changed === 1 ? 'file' : 'files' }} · {{ r.ahead }} ahead{{
+                            r.uncommitted ? ' · uncommitted' : ''
+                          }}</span
+                        >
+                      </div>
+                    }
+                  </section>
+                }
+                @for (r of task().readOnlyRepos; track r.repoId) {
+                  <section class="rc">
+                    <header class="rc-h">
+                      <b>{{ r.name }}</b> <span class="badge">read-only</span>
+                    </header>
+                    <div class="rc-n">
+                      The agent can read this repo for context. It has no worktree and is never committed or merged.
+                    </div>
+                  </section>
+                }
+                <section class="rc">
+                  <header class="rc-h">
+                    <b>Design folder</b><span class="sp"></span>
+                    <button class="out" (click)="setDesign()">
+                      {{ task().designDir ? 'Change' : 'Attach folder' }}
+                    </button>
+                    @if (task().designDir) {
+                      <button class="ghost" (click)="clearDesign()">Remove</button>
+                    }
+                  </header>
+                  <div class="kv">
+                    <span class="k">Folder</span><span class="v mono">{{ task().designDir || 'None attached' }}</span>
+                  </div>
+                  <div class="rc-n">
+                    The agent is told about it when its session starts. Use Restart agent or New session to apply a
+                    change.
+                  </div>
+                </section>
+                @if (task().ideDatabase) {
+                  <section class="rc">
+                    <header class="rc-h"><b>Database</b> <span class="badge">WebStorm MCP</span></header>
+                    @if (task().databaseHint) {
+                      <div class="kv">
+                        <span class="k">Data source</span><span class="v">{{ task().databaseHint }}</span>
+                      </div>
+                    }
+                    <div class="rc-n">
+                      The agent can inspect it with the IDE's database tools. Queries are read-only by instruction.
+                    </div>
+                  </section>
+                }
+                <section class="rc">
+                  <header class="rc-h"><b>Task</b></header>
+                  <div class="kv">
+                    <span class="k">Branch</span><span class="v mono">{{ task().branch }}</span>
+                  </div>
+                  <div class="kv">
+                    <span class="k">Port offset</span><span class="v">{{ task().portOffset }}</span>
+                  </div>
+                </section>
+                @if (task().status !== 'DONE') {
+                  <div class="rc-x">
+                    <button class="dng out" [disabled]="discarding() === task().id" (click)="confirmDiscard.set(true)">
+                      {{ discarding() === task().id ? 'Discarding…' : 'Discard task' }}
+                    </button>
+                  </div>
+                }
               }
-            } @else {
-              <div class="empty">
-                No plan yet. When the agent writes a step-by-step plan, it shows here with progress and a time estimate.
-                Markdown tickets (files with a <code>Status:</code> line) or a checklist (<code>- [ ]</code> lines) in
-                the repo are picked up too.
-              </div>
-            }
-          } @else if (tab() === 'changes') {
-            <sy-changes [changes]="changes()" [repoName]="repoNameFn" (open)="diff($event.repoId, $event.path)" />
-            <div class="mu">Click a file to open the IDE diff. Click a line number on the right side to comment.</div>
-          } @else if (tab() === 'review') {
-            @for (c of comments(); track c.id) {
-              <div class="cm">
-                <span class="mono mu">{{ repoName(c.repoId) }}/{{ c.filePath }}:{{ c.line }}</span
-                ><span>{{ c.text }}</span>
-                @if (c.sent) {
-                  <span class="ok">sent</span>
-                } @else {
-                  <button class="ghost" style="align-self:flex-start;padding:0" (click)="remove(c)">Remove</button>
-                }
-              </div>
-            }
-            @if (!comments().length) {
-              <div class="empty">No comments yet.</div>
-            }
-            <div style="margin-top:10px">
-              <button class="pri" [disabled]="!unsent()" (click)="send()">Send {{ unsent() }} to agent</button>
-              <div class="mu" style="margin-top:6px">
-                Sent as a chat message when the agent is ready, otherwise typed into the agent terminal.
-              </div>
-            </div>
-          } @else {
-            @for (r of task().repos; track r.repoId) {
-              <section class="rc">
-                <header class="rc-h">
-                  <b>{{ r.name }}</b>
-                  @if (r.isPrimary) {
-                    <span class="badge">primary</span>
-                  }
-                  <span class="sp"></span>
-                  <button
-                    class="ghost"
-                    title="Show this task's worktree folder in your file manager"
-                    (click)="openFolder(r.repoId, 'worktree')"
-                  >
-                    Open folder
-                  </button>
-                  <button
-                    class="ghost"
-                    title="Show the original repo folder in your file manager"
-                    (click)="openFolder(r.repoId, 'repo')"
-                  >
-                    Repo
-                  </button>
-                  <button
-                    class="ghost"
-                    title="Standing instructions for this repo"
-                    (click)="store.openInstructions(r.repoId)"
-                  >
-                    {{ hasInstr(r.repoId) ? 'Instructions ●' : 'Instructions' }}
-                  </button>
-                </header>
-                <div class="kv">
-                  <span class="k">Base</span><span class="v">{{ r.baseBranch }}</span>
-                </div>
-                @if (r.merged) {
-                  <div class="kv"><span class="k">Status</span><span class="v ok">merged</span></div>
-                } @else if (r.error) {
-                  <div class="kv">
-                    <span class="k">Status</span><span class="v bad">{{ r.error }}</span>
-                  </div>
-                } @else {
-                  <div class="kv">
-                    <span class="k">Changes</span
-                    ><span class="v"
-                      >{{ r.changed }} {{ r.changed === 1 ? 'file' : 'files' }} · {{ r.ahead }} ahead{{
-                        r.uncommitted ? ' · uncommitted' : ''
-                      }}</span
-                    >
-                  </div>
-                }
-              </section>
-            }
-            @for (r of task().readOnlyRepos; track r.repoId) {
-              <section class="rc">
-                <header class="rc-h">
-                  <b>{{ r.name }}</b> <span class="badge">read-only</span>
-                </header>
-                <div class="rc-n">
-                  The agent can read this repo for context. It has no worktree and is never committed or merged.
-                </div>
-              </section>
-            }
-            <section class="rc">
-              <header class="rc-h">
-                <b>Design folder</b><span class="sp"></span>
-                <button class="out" (click)="setDesign()">{{ task().designDir ? 'Change' : 'Attach folder' }}</button>
-                @if (task().designDir) {
-                  <button class="ghost" (click)="clearDesign()">Remove</button>
-                }
-              </header>
-              <div class="kv">
-                <span class="k">Folder</span><span class="v mono">{{ task().designDir || 'None attached' }}</span>
-              </div>
-              <div class="rc-n">
-                The agent is told about it when its session starts. Use Restart agent or New session to apply a change.
-              </div>
-            </section>
-            @if (task().ideDatabase) {
-              <section class="rc">
-                <header class="rc-h"><b>Database</b> <span class="badge">WebStorm MCP</span></header>
-                @if (task().databaseHint) {
-                  <div class="kv">
-                    <span class="k">Data source</span><span class="v">{{ task().databaseHint }}</span>
-                  </div>
-                }
-                <div class="rc-n">
-                  The agent can inspect it with the IDE's database tools. Queries are read-only by instruction.
-                </div>
-              </section>
-            }
-            <section class="rc">
-              <header class="rc-h"><b>Task</b></header>
-              <div class="kv">
-                <span class="k">Branch</span><span class="v mono">{{ task().branch }}</span>
-              </div>
-              <div class="kv">
-                <span class="k">Port offset</span><span class="v">{{ task().portOffset }}</span>
-              </div>
-            </section>
-            @if (task().status !== 'DONE') {
-              <div class="rc-x">
-                <button class="dng out" [disabled]="discarding() === task().id" (click)="confirmDiscard.set(true)">
-                  {{ discarding() === task().id ? 'Discarding…' : 'Discard task' }}
-                </button>
-              </div>
-            }
-          }
-        </div>
+            </ng-template>
+          </div>
+        }
       </aside>
     }
     @if (confirmDiscard()) {
@@ -482,9 +520,12 @@ export class TaskView {
   readonly changes = linkedSignal<string, RepoChangesDto[]>({ source: this.taskId, computation: () => [] });
   readonly comments = linkedSignal<string, CommentDto[]>({ source: this.taskId, computation: () => [] });
   private readonly order = new ReplyOrder();
-  readonly tab = signal<'progress' | 'changes' | 'review' | 'repos' | 'run' | 'docs' | 'models' | 'stats' | 'agents'>(
-    'changes',
-  );
+  protected readonly sideTabs = SIDE_TABS;
+  readonly tab = signal<SideTab>('changes');
+  protected show(tab: string | undefined): void {
+    const known = SIDE_TABS.find((t) => t === tab);
+    if (known) this.tab.set(known);
+  }
   private readonly now = signal(Date.now());
   readonly prog = computed(() => {
     const chat = this.store.chats()[this.task().id];

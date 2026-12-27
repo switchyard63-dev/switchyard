@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Choice, Segmented } from './shared/ui/segmented';
 import { Store } from './store';
 import { TOOL_VIEWS } from './tool-rows';
 import { THEMES } from './themes';
@@ -34,14 +35,18 @@ export class WorkspaceDialog {
 
 @Component({
   selector: 'sy-repo-dialog',
+  imports: [Segmented],
   template: `<div class="ov" (click)="close()">
     <div class="dlg" (click)="$event.stopPropagation()">
       <h2>Add repo</h2>
       <div class="bar">
-        <span class="ps-seg" role="group" aria-label="What to add">
-          <button [class.on]="mode() === 'add'" (click)="setMode('add')">Existing folder</button>
-          <button [class.on]="mode() === 'new'" (click)="setMode('new')">New project</button>
-        </span>
+        <sy-segmented
+          class="ps-seg"
+          label="What to add"
+          [options]="modes"
+          [value]="mode()"
+          (valueChange)="setMode($event)"
+        />
       </div>
       @if (mode() === 'add') {
         <div class="sub">Pick the folder of a project. If it is not a git repository yet, you can create one here.</div>
@@ -122,6 +127,10 @@ export class WorkspaceDialog {
 })
 export class RepoDialog {
   private store = inject(Store);
+  protected readonly modes: readonly Choice<'add' | 'new'>[] = [
+    { id: 'add', label: 'Existing folder' },
+    { id: 'new', label: 'New project' },
+  ];
   mode = signal<'add' | 'new'>('add');
   path = signal('');
   name = signal('');
@@ -227,19 +236,19 @@ export class RepoDialog {
 
 @Component({
   selector: 'sy-new-task',
+  imports: [Segmented],
   template: `<div class="ov" (click)="close()">
     <div class="dlg nt" (click)="$event.stopPropagation()">
       <h2>New task</h2>
       <div class="sub">One worktree per repo you edit, all on the same branch, and one agent session.</div>
 
-      <div class="nt-agents">
-        <button type="button" class="nt-agent" [class.on]="agent() === 'copilot'" (click)="pickAgent('copilot')">
-          <b>GitHub Copilot CLI</b><span>Uses your Copilot Enterprise login</span>
-        </button>
-        <button type="button" class="nt-agent" [class.on]="agent() === 'claude'" (click)="pickAgent('claude')">
-          <b>Claude Code</b><span>Uses your Claude sign-in</span>
-        </button>
-      </div>
+      <sy-segmented
+        class="nt-agents"
+        label="Agent"
+        [options]="agents"
+        [value]="agent()"
+        (valueChange)="pickAgent($event)"
+      />
 
       <div class="nt-two">
         <div>
@@ -290,32 +299,13 @@ export class RepoDialog {
                 {{ primary() === r.id ? '★ Starts here' : '☆ Start here' }}
               </button>
             }
-            <div class="seg">
-              <button
-                type="button"
-                [class.on]="mode(r.id) === 'off'"
-                title="Not part of this task"
-                (click)="setMode(r.id, 'off')"
-              >
-                Skip
-              </button>
-              <button
-                type="button"
-                [class.on]="mode(r.id) === 'edit'"
-                title="Gets a worktree; the agent can change it"
-                (click)="setMode(r.id, 'edit')"
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                [class.on]="mode(r.id) === 'read'"
-                title="The agent can read it for context but not change it. No worktree or branch."
-                (click)="setMode(r.id, 'read')"
-              >
-                Read only
-              </button>
-            </div>
+            <sy-segmented
+              class="seg"
+              [label]="'Use of ' + r.name"
+              [options]="repoModes"
+              [value]="mode(r.id)"
+              (valueChange)="setMode(r.id, $event)"
+            />
           </div>
           @if (emptyOf(r.id); as e) {
             <div class="nt-empty">
@@ -408,6 +398,19 @@ export class RepoDialog {
 })
 export class NewTaskDialog {
   readonly store = inject(Store);
+  protected readonly agents: readonly Choice<'copilot' | 'claude'>[] = [
+    { id: 'copilot', label: 'GitHub Copilot CLI', note: 'Uses your Copilot Enterprise login' },
+    { id: 'claude', label: 'Claude Code', note: 'Uses your Claude sign-in' },
+  ];
+  protected readonly repoModes: readonly Choice<'off' | 'edit' | 'read'>[] = [
+    { id: 'off', label: 'Skip', tip: 'Not part of this task' },
+    { id: 'edit', label: 'Edit', tip: 'Gets a worktree; the agent can change it' },
+    {
+      id: 'read',
+      label: 'Read only',
+      tip: 'The agent can read it for context but not change it. No worktree or branch.',
+    },
+  ];
   agent = signal<'copilot' | 'claude'>(NewTaskDialog.lastAgent());
   static lastAgent(): 'copilot' | 'claude' {
     try {
@@ -558,35 +561,27 @@ export class NewTaskDialog {
 
 @Component({
   selector: 'sy-settings-dialog',
+  imports: [Segmented],
   template: `<div class="ov" (click)="close()">
     <div class="dlg" (click)="$event.stopPropagation()">
       <h2>Settings</h2>
       <label class="k">Theme</label>
-      <div class="themes" role="radiogroup" aria-label="Theme">
-        @for (t of themes; track t.id) {
-          <button
-            class="theme-c"
-            role="radio"
-            [class.on]="store.theme() === t.id"
-            [attr.aria-checked]="store.theme() === t.id"
-            (click)="store.setTheme(t.id)"
-          >
-            <span class="theme-sw">
-              @for (c of t.swatch; track $index) {
-                <i [style.background]="c"></i>
-              }
-            </span>
-            <b>{{ t.name }}</b><span class="mu">{{ t.tip }}</span>
-          </button>
-        }
-      </div>
+      <sy-segmented
+        class="themes"
+        label="Theme"
+        [options]="themes"
+        [value]="store.theme()"
+        (valueChange)="store.setTheme($event)"
+      />
       <label class="k">Commands in chat</label>
       <div class="bar">
-        <span class="ps-seg" role="group" aria-label="Command view">
-          @for (v of toolViews; track v[0]) {
-            <button [class.on]="store.toolView() === v[0]" (click)="store.setToolView(v[0])">{{ v[1] }}</button>
-          }
-        </span>
+        <sy-segmented
+          class="ps-seg"
+          label="Command view"
+          [options]="toolViews"
+          [value]="store.toolView()"
+          (valueChange)="store.setToolView($event)"
+        />
       </div>
       <div class="sub">{{ toolViewTip() }}</div>
       <label class="k">Copilot CLI command</label>
@@ -655,8 +650,8 @@ export class NewTaskDialog {
 })
 export class SettingsDialog {
   readonly store = inject(Store);
-  readonly toolViews = TOOL_VIEWS;
-  readonly themes = THEMES;
+  protected readonly toolViews = TOOL_VIEWS.map(([id, label]) => ({ id, label }));
+  protected readonly themes = THEMES.map((t) => ({ id: t.id, label: t.name, note: t.tip, swatch: t.swatch }));
   toolViewTip() {
     return TOOL_VIEWS.find((v) => v[0] === this.store.toolView())?.[2] ?? '';
   }

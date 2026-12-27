@@ -129,6 +129,41 @@ button.pri:disabled {
   background: var(--mut);
   box-shadow: none;
 }
+/* Radio buttons drawn as buttons. The real control covers its label, unseen, so clicks and focus still land on it. */
+:where(sy-segmented) label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--rs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+:where(sy-segmented) label:hover {
+  background: var(--mut);
+}
+:where(sy-segmented) label:has(:disabled),
+:where(sy-segmented) label:has(:disabled):hover {
+  background: transparent;
+  color: var(--qfg);
+  cursor: not-allowed;
+}
+sy-segmented input[type='radio'] {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: inherit;
+  --focus-offset: -2px;
+}
 input,
 select,
 textarea {
@@ -480,7 +515,7 @@ code,
 .tab:hover {
   color: var(--fg);
 }
-.tab.on {
+.tab:has([aria-selected='true']) {
   background: var(--bg);
   color: var(--fg);
 }
@@ -627,6 +662,9 @@ code,
   white-space: nowrap;
   flex: none;
 }
+.rs .rt .rt-l {
+  display: contents;
+}
 .rs .rt .sp {
   flex: 1;
 }
@@ -634,9 +672,15 @@ code,
   flex: none;
   padding: 3px 6px;
 }
-.rs .rt button.on {
+.rs .rt button[aria-selected='true'] {
   background: var(--mut);
   color: var(--fg);
+}
+.rs .rb2:focus-visible {
+  outline-offset: -2px;
+}
+.rs .rb2[inert] {
+  display: none;
 }
 .rs .rb2 {
   flex: 1;
@@ -1108,12 +1152,45 @@ pre {
   user-select: none;
   white-space: nowrap;
 }
+.tab {
+  position: relative;
+}
+/* Only names its tabs (aria-owns). Out of the flow, so it takes no gap. */
+.tabs > [role='tablist'] {
+  position: absolute;
+}
+.tab-b,
+.tab-b:hover {
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+}
+/* The whole pill opens the Task, not only its text, and shows the focus. */
+.tab-b::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--rs);
+}
+.tab-b {
+  outline: none;
+}
+.tab:has(> .tab-b:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
 .tab .tl {
   max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .tab .x {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  border: 0;
   width: 16px;
   height: 16px;
   display: inline-flex;
@@ -1127,7 +1204,7 @@ pre {
 }
 .tab:hover .x,
 .tab:has(:focus-visible) .x,
-.tab.on .x {
+.tab:has([aria-selected='true']) .x {
   opacity: 1;
 }
 .tab .x:hover {
@@ -1229,12 +1306,12 @@ sy-chat {
   overflow: hidden;
   margin-right: 6px;
 }
-.seg button {
+.seg label {
   border-radius: 0;
   padding: 2px 9px;
   color: var(--mfg);
 }
-.seg button.on {
+.seg label:has(:checked) {
   background: var(--mut);
   color: var(--fg);
 }
@@ -1301,7 +1378,7 @@ sy-chat {
   max-width: 320px;
   text-align: center;
 }
-.tab.in:not(.on) {
+.tab.in:not(:has([aria-selected='true'])) {
   box-shadow: inset 0 -2px 0 var(--bd2);
 }
 
@@ -1326,7 +1403,7 @@ sy-chat {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
-.nt-agent {
+.nt-agents label {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1337,11 +1414,11 @@ sy-chat {
   text-align: left;
   white-space: normal;
 }
-.nt-agent span {
+.nt-agents label span {
   color: var(--mfg);
   font-size: 11.5px;
 }
-.nt-agent.on {
+.nt-agents label:has(:checked) {
   border-color: var(--fg);
   background: var(--mut);
 }
@@ -1396,7 +1473,7 @@ sy-chat {
 .nt-repo .seg {
   margin: 0;
 }
-.nt-repo .seg button {
+.nt-repo .seg label {
   padding: 3px 11px;
   font-size: 12px;
 }
@@ -1547,7 +1624,7 @@ sy-chat {
   pointer-events: none;
   transition: all 0.08s;
 }
-.tab.in:not(.on) {
+.tab.in:not(:has([aria-selected='true'])) {
   box-shadow: inset 0 -2px 0 var(--bd2);
 }
 .trow[draggable='true'] {
@@ -1873,7 +1950,7 @@ button.mo:disabled {
   gap: 3px;
   margin: 0 0 6px;
 }
-.ef button {
+.ef label {
   flex: 1 1 0;
   display: flex;
   align-items: center;
@@ -1890,12 +1967,12 @@ button.mo:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ef button.on {
+.ef label:has(:checked) {
   background: var(--mut);
   color: var(--fg);
   border-color: var(--blue2);
 }
-.ef button:disabled:not(.on) {
+.ef label:has(:disabled:not(:checked)) {
   color: var(--qfg);
 }
 .slash .tag {
@@ -2039,13 +2116,13 @@ button.mo:disabled {
   display: flex;
   gap: 2px;
 }
-.st-chips button {
+.st-chips label {
   padding: 1px 7px;
   font-size: 11px;
   color: var(--mfg);
   border-radius: 5px;
 }
-.st-chips button.on {
+.st-chips label:has(:checked) {
   background: var(--mut);
   color: var(--fg);
 }
@@ -2458,7 +2535,7 @@ button.mo:disabled {
   cursor: pointer;
 }
 .pk-b:hover:not(:disabled),
-.pk-b.open {
+.pk-b[aria-expanded='true'] {
   border-color: var(--bd2);
   color: var(--fg);
   background: var(--mut);
@@ -2469,7 +2546,7 @@ button.mo:disabled {
 .pk-b svg {
   transition: transform 0.12s;
 }
-.pk-b.open svg {
+.pk-b[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
 .pk-m {
@@ -2501,12 +2578,18 @@ button.mo:disabled {
   font: inherit;
   font-size: 12px;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
+}
+.pk-b.keys ~ .pk-m [data-active='true'],
+.wsm-b.keys ~ .wsm-l [data-active='true'] {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 .pk-o:hover {
   background: var(--mut);
 }
-.pk-o.on {
+.pk-o[aria-selected='true'] {
   background: var(--mut);
   box-shadow: inset 2px 0 0 var(--blue2);
 }
@@ -2558,7 +2641,10 @@ button.mo:disabled {
   margin: 4px 0 8px;
   flex-wrap: wrap;
 }
-.sortbar button {
+.sortbar sy-segmented {
+  display: contents;
+}
+.sortbar label {
   padding: 3px 8px;
   font-size: 11px;
   border: 1px solid var(--bd);
@@ -2566,7 +2652,7 @@ button.mo:disabled {
   background: transparent;
   color: var(--mfg);
 }
-.sortbar button.on {
+.sortbar label:has(:checked) {
   background: var(--mut);
   color: var(--fg);
   border-color: var(--blue2);
@@ -2722,6 +2808,7 @@ button.mo:disabled {
   }
 }
 button,
+sy-segmented label,
 .pk-b,
 .chip,
 .th,
@@ -2737,7 +2824,8 @@ select {
     opacity 0.15s ease,
     transform 0.12s ease;
 }
-button:not(:disabled):not(.trh):not(.stpb):not(.chv-rh):not(.chv-gh):not(.wsm-b):not(.wsm-i):active {
+button:not(:disabled):not(.trh):not(.stpb):not(.chv-rh):not(.chv-gh):not(.wsm-b):not(.tab-b):active,
+sy-segmented label:not(:has(:disabled)):active {
   transform: scale(0.97);
 }
 .umsg > div,
@@ -2796,7 +2884,7 @@ html {
   flex-wrap: wrap;
   gap: 4px;
 }
-.ps-metric button {
+.ps-metric label {
   background: transparent;
   border: 1px solid var(--bd2);
   color: var(--mfg);
@@ -2805,7 +2893,7 @@ html {
   font-size: 11.5px;
   cursor: pointer;
 }
-.ps-metric button.on {
+.ps-metric label:has(:checked) {
   background: var(--mut);
   color: var(--fg);
   border-color: var(--fg);
@@ -3380,7 +3468,7 @@ html {
   border-radius: 6px;
   overflow: hidden;
 }
-.ghostrow .seg button {
+.ghostrow .seg label {
   background: none;
   border: 0;
   color: var(--mfg);
@@ -3388,7 +3476,7 @@ html {
   font-size: 11px;
   cursor: pointer;
 }
-.ghostrow .seg button.on {
+.ghostrow .seg label:has(:checked) {
   background: rgba(127, 127, 127, 0.25);
   color: var(--fg);
 }
@@ -3587,7 +3675,7 @@ html {
   border-radius: 999px;
   overflow: hidden;
 }
-.ps-seg button {
+.ps-seg label {
   background: transparent;
   border: 0;
   color: var(--mfg);
@@ -3595,7 +3683,7 @@ html {
   font-size: 11.5px;
   cursor: pointer;
 }
-.ps-seg button.on {
+.ps-seg label:has(:checked) {
   background: var(--mut);
   color: var(--fg);
 }
@@ -4081,7 +4169,7 @@ sy-md {
   flex-wrap: wrap;
   margin-bottom: 8px;
 }
-.chv-tools .ps-seg button {
+.chv-tools .ps-seg label {
   padding: 3px 8px;
   font-size: 11px;
 }
@@ -4236,11 +4324,6 @@ sy-md {
 .wsm-b[aria-expanded='true'] .wsm-c {
   transform: rotate(180deg);
 }
-.wsm-x {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-}
 .wsm-l {
   position: absolute;
   z-index: 41;
@@ -4257,6 +4340,12 @@ sy-md {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
 }
 .wsm-i {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
   width: 100%;
   justify-content: space-between;
   font-weight: 400;
@@ -4264,7 +4353,10 @@ sy-md {
   border-radius: 6px;
   text-align: left;
 }
-.wsm-i.on {
+.wsm-i:hover {
+  background: var(--mut);
+}
+.wsm-i[aria-selected='true'] {
   background: var(--mut);
   font-weight: 500;
 }
@@ -4402,7 +4494,7 @@ sy-md {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-.theme-c {
+.themes label {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
@@ -4414,18 +4506,18 @@ sy-md {
   white-space: normal;
   font-weight: 400;
 }
-.theme-c b {
+.themes label b {
   font-weight: 600;
   font-size: 12.5px;
 }
-.theme-c .mu {
+.themes label .mu {
   font-size: 11.5px;
   line-height: 1.45;
 }
-.theme-c:hover {
+.themes label:hover {
   background: var(--mut);
 }
-.theme-c.on {
+.themes label:has(:checked) {
   border-color: var(--blue2);
   box-shadow: inset 0 0 0 1px var(--blue2);
 }
@@ -4536,48 +4628,48 @@ html[data-theme='neon'] {
 :where(html[data-theme='neon']) .rail button.on {
   background: rgba(61, 139, 255, 0.16);
 }
-:where(html[data-theme='neon']) .rs .rt button:nth-of-type(1).on {
+:where(html[data-theme='neon']) .rs .rt button:nth-of-type(1)[aria-selected='true'] {
   background: rgba(61, 139, 255, 0.2);
   color: var(--blue-tx);
 }
-:where(html[data-theme='neon']) .rs .rt button:nth-of-type(2).on {
+:where(html[data-theme='neon']) .rs .rt button:nth-of-type(2)[aria-selected='true'] {
   background: rgba(255, 176, 32, 0.2);
   color: #ffb020;
 }
-:where(html[data-theme='neon']) .rs .rt button:nth-of-type(3).on {
+:where(html[data-theme='neon']) .rs .rt button:nth-of-type(3)[aria-selected='true'] {
   background: rgba(177, 77, 255, 0.2);
   color: var(--violet-tx);
 }
-:where(html[data-theme='neon']) .rs .rt button:nth-of-type(4).on {
+:where(html[data-theme='neon']) .rs .rt button:nth-of-type(4)[aria-selected='true'] {
   background: rgba(25, 230, 140, 0.2);
   color: #19e68c;
 }
-:where(html[data-theme='neon']) .rs .rt button:nth-of-type(5).on {
+:where(html[data-theme='neon']) .rs .rt button:nth-of-type(5)[aria-selected='true'] {
   background: rgba(0, 229, 255, 0.2);
   color: #00e5ff;
 }
-:where(html[data-theme='neon']) .rs .rt button:nth-of-type(6).on {
+:where(html[data-theme='neon']) .rs .rt button:nth-of-type(6)[aria-selected='true'] {
   background: rgba(255, 61, 154, 0.2);
   color: var(--pink-tx);
 }
-:where(html[data-theme='neon']) .rs .rt button:nth-of-type(7).on {
+:where(html[data-theme='neon']) .rs .rt button:nth-of-type(7)[aria-selected='true'] {
   background: rgba(61, 139, 255, 0.2);
   color: var(--blue-tx);
 }
-:where(html[data-theme='neon']) .rs .rt button:nth-of-type(8).on {
+:where(html[data-theme='neon']) .rs .rt button:nth-of-type(8)[aria-selected='true'] {
   background: rgba(255, 176, 32, 0.2);
   color: #ffb020;
 }
-:where(html[data-theme='neon']) .rs .rt button:nth-of-type(9).on {
+:where(html[data-theme='neon']) .rs .rt button:nth-of-type(9)[aria-selected='true'] {
   background: rgba(177, 77, 255, 0.2);
   color: var(--violet-tx);
 }
-:where(html[data-theme='neon']) .tab.on,
-:where(html[data-theme='neon']) .ps-seg button.on,
-:where(html[data-theme='neon']) .seg button.on,
-:where(html[data-theme='neon']) .ef button.on,
-:where(html[data-theme='neon']) .st-chips button.on,
-:where(html[data-theme='neon']) .ghostrow .seg button.on {
+:where(html[data-theme='neon']) .tab:has([aria-selected='true']),
+:where(html[data-theme='neon']) .ps-seg label:has(:checked),
+:where(html[data-theme='neon']) .seg label:has(:checked),
+:where(html[data-theme='neon']) .ef label:has(:checked),
+:where(html[data-theme='neon']) .st-chips label:has(:checked),
+:where(html[data-theme='neon']) .ghostrow .seg label:has(:checked) {
   background: rgba(61, 139, 255, 0.2);
   color: var(--blue-tx);
 }
@@ -4658,7 +4750,7 @@ html[data-theme='neon'] {
   --kc: #00e5ff;
 }
 :where(html[data-theme='neon']) .wsm-b:hover,
-:where(html[data-theme='neon']) .wsm-i.on {
+:where(html[data-theme='neon']) .wsm-i[aria-selected='true'] {
   background: rgba(61, 139, 255, 0.16);
 }
 :where(html[data-theme='neon']) .working {
@@ -4670,8 +4762,8 @@ html[data-theme='neon'] {
 :where(html[data-theme='neon']) .pg-bar i {
   box-shadow: 0 0 10px rgba(61, 139, 255, 0.6);
 }
-:where(html[data-theme='neon']) .rs .rt button.on,
-:where(html[data-theme='neon']) .tab.on {
+:where(html[data-theme='neon']) .rs .rt button[aria-selected='true'],
+:where(html[data-theme='neon']) .tab:has([aria-selected='true']) {
   box-shadow: 0 0 12px rgba(61, 139, 255, 0.25);
 }
 

@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { Pick } from './picker';
+import { OptionPicker } from './shared/ui/option-picker';
+import { Segmented } from './shared/ui/segmented';
 import { TokensPipe, tokens } from './shared/format/tokens';
 import { Store } from './store';
 import { ArenaRow, CatalogModel, ChatDto, ModelOpt, TaskDto } from './types';
@@ -21,23 +22,19 @@ const FAMILIES = ['sonnet', 'opus', 'haiku', 'fable', 'mythos'];
 
 @Component({
   selector: 'sy-models',
-  imports: [DecimalPipe, Pick, TokensPipe],
+  imports: [DecimalPipe, OptionPicker, Segmented, TokensPipe],
   host: { style: 'display:block' },
   template: `
     @if (efforts().length) {
       <div class="mo-h"><b>Effort</b> <span class="mu">how hard the agent thinks</span></div>
-      <div class="ef">
-        @for (e of efforts(); track e.id) {
-          <button
-            [class.on]="e.id === effort()"
-            [disabled]="!canPick()"
-            [title]="e.description ?? ''"
-            (click)="setEffort(e)"
-          >
-            {{ e.name }}
-          </button>
-        }
-      </div>
+      <sy-segmented
+        class="ef"
+        label="Effort"
+        [options]="effortChoices()"
+        [value]="effort()"
+        [disabled]="!canPick()"
+        (valueChange)="setEffort($event)"
+      />
       <div class="mo-note">Higher effort is slower and uses more tokens. It applies from your next message.</div>
     } @else if (chat()?.state === 'READY' || chat()?.state === 'WORKING' || chat()?.state === 'WAITING') {
       <div class="mo-note">This agent does not offer an effort setting over ACP.</div>
@@ -52,6 +49,7 @@ const FAMILIES = ['sonnet', 'opus', 'haiku', 'fable', 'mythos'];
           [options]="subOptions()"
           [value]="subModel()"
           fallback="Same as the main model"
+          label="Sub-agent model"
           title="Model your sub-agents run on"
           (picked)="setSub($event)"
         />
@@ -99,11 +97,9 @@ const FAMILIES = ['sonnet', 'opus', 'haiku', 'fable', 'mythos'];
             : 'You can switch again when the agent has finished its turn.'
         }}
       </div>
-      <div class="sortbar" role="group" aria-label="Sort models">
+      <div class="sortbar">
         <span class="mu">Sort</span>
-        @for (s of sorts; track s.id) {
-          <button [class.on]="sort() === s.id" [title]="s.tip" (click)="sort.set(s.id)">{{ s.name }}</button>
-        }
+        <sy-segmented label="Sort models" [options]="sorts" [value]="sort()" (valueChange)="sort.set($event)" />
       </div>
       @for (m of sortedOpts(); track m.id) {
         @let st = stats(m);
@@ -200,17 +196,21 @@ export class Models {
   readonly cat = computed(() => this.store.catalog());
   readonly efforts = computed<ModelOpt[]>(() => this.chat()?.usage?.efforts ?? []);
   readonly effort = computed(() => this.chat()?.usage?.effortId ?? null);
-  async setEffort(e: ModelOpt) {
+  protected readonly effortChoices = computed(() =>
+    this.efforts().map((e) => ({ id: e.id, label: e.name, tip: e.description })),
+  );
+  async setEffort(value: string) {
     const taskId = this.task().id;
-    await this.store.run('chatSetEffort', { taskId, value: e.id }, 'Effort set to ' + e.name);
+    const name = this.efforts().find((e) => e.id === value)?.name ?? value;
+    await this.store.run('chatSetEffort', { taskId, value }, 'Effort set to ' + name);
     this.store.loadChat(taskId);
   }
-  readonly sorts: { id: 'agent' | 'best' | 'coding' | 'cheap' | 'ctx'; name: string; tip: string }[] = [
-    { id: 'agent', name: 'Default', tip: "The agent's own order" },
-    { id: 'best', name: 'Best', tip: 'Highest overall Arena rating first' },
-    { id: 'coding', name: 'Coding', tip: 'Highest Arena coding rating first' },
-    { id: 'cheap', name: 'Cheapest', tip: 'Lowest price per million tokens first (input plus output)' },
-    { id: 'ctx', name: 'Context', tip: 'Largest context window first' },
+  readonly sorts: { id: 'agent' | 'best' | 'coding' | 'cheap' | 'ctx'; label: string; tip: string }[] = [
+    { id: 'agent', label: 'Default', tip: "The agent's own order" },
+    { id: 'best', label: 'Best', tip: 'Highest overall Arena rating first' },
+    { id: 'coding', label: 'Coding', tip: 'Highest Arena coding rating first' },
+    { id: 'cheap', label: 'Cheapest', tip: 'Lowest price per million tokens first (input plus output)' },
+    { id: 'ctx', label: 'Context', tip: 'Largest context window first' },
   ];
   readonly sort = signal<'agent' | 'best' | 'coding' | 'cheap' | 'ctx'>('agent');
   /** Models without data for the chosen sort go last, in the agent's own order. */
