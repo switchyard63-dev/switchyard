@@ -8,7 +8,8 @@ import { PinStore } from '../../core/state/pin-store';
 import { Chat } from './chat';
 
 describe('Side threads', () => {
-  const task = aTask();
+  const task = aTask(),
+    other = aTask({ id: 't2' });
   const answer = 'Because of   the\nquotes. ' + 'More words. '.repeat(30).trim();
   const answered: SideDto = {
     state: 'READY',
@@ -27,15 +28,18 @@ describe('Side threads', () => {
   async function show(sides: Record<string, SideDto> = {}): Promise<void> {
     const items = [aChatItem({ id: 'm1', text: 'I changed the form' }), aChatItem({ id: 'm2', text: 'Tests pass' })];
     bridge = new FakeBridge()
-      .answer('getState', anAppState({ tasks: [task] }))
+      .answer('getState', anAppState({ tasks: [task, other] }))
       .answer('chatGet', aChat({ items, sides }))
       .answer('sideAsk', null)
       .answer('sideClose', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     fixture = TestBed.createComponent(Chat);
-    fixture.componentRef.setInput('task', task);
     page = fixture.nativeElement as HTMLElement;
     document.body.append(page); // only what is on the page can have focus
+    await switchTo(task);
+  }
+  async function switchTo(shown: typeof task): Promise<void> {
+    fixture.componentRef.setInput('task', shown);
     await settle(fixture);
   }
   afterEach(() => page.remove());
@@ -85,11 +89,9 @@ describe('Side threads', () => {
   it('do not take the cursor when the chat with an open thread is shown again', async () => {
     await show();
     await openOn(0);
-    fixture.componentRef.setInput('task', aTask({ id: 't2' }));
-    await settle(fixture);
+    await switchTo(other);
     (document.activeElement as HTMLElement).blur();
-    fixture.componentRef.setInput('task', task);
-    await settle(fixture);
+    await switchTo(task);
     expect(question('I changed the form')).toBeTruthy();
     expect(document.activeElement).toBe(document.body);
   });
@@ -109,6 +111,29 @@ describe('Side threads', () => {
     bridge.refuse('sideAsk', 'Still answering');
     await openOn(0);
     await ask(question('I changed the form'), 'why?');
+    expect(question('I changed the form').value).toBe('why?');
+  });
+
+  it('keep what is typed with its Task, also when the question is refused after switching', async () => {
+    await show();
+    let refuse: (e: Error) => void = () => {};
+    bridge.answer('sideAsk', () => new Promise((_, fail) => (refuse = fail)));
+    await openOn(0);
+    await type(question('I changed the form'), 'why?');
+    // Both chats have a message with this ID, so a question kept by message alone would show up in the other one.
+    await switchTo(other);
+    expect(queryByRole(page, 'group')).toBeNull();
+    await openOn(0);
+    expect(question('I changed the form').value).toBe('');
+    await switchTo(task);
+    expect(question('I changed the form').value).toBe('why?');
+
+    question('I changed the form').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await switchTo(other);
+    refuse(new Error('Still answering'));
+    await settle(fixture);
+    expect(question('I changed the form').value).toBe('');
+    await switchTo(task);
     expect(question('I changed the form').value).toBe('why?');
   });
 

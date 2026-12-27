@@ -1,0 +1,74 @@
+ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+.pastes {
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.pst {
+  display: block;
+  border: 1px solid var(--bd2);
+  border-radius: 10px;
+  background: var(--mut);
+  overflow: hidden;
+  animation: sy-in 0.18s ease-out both;
+  --focus-offset: -2px;
+}
+.ph {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+}
+.sp {
+  flex: 1;
+}
+.ph .ghost {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.pbody {
+  margin: 0;
+  padding: 8px 10px;
+  border-top: 1px solid var(--bd2);
+  font: 11.5px/1.45 var(--mono);
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre;
+  color: var(--fg);
+}
+.atts {
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.att {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 3px 6px 3px 3px;
+  background: var(--bg);
+}
+.att img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.att .mu {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+}
+.fic {
+  font-size: 20px;
+  padding: 0 6px;
+}

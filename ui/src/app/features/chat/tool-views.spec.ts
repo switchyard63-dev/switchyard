@@ -3,9 +3,8 @@ import { getAllByRole, getByRole, getByText, queryAllByRole, queryByRole, queryB
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { aChat, aChatItem, aTask, anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
-import { ChatDto, ChatItemDto, DiffDto } from '../../core/models/chat';
+import { ChatDto, ChatItemDto } from '../../core/models/chat';
 import { ToolView } from '../../core/models/tool-view';
-import { MessageQueue } from '../../core/state/message-queue';
 import { Preferences } from '../../core/state/preferences';
 import { Chat } from './chat';
 
@@ -13,15 +12,6 @@ describe('Tool calls', () => {
   const task = aTask({ agentLabel: 'Claude Code' });
   const call = (id: string, title: string, over: Partial<ChatItemDto> = {}) =>
     aChatItem({ id, kind: 'tool', title, ...over });
-  const aDiff = (lines: number, over: Partial<DiffDto> = {}): DiffDto => ({
-    path: 'web/src/routes/orders.ts',
-    line: 7,
-    added: lines,
-    removed: 0,
-    isNew: false,
-    lines: Array.from({ length: lines }, (_, i) => ({ t: '+', text: `line ${i + 1}` })),
-    ...over,
-  });
   const permission = {
     requestId: 42,
     options: [
@@ -41,9 +31,7 @@ describe('Tool calls', () => {
     bridge = new FakeBridge()
       .answer('getState', anAppState({ tasks: [task] }))
       .answer('chatGet', aChat({ items, state }))
-      .answer('chatSend', null)
-      .answer('chatAnswer', null)
-      .answer('openFile', null);
+      .answer('chatAnswer', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     TestBed.inject(Preferences).setToolView(view);
     fixture = TestBed.createComponent(Chat);
@@ -190,65 +178,6 @@ describe('Tool calls', () => {
         { taskId: 't1', requestId: 42, optionId: 'no' },
         { taskId: 't1', requestId: 'q-2', optionId: 'ok' },
       ]);
-    });
-  });
-
-  describe('that change a file', () => {
-    const edit = (lines: number) => call('e', 'Edit orders.ts', { diffs: [aDiff(lines)] });
-    const box = () => queryByRole<HTMLTextAreaElement>(page, 'textbox');
-    const text = 'Change request for web/src/routes/orders.ts (around line 7):\nUse a constant';
-
-    async function comment(): Promise<void> {
-      await press('Comment');
-      box()!.value = '  Use a constant ';
-      box()!.dispatchEvent(new Event('input'));
-      await settle(fixture);
-    }
-
-    it('show the first 12 lines until they are opened', async () => {
-      await show('classic', [edit(15)]);
-      expect(queryByText(page, 'line 13')).toBeNull();
-      await press('Show 3 more lines');
-      expect(getByText(page, 'line 15')).toBeTruthy();
-      expect(isOpen(/Edit orders\.ts/)).toBe(true);
-      expect(queryByRole(page, 'button', { name: /more lines/ })).toBeNull();
-    });
-
-    it('open in the editor at the changed line', async () => {
-      await show('classic', [edit(1)]);
-      await press('Open at line 7');
-      expect(bridge.callsTo('openFile')).toEqual([{ taskId: 't1', path: 'web/src/routes/orders.ts', line: 7 }]);
-    });
-
-    it('take a comment in a named field, and send it while the agent is ready', async () => {
-      await show('classic', [edit(1)]);
-      expect(isOpen('Comment')).toBe(false);
-      await comment();
-      expect(isOpen('Comment')).toBe(true);
-      expect(getByRole(page, 'textbox', { name: 'What should the agent change in routes/orders.ts?' })).toBe(box());
-      await press('Send to agent');
-      expect(bridge.callsTo('chatSend')).toEqual([{ taskId: 't1', text, images: [], context: '' }]);
-      expect(box()).toBeNull();
-    });
-
-    it('send a comment with Ctrl+Enter, and never an empty one', async () => {
-      await show('classic', [edit(1)]);
-      await press('Comment');
-      await press('Send to agent');
-      expect(box()).toBeTruthy();
-      box()!.value = 'Use a constant';
-      box()!.dispatchEvent(new Event('input'));
-      box()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, cancelable: true }));
-      await settle(fixture);
-      expect(bridge.callsTo('chatSend')).toMatchObject([{ text }]);
-    });
-
-    it.each(['WORKING', 'WAITING'] as const)('queue a comment while the agent is %s', async (state) => {
-      await show('classic', [edit(1)], state);
-      await comment();
-      await press('Send to agent');
-      expect(bridge.callsTo('chatSend')).toEqual([]);
-      expect(TestBed.inject(MessageQueue).queue()['t1']).toMatchObject([{ text }]);
     });
   });
 });

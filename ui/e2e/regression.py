@@ -332,7 +332,7 @@ with sync_playwright() as p:
 
     # Composer: it stays one line tall after a long message is sent (it used to keep the big size until the next keystroke).
     pg = fresh(b); open_task(pg, 'Fix footer')
-    ta = pg.locator('.pbox2 textarea').first
+    ta = pg.get_by_role('combobox', name='Message to')
     one_line = ta.bounding_box()['height']
     ta.fill('\n'.join(f'line {i}' for i in range(8))); pg.wait_for_timeout(200)
     tall = ta.bounding_box()['height']
@@ -346,15 +346,15 @@ with sync_playwright() as p:
 
     # Slash commands: in queued messages (the agent is busy) and in the middle of a message.
     pg = fresh(b); open_task(pg, 'Add login')
-    ta = pg.locator('.pbox2 textarea').first
-    menu = pg.locator('.slash button .mono')
+    ta = pg.get_by_role('combobox', name='Message to')
+    menu = pg.get_by_role('listbox', name='Commands').locator('.mono')
     check('the agent is busy in this chat', 'working' in ta.get_attribute('placeholder').lower())
     ta.fill('/'); pg.wait_for_timeout(150)
     check('the command menu opens while the agent is working', {'/compact', '/review', '/init'} <= set(menu.all_inner_texts()))
     ta.fill('/comp'); pg.wait_for_timeout(100)
     check('and filters as you type', menu.all_inner_texts() == ['/compact'])
     ta.press('Tab'); pg.wait_for_timeout(100)
-    check('Tab completes it', ta.input_value() == '/compact ' and pg.locator('.slash').count() == 0)
+    check('Tab completes it', ta.input_value() == '/compact ' and pg.get_by_role('listbox', name='Commands').count() == 0)
     ta.press('Enter'); pg.wait_for_timeout(200)
     q = pg.locator('.queue .qt')
     check('a command can be queued behind the running turn', q.all_inner_texts() == ['/compact'] and ta.input_value() == '')
@@ -371,20 +371,20 @@ with sync_playwright() as p:
     check('completing in the middle keeps the text after it', ta.input_value() == 'check /review and then fix the tests', ta.input_value())
     check('and the cursor lands after the command', ta.evaluate("el => el.selectionStart") == len('check /review '))
     ta.fill('hi /mod'); pg.wait_for_timeout(150)
-    check("Switchyard's own commands are not offered mid-message", pg.locator('.slash').count() == 0)
+    check("Switchyard's own commands are not offered mid-message", pg.get_by_role('listbox', name='Commands').count() == 0)
     ta.fill('/mod'); pg.wait_for_timeout(150)
     check('but are at the start of a message', menu.all_inner_texts() == ['/model'])
     ta.fill('hello /c'); pg.wait_for_timeout(150); ta.press('Escape'); pg.wait_for_timeout(150)
-    check('Escape closes the menu without throwing the message away', pg.locator('.slash').count() == 0 and ta.input_value() == 'hello /c')
+    check('Escape closes the menu without throwing the message away', pg.get_by_role('listbox', name='Commands').count() == 0 and ta.input_value() == 'hello /c')
     ta.press_sequentially('o'); pg.wait_for_timeout(150)
     check('typing again brings it back', menu.all_inner_texts() == ['/compact'])
     ta.fill('open src/app and /usr/bin'); pg.wait_for_timeout(150)
-    check('paths are not mistaken for commands', pg.locator('.slash').count() == 0)
+    check('paths are not mistaken for commands', pg.get_by_role('listbox', name='Commands').count() == 0)
     pg.close()
 
     # A queued /clear waits for the agent instead of wiping the conversation in the middle of a turn, and is not sent as text.
     pg = fresh(b); open_task(pg, 'Add login')
-    ta = pg.locator('.pbox2 textarea').first
+    ta = pg.get_by_role('combobox', name='Message to')
     ta.fill('/clear'); pg.wait_for_timeout(100); ta.press('Enter'); pg.wait_for_timeout(250)
     check('/clear while the agent works is queued', pg.locator('.queue .qt').all_inner_texts() == ['/clear'] and pg.locator('.umsg', has_text='/clear').count() == 0)
     pg.locator('.queue .qm').first.get_by_role('button', name='Send now').click(); pg.wait_for_timeout(900)

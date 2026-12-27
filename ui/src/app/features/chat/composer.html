@@ -1,0 +1,50 @@
+<div class="frame">
+  <sy-attachment-list [chatId]="chatId()" (removed)="focusBox()" />
+  @if (slash().length) {
+    <sy-slash-menu [menuId]="menuId" [commands]="slash()" [active]="active()" (picked)="pick($event)" />
+  }
+  <sy-queued-messages [chatId]="chatId()" (left)="focusBox()" />
+  <div class="field" [attr.data-text]="text()">
+    <textarea
+      #box
+      role="combobox"
+      rows="1"
+      aria-autocomplete="list"
+      aria-haspopup="listbox"
+      [attr.aria-label]="'Message to ' + task().agentLabel"
+      [attr.aria-expanded]="slash().length > 0"
+      [attr.aria-controls]="slash().length ? menuId : null"
+      [attr.aria-activedescendant]="slash().length ? optionId(menuId, active()) : null"
+      [disabled]="!canType()"
+      [value]="text()"
+      [placeholder]="placeholder()"
+      (input)="typed(box)"
+      (keyup)="followCursor(box)"
+      (click)="followCursor(box)"
+      (keydown)="keydown($event)"
+      (paste)="paste($event)"
+    ></textarea>
+  </div>
+  <div class="foot">
+    <sy-chat-usage [task]="task()" />
+    <button
+      class="ghost"
+      title="Attach any files (or drop or paste them)"
+      [disabled]="!canType()"
+      (click)="picker.click()"
+    >
+      Attach
+    </button>
+    <input #picker type="file" multiple hidden (change)="attach(picker)" />
+    @if (busy()) {
+      @if (canSend()) {
+        <button class="pri send" (click)="send()" title="Add to the queue (Enter). It is sent when the agent is ready.">
+          Queue
+        </button>
+      }
+      <button class="out" (click)="stop()">Stop</button>
+    } @else {
+      <button class="pri send" [disabled]="!canSend()" (click)="send()" title="Send (Enter)">Send</button>
+    }
+  </div>
+</div>

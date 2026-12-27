@@ -118,7 +118,7 @@ const more: Screen[] = [
     name: 'composer with a paste, a queue and the command menu',
     open: async (page) => {
       await page.locator('.trow', { hasText: 'Add login' }).click();
-      const box = page.locator('sy-chat .pbox2 > textarea');
+      const box = page.getByRole('combobox', { name: 'Message to' });
       await box.fill('Look at this next');
       await box.press('Enter');
       await expect(page.locator('.qm')).toBeVisible();
@@ -129,7 +129,7 @@ const more: Screen[] = [
       });
       await page.locator('.pst').getByRole('button', { name: 'View' }).click();
       await box.pressSequentially('/');
-      await expect(page.locator('.slash')).toBeVisible();
+      await expect(page.getByRole('listbox', { name: 'Commands' })).toBeVisible();
     },
   },
   {

@@ -122,7 +122,7 @@ export const screens: Screen[] = [
     name: 'ghost chat',
     open: async (page) => {
       await page.getByRole('button', { name: 'Ghost chat' }).first().click();
-      await expect(page.locator('sy-chat').getByRole('textbox')).toBeVisible();
+      await expect(page.getByRole('combobox', { name: 'Message to' })).toBeVisible();
     },
   },
 ];
