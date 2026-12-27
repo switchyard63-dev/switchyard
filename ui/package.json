@@ -5,7 +5,7 @@
   "scripts": {
     "start": "ng serve --port 4200",
     "build": "ng build",
-    "test": "node --experimental-strip-types --test src/**/*.spec.ts"
+    "test": "ng test --no-watch"
   },
   "dependencies": {
     "@angular/common": "^21.2.0",
@@ -19,6 +19,9 @@
     "@angular/build": "^21.2.0",
     "@angular/cli": "^21.2.0",
     "@angular/compiler-cli": "^21.2.0",
-    "typescript": "~5.9.0"
+    "@testing-library/dom": "^10.4.2",
+    "jsdom": "^27.4.0",
+    "typescript": "~5.9.0",
+    "vitest": "^4.1.12"
   }
 }
