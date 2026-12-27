@@ -1,5 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { findByText, getAllByRole, getByPlaceholderText, getByRole, getByText, queryByPlaceholderText, queryByRole, queryByText } from '@testing-library/dom';
+import {
+  findByText,
+  getAllByRole,
+  getByPlaceholderText,
+  getByRole,
+  getByText,
+  queryByPlaceholderText,
+  queryByRole,
+  queryByText,
+} from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { aChatItem, anAppState, aTask } from '../testing/fixtures';
 import { Bridge } from './bridge';
@@ -9,13 +18,30 @@ import { ChatDto, GhostDto, TaskDto } from './types';
 
 // One chat component is reused for every Task, so these tests switch the Task under it, as clicking another tab does.
 describe('Unsent messages', () => {
-  const a = aTask({ id: 'a', ticket: 'TB-1' }), b = aTask({ id: 'b', ticket: 'TB-2' });
-  const ghosts: GhostDto[] = ['ghost-1', 'ghost-2'].map((id) => ({ id, agent: 'copilot', agentLabel: 'GitHub Copilot CLI', createdAt: 0 }));
+  const a = aTask({ id: 'a', ticket: 'TB-1' }),
+    b = aTask({ id: 'b', ticket: 'TB-2' });
+  const ghosts: GhostDto[] = ['ghost-1', 'ghost-2'].map((id) => ({
+    id,
+    agent: 'copilot',
+    agentLabel: 'GitHub Copilot CLI',
+    createdAt: 0,
+  }));
   // Both chats use the same item ids, so state kept by item id alone would show up in the wrong chat.
   const chat: ChatDto = {
-    state: 'READY', sessionId: 's', turnStartedAt: 0, error: null, commands: [], items: [
+    state: 'READY',
+    sessionId: 's',
+    turnStartedAt: 0,
+    error: null,
+    commands: [],
+    items: [
       aChatItem({ id: 'm1', text: 'I changed the form' }),
-      aChatItem({ id: 'm2', kind: 'tool', title: 'npm test', output: '12 passed', diffs: [{ path: 'src/form.ts', added: 1, removed: 0, isNew: false, lines: [{ t: '+', text: 'x' }] }] }),
+      aChatItem({
+        id: 'm2',
+        kind: 'tool',
+        title: 'npm test',
+        output: '12 passed',
+        diffs: [{ path: 'src/form.ts', added: 1, removed: 0, isNew: false, lines: [{ t: '+', text: 'x' }] }],
+      }),
     ],
   };
   let bridge: FakeBridge;
@@ -23,7 +49,11 @@ describe('Unsent messages', () => {
   let page: HTMLElement;
 
   beforeEach(async () => {
-    bridge = new FakeBridge().answer('getState', anAppState({ tasks: [a, b], ghosts })).answer('chatGet', chat).answer('chatSend', null).answer('sideAsk', null);
+    bridge = new FakeBridge()
+      .answer('getState', anAppState({ tasks: [a, b], ghosts }))
+      .answer('chatGet', chat)
+      .answer('chatSend', null)
+      .answer('sideAsk', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     TestBed.inject(Store).setToolView('classic');
     await show(a);
@@ -56,7 +86,11 @@ describe('Unsent messages', () => {
     picker.dispatchEvent(new Event('change'));
   }
   async function pasteLong(text: string): Promise<void> {
-    box().dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: { files: [], getData: () => text } }));
+    box().dispatchEvent(
+      Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+        clipboardData: { files: [], getData: () => text },
+      }),
+    );
     await settle(fixture);
   }
   const pdf = () => new File(['pdf'], 'plan.pdf', { type: 'application/pdf' });
@@ -122,7 +156,7 @@ describe('Unsent messages', () => {
     expect(getAllByRole(page, 'button', { name: 'View' })).toHaveLength(2);
   });
 
-  it('are not sent along with another Task\'s message', async () => {
+  it("are not sent along with another Task's message", async () => {
     await fillBox();
     await switchTo(b);
     await type(box(), 'for B');
@@ -132,7 +166,11 @@ describe('Unsent messages', () => {
     await switchTo(a);
     expectFullBox();
     await press('Send');
-    expect(bridge.callsTo('chatSend')[1]).toMatchObject({ taskId: 'a', text: expect.stringMatching(/^for A only\n\n/), images: [{ name: 'plan.pdf' }] });
+    expect(bridge.callsTo('chatSend')[1]).toMatchObject({
+      taskId: 'a',
+      text: expect.stringMatching(/^for A only\n\n/),
+      images: [{ name: 'plan.pdf' }],
+    });
     expectEmptyBox();
     await switchTo(b);
     await switchTo(a);
@@ -181,7 +219,9 @@ describe('Unsent messages', () => {
     await switchTo(a);
     expect(comment()!.value).toBe('use a constant');
     await press('Send to agent');
-    expect(bridge.callsTo('chatSend')).toMatchObject([{ taskId: 'a', text: 'Change request for src/form.ts:\nuse a constant' }]);
+    expect(bridge.callsTo('chatSend')).toMatchObject([
+      { taskId: 'a', text: 'Change request for src/form.ts:\nuse a constant' },
+    ]);
     expect(comment()).toBeNull();
   });
 
@@ -206,7 +246,11 @@ describe('Unsent messages', () => {
 
   it.each([
     ['its Task is discarded', a, anAppState({ tasks: [b], ghosts })],
-    ['its ghost chat is closed', { ...a, id: 'ghost-1', ghost: true }, anAppState({ tasks: [a, b], ghosts: [ghosts[1]] })],
+    [
+      'its ghost chat is closed',
+      { ...a, id: 'ghost-1', ghost: true },
+      anAppState({ tasks: [a, b], ghosts: [ghosts[1]] }),
+    ],
   ])('are dropped when %s, with any file still being read', async (_when, task, without) => {
     await switchTo(task);
     await fillBox();

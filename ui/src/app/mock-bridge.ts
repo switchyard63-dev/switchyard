@@ -17,5 +17,7 @@ export class MockBridge extends Bridge {
     return this.backend.handle(type, payload) as T;
   }
 
-  retry() { /* always connected */ }
+  retry() {
+    /* always connected */
+  }
 }

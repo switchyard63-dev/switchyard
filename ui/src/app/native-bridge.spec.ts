@@ -8,7 +8,10 @@ import { bridgeProvider } from './bridge.provider';
 describe('Reaching the IDE', () => {
   let fixture: ComponentFixture<App>;
   let page: HTMLElement;
-  const state = anAppState({ workspaces: [{ id: 'w1', name: 'Shop', repos: [] }], tasks: [aTask({ title: 'Real work' })] });
+  const state = anAppState({
+    workspaces: [{ id: 'w1', name: 'Shop', repos: [] }],
+    tasks: [aTask({ title: 'Real work' })],
+  });
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -27,7 +30,9 @@ describe('Reaching the IDE', () => {
       post: (text) => {
         const { id, type } = JSON.parse(text);
         asked.push(type);
-        window.__switchyardReceive!(type === 'getState' ? { id, ok: true, result: state } : { id, ok: false, error: 'No' });
+        window.__switchyardReceive!(
+          type === 'getState' ? { id, ok: true, result: state } : { id, ok: false, error: 'No' },
+        );
       },
     };
     window.__switchyardReady?.();

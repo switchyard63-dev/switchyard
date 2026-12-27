@@ -4,21 +4,54 @@ import { ToolView } from './tool-rows';
 import { DEFAULT_THEME, THEME_KEY, ThemeId, isTheme } from './themes';
 import { CHANGE_VIEW_KEY, ChangeView, isChangeView } from './change-groups';
 import { AppState, CatalogDto, ChatDto, GhostDto, TaskDto, TaskUsageDto } from './types';
-import { MAX_PANES, zoneAt, TreeNode, Zone, leaf, leaves, mapLeaf, prune, removeLeaf, setRatioAt, swapLeaves } from './layouts';
+import {
+  MAX_PANES,
+  zoneAt,
+  TreeNode,
+  Zone,
+  leaf,
+  leaves,
+  mapLeaf,
+  prune,
+  removeLeaf,
+  setRatioAt,
+  swapLeaves,
+} from './layouts';
 
-export interface QueuedMsg { id: number; text: string; images: { name: string; mime: string; data: string }[] }
+export interface QueuedMsg {
+  id: number;
+  text: string;
+  images: {
+    name: string;
+    mime: string;
+    data: string;
+  }[];
+}
 
 export type Dialog = null | 'newTask' | 'workspace' | 'repo' | 'settings' | 'instructions';
 
-export interface Pin { id: string; anchorId: string; anchorText: string; q: string; a: string; sent: boolean }
+export interface Pin {
+  id: string;
+  anchorId: string;
+  anchorText: string;
+  q: string;
+  a: string;
+  sent: boolean;
+}
 
 /** Pinned side-thread answers as one block of text for the agent: each message that was branched from, with its questions and answers. */
 export function pinnedText(pins: Pin[]): string {
   const groups = new Map<string, Pin[]>();
   for (const p of pins) groups.set(p.anchorId, [...(groups.get(p.anchorId) ?? []), p]);
-  return [...groups.values()].map((g) =>
-    'Context from a side thread about your earlier message "' + g[0].anchorText.replace(/\s+/g, ' ').trim().slice(0, 80) + '":\n' +
-    g.map((p) => 'Q: ' + p.q.trim() + '\nA: ' + p.a.trim().slice(0, 1500)).join('\n')).join('\n\n');
+  return [...groups.values()]
+    .map(
+      (g) =>
+        'Context from a side thread about your earlier message "' +
+        g[0].anchorText.replace(/\s+/g, ' ').trim().slice(0, 80) +
+        '":\n' +
+        g.map((p) => 'Q: ' + p.q.trim() + '\nA: ' + p.a.trim().slice(0, 1500)).join('\n'),
+    )
+    .join('\n\n');
 }
 
 @Injectable({ providedIn: 'root' })
@@ -28,13 +61,20 @@ export class Store {
   readonly dialog = signal<Dialog>(null);
   /** Repo to show first when the instructions dialog opens. */
   readonly instrRepo = signal<string | null>(null);
-  openInstructions(repoId: string | null = null) { this.instrRepo.set(repoId); this.dialog.set('instructions'); }
+  openInstructions(repoId: string | null = null) {
+    this.instrRepo.set(repoId);
+    this.dialog.set('instructions');
+  }
   /** Asks a task's side panel to show a tab (used by the /model command). */
   /** Data URLs of images sent from this window, by Task and file name (pasted pictures all share one name), so the chat can show them again. */
   readonly thumbs = signal<Record<string, string>>({});
   private thumbAsked = new Set<string>();
-  thumb(taskId: string, name: string): string | null { return this.thumbs()[taskId + '/' + name] ?? null; }
-  setThumb(taskId: string, name: string, url: string) { this.thumbs.update((m) => ({ ...m, [taskId + '/' + name]: url })); }
+  thumb(taskId: string, name: string): string | null {
+    return this.thumbs()[taskId + '/' + name] ?? null;
+  }
+  setThumb(taskId: string, name: string, url: string) {
+    this.thumbs.update((m) => ({ ...m, [taskId + '/' + name]: url }));
+  }
   /** Fetches the saved copy of an image from disk, once, when the chat shows it after a reload. */
   async wantThumb(taskId: string, name: string) {
     const k = taskId + '/' + name;
@@ -49,10 +89,19 @@ export class Store {
   readonly changesView = signal<ChangeView>(Store.loadChangesView());
   setChangesView(v: ChangeView) {
     this.changesView.set(v);
-    try { localStorage.setItem(CHANGE_VIEW_KEY, v); } catch { /* storage can be unavailable */ }
+    try {
+      localStorage.setItem(CHANGE_VIEW_KEY, v);
+    } catch {
+      /* storage can be unavailable */
+    }
   }
   private static loadChangesView(): ChangeView {
-    try { const v = localStorage.getItem(CHANGE_VIEW_KEY); if (isChangeView(v)) return v; } catch { /* storage can be unavailable */ }
+    try {
+      const v = localStorage.getItem(CHANGE_VIEW_KEY);
+      if (isChangeView(v)) return v;
+    } catch {
+      /* storage can be unavailable */
+    }
     return 'tree';
   }
   /** The colour theme. Chosen in Settings, remembered in this browser, and set on <html> so the stylesheet can switch. */
@@ -60,20 +109,38 @@ export class Store {
   setTheme(id: ThemeId) {
     this.theme.set(id);
     document.documentElement.setAttribute('data-theme', id);
-    try { localStorage.setItem(THEME_KEY, id); } catch { /* storage can be unavailable */ }
+    try {
+      localStorage.setItem(THEME_KEY, id);
+    } catch {
+      /* storage can be unavailable */
+    }
   }
   private static loadTheme(): ThemeId {
-    try { const v = localStorage.getItem(THEME_KEY); if (isTheme(v)) return v; } catch { /* storage can be unavailable */ }
+    try {
+      const v = localStorage.getItem(THEME_KEY);
+      if (isTheme(v)) return v;
+    } catch {
+      /* storage can be unavailable */
+    }
     return DEFAULT_THEME;
   }
   /** How runs of commands are drawn in every chat. Chosen in Settings and remembered in this browser. */
   readonly toolView = signal<ToolView>(Store.loadToolView());
   setToolView(v: ToolView) {
     this.toolView.set(v);
-    try { localStorage.setItem('switchyard.toolView', v); } catch { /* storage can be unavailable */ }
+    try {
+      localStorage.setItem('switchyard.toolView', v);
+    } catch {
+      /* storage can be unavailable */
+    }
   }
   private static loadToolView(): ToolView {
-    try { const v = localStorage.getItem('switchyard.toolView'); if (v === 'classic' || v === 'summary' || v === 'timeline' || v === 'chips') return v; } catch { /* storage can be unavailable */ }
+    try {
+      const v = localStorage.getItem('switchyard.toolView');
+      if (v === 'classic' || v === 'summary' || v === 'timeline' || v === 'chips') return v;
+    } catch {
+      /* storage can be unavailable */
+    }
     return 'summary';
   }
   readonly view = signal<'board' | 'task' | 'stats' | 'dash' | 'ghost' | 'reviews'>('board');
@@ -85,32 +152,78 @@ export class Store {
   /** A ghost chat is named after what it is about: the start of the first thing you asked. */
   ghostTitle(g: GhostDto): string {
     const first = this.chats()[g.id]?.items.find((i) => i.kind === 'user' && (i.text ?? '').trim());
-    const t = (first?.text ?? '').replace(/\s+/g, ' ').replace(/^[\s#>*\-]+/, '').trim();
+    const t = (first?.text ?? '')
+      .replace(/\s+/g, ' ')
+      .replace(/^[\s#>*\-]+/, '')
+      .trim();
     if (!t) return 'New chat';
     if (t.length <= 34) return t;
-    const cut = t.slice(0, 34), sp = cut.lastIndexOf(' ');
+    const cut = t.slice(0, 34),
+      sp = cut.lastIndexOf(' ');
     return (sp > 18 ? cut.slice(0, sp) : cut).replace(/[\s,.;:\-]+$/, '') + '…';
   }
   ghostTask(g: GhostDto): TaskDto {
-    return { id: g.id, workspaceId: '', ticket: '', title: this.ghostTitle(g), slug: g.id, branch: '', primaryRepoId: '', status: 'IDLE', statusLabel: '', agent: g.agent, agentLabel: g.agentLabel,
-      inTerminal: false, ideDatabase: false, designDir: '', databaseHint: '', readOnlyRepos: [], source: 'chat', unsentComments: 0, repos: [], ghost: true } as unknown as TaskDto;
+    return {
+      id: g.id,
+      workspaceId: '',
+      ticket: '',
+      title: this.ghostTitle(g),
+      slug: g.id,
+      branch: '',
+      primaryRepoId: '',
+      status: 'IDLE',
+      statusLabel: '',
+      agent: g.agent,
+      agentLabel: g.agentLabel,
+      inTerminal: false,
+      ideDatabase: false,
+      designDir: '',
+      databaseHint: '',
+      readOnlyRepos: [],
+      source: 'chat',
+      unsentComments: 0,
+      repos: [],
+      ghost: true,
+    } as unknown as TaskDto;
   }
-  readonly ghostCurrent = computed(() => { const g = this.ghosts().find((x) => x.id === this.ghostId()); return g ? this.ghostTask(g) : null; });
+  readonly ghostCurrent = computed(() => {
+    const g = this.ghosts().find((x) => x.id === this.ghostId());
+    return g ? this.ghostTask(g) : null;
+  });
   async newGhost() {
     const r = await this.run<{ id: string }>('ghostOpen', { agent: this.ghostAgent() });
-    if (r) { await this.loadChat(r.id); this.ghostId.set(r.id); this.view.set('ghost'); }
+    if (r) {
+      await this.loadChat(r.id);
+      this.ghostId.set(r.id);
+      this.view.set('ghost');
+    }
   }
-  openGhost(id: string) { this.ghostId.set(id); this.view.set('ghost'); }
+  openGhost(id: string) {
+    this.ghostId.set(id);
+    this.view.set('ghost');
+  }
   async closeGhost(id: string) {
     await this.run('ghostClose', { id });
-    this.chats.update((m) => { const { [id]: _gone, ...rest } = m; return rest; });
-    if (this.ghostId() === id) { this.ghostId.set(null); this.view.set('board'); }
+    this.chats.update((m) => {
+      const { [id]: _gone, ...rest } = m;
+      return rest;
+    });
+    if (this.ghostId() === id) {
+      this.ghostId.set(null);
+      this.view.set('board');
+    }
   }
   /** Usage per task (tokens, cost, time), recorded by the plugin across sessions and restarts. */
   readonly projectDaily = signal<Record<string, Partial<TaskUsageDto>>>({});
-  async loadProjectDaily() { const u = await this.run<Record<string, Partial<TaskUsageDto>>>('dailyStats', {}); if (u) this.projectDaily.set(u); }
+  async loadProjectDaily() {
+    const u = await this.run<Record<string, Partial<TaskUsageDto>>>('dailyStats', {});
+    if (u) this.projectDaily.set(u);
+  }
   readonly projectUsage = signal<Record<string, TaskUsageDto>>({});
-  async loadProjectUsage() { const u = await this.run<Record<string, TaskUsageDto>>('projectStats', {}); if (u) this.projectUsage.set(u); }
+  async loadProjectUsage() {
+    const u = await this.run<Record<string, TaskUsageDto>>('projectStats', {});
+    if (u) this.projectUsage.set(u);
+  }
   readonly sidebar = signal(true);
   readonly chats = signal<Record<string, ChatDto>>({});
   /** Public model specs from models.dev, fetched by the plugin on first use of the Models tab. */
@@ -119,7 +232,12 @@ export class Store {
   async loadCatalog(refresh = false) {
     if (this.catalogLoading() || (this.catalog() && !refresh)) return;
     this.catalogLoading.set(true);
-    try { const c = await this.run<CatalogDto>('modelCatalog', { refresh }); if (c) this.catalog.set(c); } finally { this.catalogLoading.set(false); }
+    try {
+      const c = await this.run<CatalogDto>('modelCatalog', { refresh });
+      if (c) this.catalog.set(c);
+    } finally {
+      this.catalogLoading.set(false);
+    }
   }
   /** Task ids shown as tabs, in tab order. Closing a tab only hides it: the task and its agent keep running. */
   readonly openIds = signal<string[]>(Store.loadTabs());
@@ -138,16 +256,33 @@ export class Store {
   });
   readonly tasks = computed(() => (this.state()?.tasks ?? []).filter((t) => t.workspaceId === this.workspace()?.id));
   /** True when the agent is really asking something (a permission or a question). A finished reply only waits for your next message. */
-  asks(t: TaskDto): boolean { const c = this.chats()[t.id]; return t.status === 'ERROR' || (c ? c.state === 'WAITING' : t.status === 'WAITING'); }
+  asks(t: TaskDto): boolean {
+    const c = this.chats()[t.id];
+    return t.status === 'ERROR' || (c ? c.state === 'WAITING' : t.status === 'WAITING');
+  }
   /** The status word shown to the person: a finished reply reads "Ready for you", not "Waiting on you". */
-  label(t: TaskDto): string { return t.status === 'WAITING' && !this.asks(t) ? 'Ready for you' : t.status === 'WAITING' ? 'Needs you' : t.statusLabel; }
+  label(t: TaskDto): string {
+    return t.status === 'WAITING' && !this.asks(t)
+      ? 'Ready for you'
+      : t.status === 'WAITING'
+        ? 'Needs you'
+        : t.statusLabel;
+  }
   /** Dot colour: waiting-for-your-next-message gets its own colour, apart from "needs an answer". */
-  dot(t: TaskDto): string { return t.status === 'WAITING' && !this.asks(t) ? 'READY' : t.status; }
+  dot(t: TaskDto): string {
+    return t.status === 'WAITING' && !this.asks(t) ? 'READY' : t.status;
+  }
   readonly needsYou = computed(() => this.tasks().filter((t) => this.asks(t)));
   readonly ready = computed(() => this.tasks().filter((t) => t.status === 'WAITING' && !this.asks(t)));
-  readonly inProgress = computed(() => this.tasks().filter((t) => t.status === 'WORKING' || t.status === 'IDLE' || t.status === 'STOPPED'));
+  readonly inProgress = computed(() =>
+    this.tasks().filter((t) => t.status === 'WORKING' || t.status === 'IDLE' || t.status === 'STOPPED'),
+  );
   readonly done = computed(() => this.tasks().filter((t) => t.status === 'DONE'));
-  readonly openTasks = computed(() => this.openIds().map((id) => this.tasks().find((t) => t.id === id)).filter((t): t is TaskDto => !!t));
+  readonly openTasks = computed(() =>
+    this.openIds()
+      .map((id) => this.tasks().find((t) => t.id === id))
+      .filter((t): t is TaskDto => !!t),
+  );
   readonly selected = computed<TaskDto | null>(() => this.tasks().find((t) => t.id === this.selectedTaskId()) ?? null);
 
   /** Messages typed while the agent is busy. They go out one by one as the agent becomes ready, or at once through sendNow(). */
@@ -165,7 +300,11 @@ export class Store {
   /** Sends a queued message ahead of the rest: stops the agent's current turn, and the message goes out as soon as it is ready. */
   async sendNow(taskId: string, id: number) {
     this.held.delete(taskId);
-    this.queue.update((q) => { const l = q[taskId] ?? []; const m = l.find((x) => x.id === id); return m ? { ...q, [taskId]: [m, ...l.filter((x) => x.id !== id)] } : q; });
+    this.queue.update((q) => {
+      const l = q[taskId] ?? [];
+      const m = l.find((x) => x.id === id);
+      return m ? { ...q, [taskId]: [m, ...l.filter((x) => x.id !== id)] } : q;
+    });
     const st = this.chats()[taskId]?.state;
     if (st === 'READY') return; // nothing running: the flush picks it up
     await this.run('chatCancel', { taskId });
@@ -178,12 +317,21 @@ export class Store {
     // A queued /clear (or /new) is Switchyard's own command: it starts a fresh conversation instead of being sent as text. An agent that has its own /clear gets it as text.
     const w = /^\/(clear|new)\s*$/i.exec(msg.text)?.[1]?.toLowerCase();
     if (w && !msg.images.length && !(this.chats()[taskId]?.commands ?? []).some((c) => c.name.toLowerCase() === w)) {
-      try { const c = await this.run<ChatDto>('chatOpen', { taskId, fresh: true }); if (c) this.chats.update((m) => ({ ...m, [taskId]: c })); }
-      finally { this.flushing.delete(taskId); }
+      try {
+        const c = await this.run<ChatDto>('chatOpen', { taskId, fresh: true });
+        if (c) this.chats.update((m) => ({ ...m, [taskId]: c }));
+      } finally {
+        this.flushing.delete(taskId);
+      }
       return;
     }
     try {
-      await this.bridge.call('chatSend', { taskId, text: msg.text, images: msg.images, context: this.contextFor(taskId) });
+      await this.bridge.call('chatSend', {
+        taskId,
+        text: msg.text,
+        images: msg.images,
+        context: this.contextFor(taskId),
+      });
       this.markSent(taskId);
     } catch (e) {
       this.queue.update((q) => ({ ...q, [taskId]: [msg, ...(q[taskId] ?? [])] }));
@@ -197,14 +345,25 @@ export class Store {
 
   /** Answers pinned from side threads. They ride along, unseen by the transcript, with the next message sent to the agent. */
   readonly pins = signal<Record<string, Pin[] | undefined>>({});
-  isPinned(taskId: string, id: string) { return (this.pins()[taskId] ?? []).some((p) => p.id === id); }
-  pin(taskId: string, p: Omit<Pin, 'sent'>) {
-    this.pins.update((all) => ({ ...all, [taskId]: [...(all[taskId] ?? []).filter((x) => x.id !== p.id), { ...p, sent: false }] }));
+  isPinned(taskId: string, id: string) {
+    return (this.pins()[taskId] ?? []).some((p) => p.id === id);
   }
-  unpin(taskId: string, id: string) { this.pins.update((all) => ({ ...all, [taskId]: (all[taskId] ?? []).filter((x) => x.id !== id) })); }
+  pin(taskId: string, p: Omit<Pin, 'sent'>) {
+    this.pins.update((all) => ({
+      ...all,
+      [taskId]: [...(all[taskId] ?? []).filter((x) => x.id !== p.id), { ...p, sent: false }],
+    }));
+  }
+  unpin(taskId: string, id: string) {
+    this.pins.update((all) => ({ ...all, [taskId]: (all[taskId] ?? []).filter((x) => x.id !== id) }));
+  }
   /** The text for the agent that carries the pinned answers not yet sent, or '' when there are none. */
-  contextFor(taskId: string): string { return pinnedText((this.pins()[taskId] ?? []).filter((p) => !p.sent)); }
-  private markSent(taskId: string) { this.pins.update((all) => ({ ...all, [taskId]: (all[taskId] ?? []).map((p) => ({ ...p, sent: true })) })); }
+  contextFor(taskId: string): string {
+    return pinnedText((this.pins()[taskId] ?? []).filter((p) => !p.sent));
+  }
+  private markSent(taskId: string) {
+    this.pins.update((all) => ({ ...all, [taskId]: (all[taskId] ?? []).map((p) => ({ ...p, sent: true })) }));
+  }
   /** Sends a chat message together with any pinned side-thread answers. Returns false when the send failed (the error is shown). */
   async chatSend(taskId: string, text: string, images: QueuedMsg['images']): Promise<boolean> {
     const r = await this.run('chatSend', { taskId, text, images, context: this.contextFor(taskId) });
@@ -217,9 +376,16 @@ export class Store {
   constructor(readonly bridge: Bridge) {
     document.documentElement.setAttribute('data-theme', this.theme());
     // A waiting task needs its chat state to tell a real question from a finished reply.
-    effect(() => { for (const t of this.tasks()) if (t.status === 'WAITING' && !this.chats()[t.id] && !this.peeked.has(t.id)) { this.peeked.add(t.id); this.loadChat(t.id); } });
     effect(() => {
-      const q = this.queue(), chats = this.chats();
+      for (const t of this.tasks())
+        if (t.status === 'WAITING' && !this.chats()[t.id] && !this.peeked.has(t.id)) {
+          this.peeked.add(t.id);
+          this.loadChat(t.id);
+        }
+    });
+    effect(() => {
+      const q = this.queue(),
+        chats = this.chats();
       for (const [id, list] of Object.entries(q)) {
         if (list.length && chats[id]?.state === 'READY' && !this.flushing.has(id) && !this.held.has(id)) this.flush(id);
       }
@@ -227,7 +393,9 @@ export class Store {
     bridge.on('state', (s: AppState) => this.setState(s));
     bridge.on('chat', (m: { taskId: string; chat: ChatDto }) => this.setChat(m.taskId, m.chat));
     // Runs when the IDE connects, however late that is.
-    effect(() => { if (bridge.status() === 'ready') untracked(() => bridge.state().then((s) => this.setState(s))); });
+    effect(() => {
+      if (bridge.status() === 'ready') untracked(() => bridge.state().then((s) => this.setState(s)));
+    });
   }
 
   private setState(s: AppState) {
@@ -300,7 +468,13 @@ export class Store {
         const without = shown ? removeLeaf(root, id)! : root;
         const dir = zone === 'left' || zone === 'right' ? 'h' : 'v';
         const first = zone === 'left' || zone === 'top';
-        root = mapLeaf(without, target, (l) => ({ t: 'split', dir, ratio: 0.5, a: first ? leaf(id) : l, b: first ? l : leaf(id) }));
+        root = mapLeaf(without, target, (l) => ({
+          t: 'split',
+          dir,
+          ratio: 0.5,
+          a: first ? leaf(id) : l,
+          b: first ? l : leaf(id),
+        }));
       }
     }
     this.setRoot(root);
@@ -336,7 +510,8 @@ export class Store {
   /** Mouse-based drag (HTML5 drag-and-drop is unreliable inside the embedded browser). Starts after 6px of movement. */
   press(e: PointerEvent, id: string) {
     if (e.button !== 0) return;
-    const sx = e.clientX, sy = e.clientY;
+    const sx = e.clientX,
+      sy = e.clientY;
     let active = false;
     const move = (m: PointerEvent) => {
       if (!active) {
@@ -354,12 +529,18 @@ export class Store {
       window.removeEventListener('pointercancel', cancel, true);
       if (!active) return;
       this.suppressUntil = Date.now() + 150; // the click that follows a drag must not open/select anything
-      const h = this.dropHint(), over = this.tabOver();
+      const h = this.dropHint(),
+        over = this.tabOver();
       if (h) this.dropTask(id, h.leaf, h.zone);
       else if (over && over !== id && this.openIds().includes(id)) this.moveTab(id, over);
       this.dragEnd();
     };
-    const cancel = () => { window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', cancel, true); this.dragEnd(); };
+    const cancel = () => {
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', cancel, true);
+      this.dragEnd();
+    };
     window.addEventListener('pointermove', move, true);
     window.addEventListener('pointerup', up, true);
     window.addEventListener('pointercancel', cancel, true);
@@ -372,7 +553,10 @@ export class Store {
     const pane = el?.closest('[data-pane]') as HTMLElement | null;
     if (pane) {
       const leafId = pane.dataset['pane']!;
-      if (leafId === id) { this.dropHint.set(null); return; } // dropping a pane on itself does nothing
+      if (leafId === id) {
+        this.dropHint.set(null);
+        return;
+      } // dropping a pane on itself does nothing
       const r = pane.getBoundingClientRect();
       const zone = zoneAt((x - r.left) / r.width, (y - r.top) / r.height, this.canSplit(id));
       const cur = this.dropHint();
@@ -383,7 +567,9 @@ export class Store {
   }
 
   /** True just after a drag ended, so the click it produces can be ignored. */
-  justDragged() { return Date.now() < this.suppressUntil; }
+  justDragged() {
+    return Date.now() < this.suppressUntil;
+  }
 
   dragEnd() {
     this.dragging.set(null);
@@ -394,7 +580,11 @@ export class Store {
 
   private setRoot(r: TreeNode | null) {
     this.root.set(r);
-    try { localStorage.setItem('switchyard.tree', JSON.stringify(r)); } catch { /* storage can be unavailable */ }
+    try {
+      localStorage.setItem('switchyard.tree', JSON.stringify(r));
+    } catch {
+      /* storage can be unavailable */
+    }
   }
 
   closeTab(id: string) {
@@ -425,23 +615,37 @@ export class Store {
 
   private setTabs(ids: string[]) {
     this.openIds.set(ids);
-    try { localStorage.setItem('switchyard.tabs', JSON.stringify(ids)); } catch { /* storage can be unavailable */ }
+    try {
+      localStorage.setItem('switchyard.tabs', JSON.stringify(ids));
+    } catch {
+      /* storage can be unavailable */
+    }
   }
 
   private static loadTree(): TreeNode | null {
     const ok = (n: any, depth = 0): boolean =>
-      !!n && depth < 5 && ((n.t === 'leaf' && typeof n.id === 'string') ||
-        (n.t === 'split' && (n.dir === 'h' || n.dir === 'v') && typeof n.ratio === 'number' && ok(n.a, depth + 1) && ok(n.b, depth + 1)));
+      !!n &&
+      depth < 5 &&
+      ((n.t === 'leaf' && typeof n.id === 'string') ||
+        (n.t === 'split' &&
+          (n.dir === 'h' || n.dir === 'v') &&
+          typeof n.ratio === 'number' &&
+          ok(n.a, depth + 1) &&
+          ok(n.b, depth + 1)));
     try {
       const v = JSON.parse(localStorage.getItem('switchyard.tree') ?? 'null');
       return ok(v) && leaves(v).length <= MAX_PANES ? v : null;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
 
   private static loadTabs(): string[] {
     try {
       const v = JSON.parse(localStorage.getItem('switchyard.tabs') ?? '[]');
       return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   }
 }

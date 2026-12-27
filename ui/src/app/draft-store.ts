@@ -1,8 +1,18 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Store } from './store';
 
-export interface DraftFile { id: number; name: string; mime: string; url: string }
-export interface DraftPaste { id: number; name: string; text: string; lines: number }
+export interface DraftFile {
+  id: number;
+  name: string;
+  mime: string;
+  url: string;
+}
+export interface DraftPaste {
+  id: number;
+  name: string;
+  text: string;
+  lines: number;
+}
 
 /** Everything typed, attached or opened in one chat and not sent yet. */
 export interface ChatDraft {
@@ -13,7 +23,10 @@ export interface ChatDraft {
   /** Questions typed in side threads, by the id of the message the thread branches from. */
   questions: Record<string, string | undefined>;
   /** The open comment box on a changed file, and what is typed in it. */
-  comment: { key: string; text: string } | null;
+  comment: {
+    key: string;
+    text: string;
+  } | null;
   /** The paste chip whose text is showing. */
   peek: number | null;
   /** Tool calls and thoughts that are expanded. */
@@ -30,8 +43,18 @@ export interface ChatDraft {
 }
 
 const EMPTY: ChatDraft = {
-  text: '', files: [], pastes: [], questions: {}, comment: null, peek: null,
-  open: new Set(), flipped: new Set(), chips: {}, blocks: new Set(), threads: new Set(), threadMenu: null,
+  text: '',
+  files: [],
+  pastes: [],
+  questions: {},
+  comment: null,
+  peek: null,
+  open: new Set(),
+  flipped: new Set(),
+  chips: {},
+  blocks: new Set(),
+  threads: new Set(),
+  threadMenu: null,
 };
 
 /**
@@ -61,12 +84,17 @@ export class DraftStore {
     });
   }
 
-  of(chatId: string): ChatDraft { return this.drafts()[chatId] ?? EMPTY; }
+  of(chatId: string): ChatDraft {
+    return this.drafts()[chatId] ?? EMPTY;
+  }
 
   /** Changes part of one chat's draft; the rest stays as it is. */
   change(chatId: string, part: (d: ChatDraft) => Partial<ChatDraft>): void {
     if (this.ended.has(chatId)) return;
-    this.drafts.update((all) => { const d = all[chatId] ?? EMPTY; return { ...all, [chatId]: { ...d, ...part(d) } }; });
+    this.drafts.update((all) => {
+      const d = all[chatId] ?? EMPTY;
+      return { ...all, [chatId]: { ...d, ...part(d) } };
+    });
   }
 
   addFile(chatId: string, f: Omit<DraftFile, 'id'>): void {
@@ -75,7 +103,9 @@ export class DraftStore {
 
   addPaste(chatId: string, name: string, text: string): void {
     const body = text.replace(/\s+$/, '');
-    this.change(chatId, (d) => ({ pastes: [...d.pastes, { id: ++this.seq, name, text: body, lines: body.split('\n').length }] }));
+    this.change(chatId, (d) => ({
+      pastes: [...d.pastes, { id: ++this.seq, name, text: body, lines: body.split('\n').length }],
+    }));
   }
 
   /** Empties the message box. What is open in the chat, and anything typed in side threads, was not part of the message and stays. */

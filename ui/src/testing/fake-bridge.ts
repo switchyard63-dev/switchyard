@@ -11,7 +11,10 @@ type Listener = Parameters<Bridge['on']>[1];
 /** The events the plugin pushes, and what each one carries. */
 interface BridgeEvents {
   state: AppState;
-  chat: { taskId: string; chat: ChatDto };
+  chat: {
+    taskId: string;
+    chat: ChatDto;
+  };
 }
 
 /**
@@ -58,7 +61,8 @@ export class FakeBridge implements Pick<Bridge, 'call' | 'on' | 'state' | 'statu
   async call<T>(type: string, payload: Payload = {}): Promise<T> {
     this.requests.push({ type, payload: structuredClone(payload) });
     const answer = this.answers.get(type);
-    if (!answer) throw new Error(`FakeBridge has no answer for "${type}". Add bridge.answer('${type}', ...) to the test.`);
+    if (!answer)
+      throw new Error(`FakeBridge has no answer for "${type}". Add bridge.answer('${type}', ...) to the test.`);
     // The real bridge sends JSON, so the UI never shares an object with the plugin. Copying keeps tests honest about that.
     return structuredClone(await answer(payload)) as T;
   }

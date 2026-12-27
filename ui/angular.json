@@ -28,7 +28,9 @@
             "development": { "optimization": false, "extractLicenses": false, "sourceMap": true },
             "mock": {
               "outputPath": "dist/mock",
-              "fileReplacements": [{ "replace": "src/app/bridge.provider.ts", "with": "src/app/bridge.provider.mock.ts" }]
+              "fileReplacements": [
+                { "replace": "src/app/bridge.provider.ts", "with": "src/app/bridge.provider.mock.ts" }
+              ]
             }
           },
           "defaultConfiguration": "production"

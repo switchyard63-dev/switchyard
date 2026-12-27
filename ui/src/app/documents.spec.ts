@@ -24,8 +24,25 @@ describe('Documents', () => {
     await settle(fixture);
   }
 
-  const sent = { file: '1-notes.txt', name: 'notes.txt', path: '/tmp/1-notes.txt', size: 2048, createdAt: 1000, kind: 'text' };
-  const made = { source: 'agent', repoId: 'r1', repoName: 'web', file: 'PLAN.md', name: 'PLAN.md', path: 'docs/PLAN.md', size: 10, createdAt: 2000, kind: 'text' };
+  const sent = {
+    file: '1-notes.txt',
+    name: 'notes.txt',
+    path: '/tmp/1-notes.txt',
+    size: 2048,
+    createdAt: 1000,
+    kind: 'text',
+  };
+  const made = {
+    source: 'agent',
+    repoId: 'r1',
+    repoName: 'web',
+    file: 'PLAN.md',
+    name: 'PLAN.md',
+    path: 'docs/PLAN.md',
+    size: 10,
+    createdAt: 2000,
+    kind: 'text',
+  };
 
   it('says so when there are no files', async () => {
     await show();
@@ -44,7 +61,11 @@ describe('Documents', () => {
   });
 
   it('opens each kind of file with its own request', async () => {
-    bridge.answer('attachments', [sent]).answer('agentDocs', [made]).answer('fileOpen', null).answer('attachmentOpen', null);
+    bridge
+      .answer('attachments', [sent])
+      .answer('agentDocs', [made])
+      .answer('fileOpen', null)
+      .answer('attachmentOpen', null);
     await show();
     getAllByRole(page, 'button', { name: 'IDE' })[0].click();
     getAllByRole(page, 'button', { name: 'Folder' })[1].click();
@@ -55,7 +76,9 @@ describe('Documents', () => {
 
   it('shows a picture once its data arrives', async () => {
     let arrive: (url: string) => void = () => {};
-    bridge.answer('attachments', [{ ...sent, name: 'shot.png', kind: 'image' }]).answer('attachmentData', () => new Promise<string>((r) => (arrive = r)));
+    bridge
+      .answer('attachments', [{ ...sent, name: 'shot.png', kind: 'image' }])
+      .answer('attachmentData', () => new Promise<string>((r) => (arrive = r)));
     await show();
     expect(queryByRole(page, 'img')).toBeNull();
     arrive('data:image/png;base64,AAAA');
@@ -63,7 +86,7 @@ describe('Documents', () => {
     expect(getByRole(page, 'img', { name: 'shot.png' }).getAttribute('src')).toBe('data:image/png;base64,AAAA');
   });
 
-  it('still lists your files when the agent\'s cannot be read', async () => {
+  it("still lists your files when the agent's cannot be read", async () => {
     bridge.answer('attachments', [sent]).refuse('agentDocs', 'Worktree is missing');
     await show();
     expect(getByText(page, '1 file')).toBeTruthy();
