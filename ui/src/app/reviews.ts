@@ -85,12 +85,13 @@ export class Reviews {
   readonly notes = signal<Record<string, { text: string; bad: boolean }>>({});
   readonly busy = signal('');
   readonly sure = signal('');
-  private readonly loaded = new Set<string>();
+  /** What each task's repos looked like, so a state push that moved nothing here can be told from one that did. */
+  private readonly countKeys = computed(() => new Map(this.tasks().map((t) => [t.id, t.repos.map((r) => `${r.repoId}:${r.changed}/${r.ahead}/${!!r.pushed}/${r.merged}`).join()])));
+  private readonly loadedKeys = new Map<string, string>();
 
   constructor() {
-    effect(() => { for (const t of this.tasks()) if (!this.loaded.has(t.id)) { this.loaded.add(t.id); this.load(t.id); } });
-    // Files change as the agent works; refresh when a task's change counts move.
-    effect(() => { const key = this.tasks().map((t) => t.id + ':' + t.repos.map((r) => r.changed + '/' + r.ahead + '/' + !!r.pushed).join(',')).join('|'); void key; for (const t of this.tasks()) if (this.loaded.has(t.id)) this.load(t.id); });
+    // Files change as the agent works, and state is pushed several times a second; ask again only for a task that is new or whose counts moved.
+    effect(() => { for (const [id, key] of this.countKeys()) if (this.loadedKeys.get(id) !== key) { this.loadedKeys.set(id, key); this.load(id); } });
   }
 
   async load(id: string) { const c = await this.store.run<RepoChangesDto[]>('getChanges', { taskId: id }); if (c) this.changes.update((m) => ({ ...m, [id]: c })); }
