@@ -8,7 +8,7 @@ import { MAX_PANES, zoneAt, TreeNode, Zone, leaf, leaves, mapLeaf, prune, remove
 
 export interface QueuedMsg { id: number; text: string; images: { name: string; mime: string; data: string }[] }
 
-export type Dialog = null | 'newTask' | 'workspace' | 'repo' | 'settings' | 'complete' | 'instructions';
+export type Dialog = null | 'newTask' | 'workspace' | 'repo' | 'settings' | 'instructions';
 
 export interface Pin { id: string; anchorId: string; anchorText: string; q: string; a: string; sent: boolean }
 
@@ -195,7 +195,7 @@ export class Store {
   }
 
   /** Answers pinned from side threads. They ride along, unseen by the transcript, with the next message sent to the agent. */
-  readonly pins = signal<Record<string, Pin[]>>({});
+  readonly pins = signal<Record<string, Pin[] | undefined>>({});
   isPinned(taskId: string, id: string) { return (this.pins()[taskId] ?? []).some((p) => p.id === id); }
   pin(taskId: string, p: Omit<Pin, 'sent'>) {
     this.pins.update((all) => ({ ...all, [taskId]: [...(all[taskId] ?? []).filter((x) => x.id !== p.id), { ...p, sent: false }] }));

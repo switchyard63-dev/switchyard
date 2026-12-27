@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Store } from './store';
 import { TOOL_VIEWS } from './tool-rows';
 import { THEMES } from './themes';
-import { CompletePlanDto, CompleteResultDto, FolderInfoDto, HookFileDto, PlanDto } from './types';
+import { FolderInfoDto, HookFileDto, PlanDto } from './types';
 
 const SHELL = `<div class="ov" (click)="close()"><div class="dlg" (click)="$event.stopPropagation()">`;
 
@@ -238,7 +238,6 @@ export class NewTaskDialog {
     if (m === 'edit') this.loadChoices(id);
     this.replan();
   }
-  toggleRead(id: string) { this.readOnly.update((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id])); }
   private payload() { return { workspaceId: this.store.workspace()!.id, ticket: this.ticket(), title: this.title(), repoIds: this.picked(), primaryRepoId: this.primary(), agent: this.agent(), readOnlyRepoIds: this.readOnly(), designDir: this.designDir(), ideDatabase: this.db(), databaseHint: this.dbHint(), baseBranches: this.bases() }; }
   async replan() {
     if (!this.ticket().trim() || !this.picked().length) return this.plan.set(null);
@@ -253,55 +252,6 @@ export class NewTaskDialog {
       if (t) this.store.open(t);
     } catch (e) { this.error.set((e as Error).message); }
     this.busy.set(false);
-  }
-}
-
-@Component({
-  selector: 'sy-complete-dialog',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `${SHELL}<h2>Complete task</h2>
-    <div class="sub">Per repo, in this order: commit anything uncommitted, merge the task branch (no fast-forward), push. It stops at the first problem. Worktrees are removed only after every repo has merged. Branches are kept.</div>
-    @if (plan(); as p) {
-      @if (p.unsentComments) { <div class="err">{{ p.unsentComments }} review comment(s) have not been sent to the agent.</div> }
-      @for (o of p.order; track o.repoId; let i = $index) {
-        <div class="merge"><span class="mu">{{ i + 1 }}</span><span>{{ o.name }} <span class="mu">→ {{ o.baseBranch }}</span></span>
-          <button class="ghost" [disabled]="i === 0 || running()" (click)="move(i, -1)">▲</button>
-          <button class="ghost" [disabled]="i === p.order.length - 1 || running()" (click)="move(i, 1)">▼</button>
-          <span class="mono" [class.ok]="state(o.repoId).startsWith('PUSHED')" [class.bad]="state(o.repoId) === 'CONFLICT' || state(o.repoId) === 'FAILED'">{{ o.merged ? 'merged' : state(o.repoId) }}</span></div>
-      }
-      <label class="k">Commit message for uncommitted work</label>
-      <input class="w" [value]="message()" (input)="message.set(val($event))" />
-    }
-    @for (r of results(); track r.repoId) { @if (r.message) { <div [class]="r.outcome === 'CONFLICT' || r.outcome === 'FAILED' ? 'err' : 'mu'">{{ name(r.repoId) }}: {{ r.message }}
-      @if (r.conflictFiles.length) { <pre>{{ r.conflictFiles.join('\\n') }}</pre> }</div> } }
-    @if (finished()) { <div class="ok">Done. Every repo is merged and the worktrees are removed.</div> }
-    <div class="bar" style="margin-top:14px"><span class="sp"></span><button (click)="close()">{{ finished() ? 'Close' : 'Cancel' }}</button>
-    @if (!finished()) { <button class="pri" [disabled]="running()" (click)="run()">{{ results().length ? 'Retry' : 'Complete' }}</button> }</div></div></div>`,
-})
-export class CompleteDialog {
-  readonly store = inject(Store);
-  plan = signal<CompletePlanDto | null>(null); message = signal(''); results = signal<{ repoId: string; outcome: string; message: string; conflictFiles: string[] }[]>([]);
-  running = signal(false); finished = signal(false);
-  constructor() {
-    this.store.bridge.on('completionProgress', (p: any) => this.results.update((r) => [...r.filter((x) => x.repoId !== p.repoId), p]));
-    this.store.run<CompletePlanDto>('completePlan', { taskId: this.store.selectedTaskId() }).then((p) => { if (p) { this.plan.set(p); this.message.set(p.message); } });
-  }
-  val(e: Event) { return (e.target as HTMLInputElement).value; }
-  close() { this.store.dialog.set(null); }
-  name(id: string) { return this.plan()?.order.find((o) => o.repoId === id)?.name ?? id; }
-  state(id: string) { return this.results().find((r) => r.repoId === id)?.outcome ?? 'waiting'; }
-  move(i: number, d: number) {
-    const p = this.plan(); if (!p) return;
-    const order = [...p.order]; [order[i], order[i + d]] = [order[i + d], order[i]];
-    this.plan.set({ ...p, order });
-  }
-  async run() {
-    this.running.set(true); this.results.set([]);
-    try {
-      const r = await this.store.bridge.call<CompleteResultDto>('completeTask', { taskId: this.store.selectedTaskId(), order: this.plan()!.order.map((o) => o.repoId), message: this.message() });
-      this.results.set(r.results); this.finished.set(r.completed);
-    } catch (e) { this.store.say((e as Error).message); }
-    this.running.set(false);
   }
 }
 
