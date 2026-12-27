@@ -52,9 +52,11 @@ Every pull request runs the same checks on GitHub Actions (`.github/workflows/ci
 npm run ci:local
 ```
 
-Or one at a time: `npm run format:check`, `npm run lint`, `npm test`, `npm run test:browser` (needs both builds) and `npm run test:axe` (needs the mock build). `CHROME_PATH` picks another browser.
+Or one at a time: `npm run format:check`, `npm run lint`, `npm test`, `npm run test:browser` (needs both builds), `npm run test:axe` and `npm run test:contrast` (both need the mock build). `CHROME_PATH` picks another browser.
 
 `npm run test:axe` scans every screen in both themes for WCAG A and AA problems. The known ones are counted in `e2e/axe-baseline.json`, and the counts may only go down: a new problem fails, and after fixing one run `npm run test:axe:shrink` to lower its count.
+
+`npm run test:contrast` covers what axe does not: text while hovered or disabled, open menus and errors, and whether every control Tab reaches shows its focus.
 
 ## Data
 

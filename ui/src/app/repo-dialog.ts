@@ -1,17 +1,21 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DialogShell } from './dialog-shell';
+import { Choice, Segmented } from './shared/ui/segmented';
 import { Store } from './store';
 import { FolderInfoDto } from './types';
 
 @Component({
   selector: 'sy-repo-dialog',
-  imports: [DialogShell],
+  imports: [DialogShell, Segmented],
   template: `<sy-dialog-shell #shell heading="Add repo" [unsaved]="unsaved()" (closed)="closed()">
     <div class="bar">
-      <span class="ps-seg" role="group" aria-label="What to add">
-        <button [class.on]="mode() === 'add'" (click)="setMode('add')">Existing folder</button>
-        <button [class.on]="mode() === 'new'" (click)="setMode('new')">New project</button>
-      </span>
+      <sy-segmented
+        class="ps-seg"
+        label="What to add"
+        [options]="modes"
+        [value]="mode()"
+        (valueChange)="setMode($event)"
+      />
     </div>
     @if (mode() === 'add') {
       <div class="sub">Pick the folder of a project. If it is not a git repository yet, you can create one here.</div>
@@ -107,6 +111,10 @@ import { FolderInfoDto } from './types';
 })
 export class RepoDialog {
   private store = inject(Store);
+  protected readonly modes: readonly Choice<'add' | 'new'>[] = [
+    { id: 'add', label: 'Existing folder' },
+    { id: 'new', label: 'New project' },
+  ];
   mode = signal<'add' | 'new'>('add');
   path = signal('');
   name = signal('');

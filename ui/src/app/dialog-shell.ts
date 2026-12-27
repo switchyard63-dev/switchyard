@@ -3,6 +3,7 @@ import { Component, ElementRef, afterNextRender, input, output, signal, viewChil
 let shells = 0;
 
 const CONTROLS = 'a[href], button, input, select, textarea, [tabindex]';
+const isRadio = (el: Element): el is HTMLInputElement => el instanceof HTMLInputElement && el.type === 'radio';
 
 /**
  * A modal box on the native dialog element, named by its heading. It opens as soon as it is rendered.
@@ -59,7 +60,12 @@ export class DialogShell {
   private readonly box = viewChild.required<ElementRef<HTMLDialogElement>>('box');
 
   constructor() {
-    afterNextRender(() => this.box().nativeElement.showModal());
+    afterNextRender(() => {
+      const box = this.box().nativeElement;
+      box.showModal();
+      // The browser would start on the first radio button even when another one is chosen.
+      if (!box.querySelector('[autofocus]')) this.controls()[0]?.focus();
+    });
   }
 
   close(): void {
@@ -93,13 +99,24 @@ export class DialogShell {
 
   /** The browser alone would let Tab leave the page at either end, and in the IDE that means leaving the tool window. */
   protected wrap(e: Event): void {
-    const controls = [...this.box().nativeElement.querySelectorAll<HTMLElement>(CONTROLS)].filter(
-      (el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.checkVisibility(),
-    );
+    const controls = this.controls();
     const back = (e as KeyboardEvent).shiftKey;
     if (document.activeElement !== (back ? controls[0] : controls.at(-1))) return;
     e.preventDefault();
     (back ? controls.at(-1) : controls[0])?.focus();
+  }
+
+  /** Where Tab stops, in order. A group of radio buttons is one stop: the chosen one. */
+  private controls(): HTMLElement[] {
+    const all = [...this.box().nativeElement.querySelectorAll<HTMLElement>(CONTROLS)];
+    const chosen = new Set(all.filter((el) => isRadio(el) && el.checked).map((el) => (el as HTMLInputElement).name));
+    return all.filter(
+      (el) =>
+        el.tabIndex >= 0 &&
+        !el.matches(':disabled') &&
+        el.checkVisibility() &&
+        !(isRadio(el) && !el.checked && chosen.has(el.name)),
+    );
   }
 
   /** A press that starts inside and ends outside, as when selecting text, is not a click outside. */

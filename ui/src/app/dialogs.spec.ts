@@ -41,7 +41,7 @@ async function show(dialog: Type<unknown>): Promise<void> {
 }
 afterEach(() => page.remove());
 
-async function press(name: string | RegExp): Promise<void> {
+async function press(name: string): Promise<void> {
   getByRole(page, 'button', { name }).click();
   await settle(fixture);
 }
@@ -81,13 +81,16 @@ describe.each(dialogs)('The $name dialog', ({ name, type, first, cancel }) => {
 
   it('is named by its heading and starts on its first field', () => {
     expect(getByRole(box(), 'heading', { name })).toBeTruthy();
-    const start = first ? getByLabelText(box(), first) : getAllByRole(box(), 'radio')[0];
+    const start = first
+      ? getByLabelText(box(), first)
+      : getByRole(getByRole(box(), 'radiogroup', { name: 'Theme' }), 'radio', { checked: true });
     expect(document.activeElement).toBe(start);
   });
 
   it('keeps Tab inside, both ways', () => {
-    const controls = [...box().querySelectorAll<HTMLButtonElement>('button, input, select, textarea')].filter(
-      (el) => !el.disabled,
+    // A group of radio buttons is one stop, on the chosen one.
+    const controls = [...box().querySelectorAll<HTMLElement>('button, input, select, textarea')].filter(
+      (el) => !el.matches(':disabled, [type=radio]:not(:checked)'),
     );
     const tab = (shiftKey: boolean) =>
       document.activeElement!.dispatchEvent(
@@ -165,7 +168,8 @@ describe('New task', () => {
   beforeEach(() => show(NewTaskDialog));
 
   it('does not ask about the agent, which is remembered as soon as it is chosen', async () => {
-    await press(/^Claude Code/);
+    getByRole(page, 'radio', { name: /^Claude Code/ }).click();
+    await settle(fixture);
     await escape();
     expect(question()).toBeNull();
     expect(store.dialog()).toBeNull();
@@ -173,7 +177,8 @@ describe('New task', () => {
 
   it('asks about a chosen repo', async () => {
     bridge.answer('repoBranches', { branches: ['main'] });
-    await press('Edit');
+    getByRole(page, 'radio', { name: 'Edit' }).click();
+    await settle(fixture);
     await escape();
     expect(question()).not.toBeNull();
   });

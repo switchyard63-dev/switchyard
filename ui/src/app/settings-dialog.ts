@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { DialogShell } from './dialog-shell';
+import { Segmented } from './shared/ui/segmented';
 import { Store } from './store';
 import { THEMES } from './themes';
 import { TOOL_VIEWS } from './tool-rows';
@@ -7,34 +8,25 @@ import { HookFileDto } from './types';
 
 @Component({
   selector: 'sy-settings-dialog',
-  imports: [DialogShell],
+  imports: [DialogShell, Segmented],
   template: `<sy-dialog-shell #shell heading="Settings" [unsaved]="unsaved()" (closed)="closed()">
     <div class="k">Theme</div>
-    <div class="themes" role="radiogroup" aria-label="Theme">
-      @for (t of themes; track t.id) {
-        <button
-          class="theme-c"
-          role="radio"
-          [class.on]="store.theme() === t.id"
-          [attr.aria-checked]="store.theme() === t.id"
-          (click)="store.setTheme(t.id)"
-        >
-          <span class="theme-sw">
-            @for (c of t.swatch; track $index) {
-              <i [style.background]="c"></i>
-            }
-          </span>
-          <b>{{ t.name }}</b><span class="mu">{{ t.tip }}</span>
-        </button>
-      }
-    </div>
+    <sy-segmented
+      class="themes"
+      label="Theme"
+      [options]="themes"
+      [value]="store.theme()"
+      (valueChange)="store.setTheme($event)"
+    />
     <div class="k">Commands in chat</div>
     <div class="bar">
-      <span class="ps-seg" role="group" aria-label="Command view">
-        @for (v of toolViews; track v[0]) {
-          <button [class.on]="store.toolView() === v[0]" (click)="store.setToolView(v[0])">{{ v[1] }}</button>
-        }
-      </span>
+      <sy-segmented
+        class="ps-seg"
+        label="Command view"
+        [options]="toolViews"
+        [value]="store.toolView()"
+        (valueChange)="store.setToolView($event)"
+      />
     </div>
     <div class="sub">{{ toolViewTip() }}</div>
     <label class="k" for="set-copilot">Copilot CLI command</label>
@@ -110,8 +102,8 @@ import { HookFileDto } from './types';
 })
 export class SettingsDialog {
   readonly store = inject(Store);
-  readonly toolViews = TOOL_VIEWS;
-  readonly themes = THEMES;
+  protected readonly toolViews = TOOL_VIEWS.map(([id, label]) => ({ id, label }));
+  protected readonly themes = THEMES.map((t) => ({ id: t.id, label: t.name, note: t.tip, swatch: t.swatch }));
   toolViewTip() {
     return TOOL_VIEWS.find((v) => v[0] === this.store.toolView())?.[2] ?? '';
   }

@@ -1,22 +1,22 @@
 import { Component, inject, signal, viewChild } from '@angular/core';
 import { DialogShell } from './dialog-shell';
+import { Choice, Segmented } from './shared/ui/segmented';
 import { Store } from './store';
 import { PlanDto } from './types';
 
 @Component({
   selector: 'sy-new-task',
-  imports: [DialogShell],
+  imports: [DialogShell, Segmented],
   template: `<sy-dialog-shell #shell heading="New task" look="dlg nt" [unsaved]="unsaved()" (closed)="closed()">
     <div class="sub">One worktree per repo you edit, all on the same branch, and one agent session.</div>
 
-    <div class="nt-agents">
-      <button type="button" class="nt-agent" [class.on]="agent() === 'copilot'" (click)="pickAgent('copilot')">
-        <b>GitHub Copilot CLI</b><span>Uses your Copilot Enterprise login</span>
-      </button>
-      <button type="button" class="nt-agent" [class.on]="agent() === 'claude'" (click)="pickAgent('claude')">
-        <b>Claude Code</b><span>Uses your Claude sign-in</span>
-      </button>
-    </div>
+    <sy-segmented
+      class="nt-agents"
+      label="Agent"
+      [options]="agents"
+      [value]="agent()"
+      (valueChange)="pickAgent($event)"
+    />
 
     <div class="nt-two">
       <div>
@@ -64,32 +64,13 @@ import { PlanDto } from './types';
               {{ primary() === r.id ? '★ Starts here' : '☆ Start here' }}
             </button>
           }
-          <div class="seg">
-            <button
-              type="button"
-              [class.on]="mode(r.id) === 'off'"
-              title="Not part of this task"
-              (click)="setMode(r.id, 'off')"
-            >
-              Skip
-            </button>
-            <button
-              type="button"
-              [class.on]="mode(r.id) === 'edit'"
-              title="Gets a worktree; the agent can change it"
-              (click)="setMode(r.id, 'edit')"
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              [class.on]="mode(r.id) === 'read'"
-              title="The agent can read it for context but not change it. No worktree or branch."
-              (click)="setMode(r.id, 'read')"
-            >
-              Read only
-            </button>
-          </div>
+          <sy-segmented
+            class="seg"
+            [label]="'Use of ' + r.name"
+            [options]="repoModes"
+            [value]="mode(r.id)"
+            (valueChange)="setMode(r.id, $event)"
+          />
         </div>
         @if (emptyOf(r.id); as e) {
           <div class="nt-empty">
@@ -180,6 +161,19 @@ import { PlanDto } from './types';
 })
 export class NewTaskDialog {
   readonly store = inject(Store);
+  protected readonly agents: readonly Choice<'copilot' | 'claude'>[] = [
+    { id: 'copilot', label: 'GitHub Copilot CLI', note: 'Uses your Copilot Enterprise login' },
+    { id: 'claude', label: 'Claude Code', note: 'Uses your Claude sign-in' },
+  ];
+  protected readonly repoModes: readonly Choice<'off' | 'edit' | 'read'>[] = [
+    { id: 'off', label: 'Skip', tip: 'Not part of this task' },
+    { id: 'edit', label: 'Edit', tip: 'Gets a worktree; the agent can change it' },
+    {
+      id: 'read',
+      label: 'Read only',
+      tip: 'The agent can read it for context but not change it. No worktree or branch.',
+    },
+  ];
   agent = signal<'copilot' | 'claude'>(NewTaskDialog.lastAgent());
   static lastAgent(): 'copilot' | 'claude' {
     try {

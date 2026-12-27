@@ -2,6 +2,8 @@ import { expect, type Page } from '@playwright/test';
 
 export interface Screen {
   name: string;
+  /** How many controls it has, when that is fewer than two. */
+  controls?: number;
   /** Goes there from the board and returns once it is showing. */
   open(page: Page): Promise<void>;
 }
@@ -26,7 +28,7 @@ const dialog = (name: string, opener: string, heading: string): Screen => ({
   },
 });
 
-const openTask = async (page: Page) => {
+export const openTask = async (page: Page) => {
   await page.locator('.trow', { hasText: 'Order export' }).click();
   // The chat arrives after the Task does, and it is on every one of these screens.
   await expect(page.locator('.amsg').first()).toBeVisible();
@@ -36,10 +38,7 @@ const taskTab = (tab: string, shows: string): Screen => ({
   name: `task ${tab.toLowerCase()}`,
   open: async (page) => {
     await openTask(page);
-    await page
-      .locator('.rt')
-      .getByRole('button', { name: new RegExp(`^${tab}\\b`) })
-      .click();
+    await page.getByRole('tab', { name: new RegExp(`^${tab}\\b`) }).click();
     await expect(page.locator(shows).first()).toBeVisible();
   },
 });
@@ -69,6 +68,7 @@ export const screens: Screen[] = [
   },
   {
     name: 'image preview',
+    controls: 1,
     open: async (page) => {
       await openTask(page);
       await page.locator('.thumbs .th').first().click();
@@ -79,7 +79,7 @@ export const screens: Screen[] = [
   {
     name: 'workspace menu',
     open: async (page) => {
-      await page.getByTitle('Switch Workspace').click();
+      await page.getByRole('combobox', { name: 'Workspace' }).click();
       await expect(page.getByRole('option').first()).toBeVisible();
     },
   },

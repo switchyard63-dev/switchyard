@@ -12,11 +12,15 @@
     "format:check": "prettier --check .",
     "lint": "eslint src e2e --max-warnings 0",
     "test:browser": "node e2e/python.mjs regression.py plugin_build.py picker.py",
+    "test:keyboard": "tsc -p e2e && playwright test -c e2e keyboard",
     "test:axe": "tsc -p e2e && playwright test -c e2e axe",
     "test:axe:shrink": "playwright test -c e2e axe --update-snapshots --workers=1",
-    "ci:local": "npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run build:mock && npm run test:browser && npm run test:axe"
+    "test:contrast": "playwright test -c e2e contrast focus",
+    "ci:local": "npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run build:mock && npm run test:browser && npm run test:keyboard && npm run test:axe && npm run test:contrast"
   },
   "dependencies": {
+    "@angular/aria": "^22.3.5",
+    "@angular/cdk": "^22.3.5",
     "@angular/common": "^22.3.4",
     "@angular/compiler": "^22.3.4",
     "@angular/core": "^22.3.4",
