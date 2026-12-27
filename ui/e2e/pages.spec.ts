@@ -67,8 +67,8 @@ test('going from pane to pane does not fill the history', async ({ page }) => {
 });
 
 test('the address of a Task that is gone leads to the board, and says so', async ({ page }) => {
+  // No reload here: by then the address may already be the board's, and the message is not repeated.
   await page.goto('/#/tasks/gone');
-  await page.reload();
   await expect(heading(page, 'Shop')).toBeVisible();
   await expect(page.getByText('That Task no longer exists.', { exact: true }).first()).toBeVisible();
   await expect(page).toHaveURL(/#\/board$/);
