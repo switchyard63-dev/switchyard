@@ -10,7 +10,11 @@
     "test": "ng test --no-watch",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint src --max-warnings 0"
+    "lint": "eslint src e2e --max-warnings 0",
+    "test:browser": "node e2e/python.mjs regression.py plugin_build.py picker.py",
+    "test:axe": "tsc -p e2e && playwright test -c e2e axe",
+    "test:axe:shrink": "playwright test -c e2e axe --update-snapshots --workers=1",
+    "ci:local": "npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run build:mock && npm run test:browser && npm run test:axe"
   },
   "dependencies": {
     "@angular/common": "^21.2.0",
@@ -24,8 +28,11 @@
     "@angular/build": "^21.2.0",
     "@angular/cli": "^21.2.0",
     "@angular/compiler-cli": "^21.2.0",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/dom": "^10.4.2",
+    "@types/node": "^22.20.8",
     "angular-eslint": "^21.4.0",
     "eslint": "^10.17.0",
     "jsdom": "^27.4.0",
