@@ -3,7 +3,9 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { OptionPicker } from './shared/ui/option-picker';
 import { Segmented } from './shared/ui/segmented';
 import { TokensPipe, tokens } from './shared/format/tokens';
-import { Store } from './store';
+import { Requests } from './core/state/requests';
+import { ChatStore } from './core/state/chat-store';
+import { ModelCatalog } from './core/state/model-catalog';
 import { ArenaRow, CatalogModel, ChatDto, ModelOpt, TaskDto } from './types';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -168,7 +170,7 @@ const FAMILIES = ['sonnet', 'opus', 'haiku', 'fable', 'mythos'];
     }
 
     <div class="mo-note" style="margin-top:12px">
-      @if (store.catalogLoading()) {
+      @if (modelCatalog.loading()) {
         Loading specs from models.dev…
       } @else if (cat()?.error) {
         {{ cat()!.error }}{{ cat()!.models.length ? ' (showing the saved copy)' : '' }}
@@ -180,7 +182,7 @@ const FAMILIES = ['sonnet', 'opus', 'haiku', 'fable', 'mythos'];
           <br />{{ cat()!.arena!.error }}
         }
       }
-      <button class="ghost" title="Fetch the latest specs and ranks" (click)="store.loadCatalog(true)">
+      <button class="ghost" title="Fetch the latest specs and ranks" (click)="modelCatalog.load(true)">
         ↻ Refresh
       </button>
     </div>
@@ -188,12 +190,14 @@ const FAMILIES = ['sonnet', 'opus', 'haiku', 'fable', 'mythos'];
 })
 export class Models {
   readonly task = input.required<TaskDto>();
-  readonly store = inject(Store);
+  private readonly requests = inject(Requests);
+  private readonly chats = inject(ChatStore);
+  protected readonly modelCatalog = inject(ModelCatalog);
 
-  readonly chat = (): ChatDto | undefined => this.store.chats()[this.task().id];
+  readonly chat = (): ChatDto | undefined => this.chats.of(this.task().id);
   readonly opts = computed<ModelOpt[]>(() => this.chat()?.usage?.models ?? []);
   readonly current = computed(() => this.chat()?.usage?.modelId ?? null);
-  readonly cat = computed(() => this.store.catalog());
+  readonly cat = computed(() => this.modelCatalog.catalog());
   readonly efforts = computed<ModelOpt[]>(() => this.chat()?.usage?.efforts ?? []);
   readonly effort = computed(() => this.chat()?.usage?.effortId ?? null);
   protected readonly effortChoices = computed(() =>
@@ -202,8 +206,8 @@ export class Models {
   async setEffort(value: string) {
     const taskId = this.task().id;
     const name = this.efforts().find((e) => e.id === value)?.name ?? value;
-    await this.store.run('chatSetEffort', { taskId, value }, 'Effort set to ' + name);
-    await this.store.loadChat(taskId);
+    await this.requests.run('chatSetEffort', { taskId, value }, 'Effort set to ' + name);
+    await this.chats.load(taskId);
   }
   readonly sorts: { id: 'agent' | 'best' | 'coding' | 'cheap' | 'ctx'; label: string; tip: string }[] = [
     { id: 'agent', label: 'Default', tip: "The agent's own order" },
@@ -238,7 +242,7 @@ export class Models {
     ...this.opts().filter((o) => o.id !== 'default'),
   ]);
   async setSub(o: ModelOpt) {
-    const r = await this.store.run(
+    const r = await this.requests.run(
       'setSettings',
       { subagentModel: o.id },
       o.id ? 'Sub-agents will use ' + o.name + '.' : 'Sub-agents use the main model.',
@@ -250,9 +254,9 @@ export class Models {
   }
   async restartAgent() {
     const taskId = this.task().id;
-    const done = (await this.store.run('chatRestart', { taskId }, 'Agent restarted.')) !== undefined;
+    const done = (await this.requests.run('chatRestart', { taskId }, 'Agent restarted.')) !== undefined;
     if (done && this.task().id === taskId) this.subDirty.set(false); // another Task's agent still runs the old model
-    await this.store.loadChat(taskId);
+    await this.chats.load(taskId);
   }
   canPick() {
     return this.chat()?.state === 'READY';
@@ -260,13 +264,13 @@ export class Models {
 
   constructor() {
     effect(() => {
-      if (!this.store.catalog()) void this.store.loadCatalog(); // shows its own error
+      if (!this.modelCatalog.catalog()) void this.modelCatalog.load(); // shows its own error
     });
     // run() never rejects: a failure has been shown and arrives here as undefined.
-    void this.store.run('getSettings', {}).then((s) => this.subModel.set(s?.subagentModel ?? ''));
+    void this.requests.run('getSettings', {}).then((s) => this.subModel.set(s?.subagentModel ?? ''));
     effect(() => {
       const id = this.task().id;
-      if (!this.store.chats()[id]) void this.store.loadChat(id); // shows its own error
+      if (!this.chats.of(id)) void this.chats.load(id); // shows its own error
     });
   }
 
@@ -379,7 +383,7 @@ export class Models {
 
   async pick(m: ModelOpt) {
     const taskId = this.task().id;
-    await this.store.run('chatSetModel', { taskId, modelId: m.id }, 'Switched to ' + m.name);
-    await this.store.loadChat(taskId);
+    await this.requests.run('chatSetModel', { taskId, modelId: m.id }, 'Switched to ' + m.name);
+    await this.chats.load(taskId);
   }
 }

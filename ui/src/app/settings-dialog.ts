@@ -2,7 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Preferences } from './core/state/preferences';
 import { DialogShell } from './dialog-shell';
 import { Segmented } from './shared/ui/segmented';
-import { Store } from './store';
+import { AppStore } from './core/state/app-store';
+import { Requests } from './core/state/requests';
+import { Dialogs } from './core/state/dialogs';
 import { THEMES } from './themes';
 import { TOOL_VIEWS } from './tool-rows';
 import { HookFileDto } from './types';
@@ -102,20 +104,22 @@ import { HookFileDto } from './types';
   </sy-dialog-shell>`,
 })
 export class SettingsDialog {
-  readonly store = inject(Store);
+  private readonly app = inject(AppStore);
+  private readonly requests = inject(Requests);
+  private readonly dialogs = inject(Dialogs);
   protected readonly preferences = inject(Preferences);
   protected readonly toolViews = TOOL_VIEWS.map(([id, label]) => ({ id, label }));
   protected readonly themes = THEMES.map((t) => ({ id: t.id, label: t.name, note: t.tip, swatch: t.swatch }));
   toolViewTip() {
     return TOOL_VIEWS.find((v) => v[0] === this.preferences.toolView())?.[2] ?? '';
   }
-  claudeAcp = signal(this.store.state()?.hooks?.claudeAcp ?? '');
-  claudeExe = signal(this.store.state()?.hooks?.claudeExe ?? 'claude');
-  exe = signal(this.store.state()?.hooks?.copilotExe ?? 'copilot');
-  ideMcpUrl = signal(this.store.state()?.hooks?.ideMcpUrl ?? '');
+  claudeAcp = signal(this.app.state()?.hooks?.claudeAcp ?? '');
+  claudeExe = signal(this.app.state()?.hooks?.claudeExe ?? 'claude');
+  exe = signal(this.app.state()?.hooks?.copilotExe ?? 'copilot');
+  ideMcpUrl = signal(this.app.state()?.hooks?.ideMcpUrl ?? '');
   files = signal<HookFileDto[]>([]);
   hooks() {
-    return this.store.state()?.hooks;
+    return this.app.state()?.hooks;
   }
   val(e: Event) {
     return (e.target as HTMLInputElement).value;
@@ -137,11 +141,11 @@ export class SettingsDialog {
   });
   private async saveSome(some: Partial<ReturnType<SettingsDialog['typed']>>) {
     // undefined means it failed, and run() has said why.
-    if ((await this.store.run('setSettings', some, 'Saved.')) !== undefined)
+    if ((await this.requests.run('setSettings', some, 'Saved.')) !== undefined)
       this.saved.update((all) => ({ ...all, ...some }));
   }
   closed() {
-    this.store.dialog.set(null);
+    this.dialogs.close();
   }
   saveMcp() {
     void this.saveSome({ ideMcpUrl: this.ideMcpUrl() }); // shows its own error
@@ -153,11 +157,11 @@ export class SettingsDialog {
     void this.saveSome({ copilotExe: this.exe() }); // shows its own error
   }
   async preview() {
-    this.files.set((await this.store.run('hooksPreview', {})) ?? []);
+    this.files.set((await this.requests.run('hooksPreview', {})) ?? []);
   }
   async toggle(type: 'hooksInstall' | 'hooksUninstall') {
-    await this.store.run(type, {}, type === 'hooksInstall' ? 'Hooks installed.' : 'Hooks removed.');
-    const s = await this.store.run('getState', {});
-    if (s) this.store.setState(s);
+    await this.requests.run(type, {}, type === 'hooksInstall' ? 'Hooks installed.' : 'Hooks removed.');
+    const s = await this.requests.run('getState', {});
+    if (s) this.app.receive(s);
   }
 }

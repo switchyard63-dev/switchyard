@@ -4,7 +4,10 @@ import { AgentId, Preferences } from './core/state/preferences';
 import { DialogShell } from './dialog-shell';
 import { Choice, Segmented } from './shared/ui/segmented';
 import { Navigation } from './core/state/navigation';
-import { Store } from './store';
+import { AppStore } from './core/state/app-store';
+import { Requests } from './core/state/requests';
+import { Bridge } from './bridge';
+import { Dialogs } from './core/state/dialogs';
 import { PlanDto } from './types';
 
 @Component({
@@ -35,7 +38,7 @@ import { PlanDto } from './types';
 
     <div class="k">Repos</div>
     <div class="nt-repos" role="group" aria-label="Repos">
-      @for (r of store.workspace()?.repos ?? []; track r.id) {
+      @for (r of app.workspace()?.repos ?? []; track r.id) {
         <div class="nt-repo" [class.off]="mode(r.id) === 'off'">
           <div class="nm">
             <b>{{ r.name }}</b>
@@ -138,7 +141,7 @@ import { PlanDto } from './types';
           [value]="dbHint()"
           (input)="dbHint.set(val($event))"
         />
-        @if (!store.state()?.hooks?.ideMcpUrl) {
+        @if (!app.state()?.hooks?.ideMcpUrl) {
           <div class="err" style="margin-top:6px">
             No WebStorm MCP server URL is set yet. Add it in Settings, or the agent will not get the tools.
           </div>
@@ -163,7 +166,10 @@ import { PlanDto } from './types';
   </sy-dialog-shell>`,
 })
 export class NewTaskDialog {
-  readonly store = inject(Store);
+  protected readonly app = inject(AppStore);
+  private readonly requests = inject(Requests);
+  private readonly bridge = inject(Bridge);
+  private readonly dialogs = inject(Dialogs);
   private readonly navigation = inject(Navigation);
   protected readonly agents: readonly Choice<'copilot' | 'claude'>[] = [
     { id: 'copilot', label: 'GitHub Copilot CLI', note: 'Uses your Copilot Enterprise login' },
@@ -199,8 +205,8 @@ export class NewTaskDialog {
   }
   private async loadChoices(id: string) {
     if (this.choices()[id]) return;
-    const r = await this.store.run('repoBranches', {
-      workspaceId: this.store.workspace()!.id,
+    const r = await this.requests.run('repoBranches', {
+      workspaceId: this.app.workspace()!.id,
       repoId: id,
     });
     if (!r) return;
@@ -220,8 +226,8 @@ export class NewTaskDialog {
     this.fixing.set(id);
     this.error.set('');
     try {
-      await this.store.bridge.call('makeFirstCommit', {
-        workspaceId: this.store.workspace()!.id,
+      await this.bridge.call('makeFirstCommit', {
+        workspaceId: this.app.workspace()!.id,
         repoId: id,
         includeFiles,
       });
@@ -265,7 +271,7 @@ export class NewTaskDialog {
   });
   private readonly shell = viewChild.required(DialogShell);
   closed() {
-    this.store.dialog.set(null);
+    this.dialogs.close();
   }
   setTicket(e: Event) {
     this.ticket.set(this.val(e));
@@ -283,7 +289,7 @@ export class NewTaskDialog {
     if (!next.includes(this.primary())) this.primary.set(next[0] ?? '');
   }
   async browseDesign() {
-    const r = await this.store.run('pickFolder', {});
+    const r = await this.requests.run('pickFolder', {});
     if (r) this.designDir.set(r.path);
   }
   mode(id: string): 'off' | 'edit' | 'read' {
@@ -300,7 +306,7 @@ export class NewTaskDialog {
   }
   private payload() {
     return {
-      workspaceId: this.store.workspace()!.id,
+      workspaceId: this.app.workspace()!.id,
       ticket: this.ticket(),
       title: this.title(),
       repoIds: this.picked(),
@@ -338,7 +344,7 @@ export class NewTaskDialog {
     const mine = this.dropPlan();
     if (!this.canPlan()) return this.plan.set(null);
     try {
-      const plan = await this.store.bridge.call('planTask', this.payload());
+      const plan = await this.bridge.call('planTask', this.payload());
       if (mine === this.planAsk) this.plan.set(plan);
     } catch (e) {
       if (mine !== this.planAsk) return; // so is an error about it
@@ -349,8 +355,8 @@ export class NewTaskDialog {
   async create() {
     this.busy.set(true);
     try {
-      const r = await this.store.bridge.call('createTask', { ...this.payload(), start: true });
-      const t = this.store.state()?.tasks.find((x) => x.id === r.taskId);
+      const r = await this.bridge.call('createTask', { ...this.payload(), start: true });
+      const t = this.app.state()?.tasks.find((x) => x.id === r.taskId);
       this.shell().close();
       if (t) this.navigation.openTask(t.id);
     } catch (e) {

@@ -17,7 +17,10 @@ import { ChatDraft, DraftStore } from './core/state/draft-store';
 import { Notifications } from './core/state/notifications';
 import { Preferences } from './core/state/preferences';
 import { LayoutStore } from './core/state/layout-store';
-import { Store } from './store';
+import { Requests } from './core/state/requests';
+import { ChatStore } from './core/state/chat-store';
+import { MessageQueue } from './core/state/message-queue';
+import { PinStore } from './core/state/pin-store';
 import { ImagePreview } from './image-preview';
 import { MdView } from './md-view';
 import { OptionPicker } from './shared/ui/option-picker';
@@ -104,7 +107,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
           <ng-container [ngTemplateOutlet]="itemTpl" [ngTemplateOutletContext]="{ it: row.it }" />
         }
       }
-      @for (p of store.pins()[task().id] ?? []; track p.id) {
+      @for (p of pins.pins()[task().id] ?? []; track p.id) {
         <div class="sctx" [class.sent]="p.sent">
           <div>
             <b>⑂ Context from a side thread</b
@@ -113,7 +116,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
           <div class="mu">Q: {{ p.q }}</div>
           <div>{{ headOf(p.a) }}</div>
           @if (!p.sent) {
-            <button class="ghost" (click)="store.unpin(task().id, p.id)">Remove</button>
+            <button class="ghost" (click)="pins.unpin(task().id, p.id)">Remove</button>
           }
         </div>
       }
@@ -214,11 +217,13 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                 <button
                   class="ghost"
                   title="Stop the agent's current turn and send this next"
-                  (click)="store.sendNow(task().id, m.id)"
+                  (click)="messages.sendNow(task().id, m.id)"
                 >
                   Send now
                 </button>
-                <button class="ghost" title="Remove from the queue" (click)="store.unqueue(task().id, m.id)">×</button>
+                <button class="ghost" title="Remove from the queue" (click)="messages.unqueue(task().id, m.id)">
+                  ×
+                </button>
               </div>
             }
           </div>
@@ -613,7 +618,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                     (click)="pinAnswer(it, sd, m)"
                     title="Add this question and answer to the main chat: it goes to the agent with your next message"
                   >
-                    {{ store.isPinned(task().id, it.id + ':' + m.id) ? 'In main ✓' : '↥ Pin to main' }}
+                    {{ pins.isPinned(task().id, it.id + ':' + m.id) ? 'In main ✓' : '↥ Pin to main' }}
                   </button>
                 }
               </div>
@@ -676,7 +681,10 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
   imports: [NgTemplateOutlet, OptionPicker, MdView, ImagePreview, ElapsedPipe, MoneyPipe, TokensPipe],
 })
 export class Chat {
-  readonly store = inject(Store);
+  private readonly requests = inject(Requests);
+  private readonly chats = inject(ChatStore);
+  protected readonly messages = inject(MessageQueue);
+  protected readonly pins = inject(PinStore);
   private readonly layout = inject(LayoutStore);
   private readonly notifications = inject(Notifications);
   private readonly host = inject(ElementRef);
@@ -725,22 +733,22 @@ export class Chat {
     this.keep({ chips: { ...this.chipSel(), [key]: this.chipSel()[key] === k ? '' : k } });
   }
 
-  readonly chat = () => this.store.chats()[this.task().id];
+  readonly chat = () => this.chats.of(this.task().id);
 
   constructor() {
     effect(() => {
       const id = this.task().id;
       for (const it of this.items())
-        if (it.kind === 'user') for (const n of this.attNames(it.text)) void this.store.wantThumb(id, n); // shows its own error
+        if (it.kind === 'user') for (const n of this.attNames(it.text)) void this.chats.wantThumb(id, n); // shows its own error
     });
     effect(() => {
       const id = this.task().id;
-      if (!this.store.chats()[id]) void this.store.loadChat(id); // shows its own error
+      if (!this.chats.of(id)) void this.chats.load(id); // shows its own error
     });
     // Open task, start its agent: the model and effort pickers only exist once the agent has reported them.
     effect(() => {
       const t = this.task(),
-        c = this.store.chats()[t.id];
+        c = this.chats.of(t.id);
       if (!c || t.ghost || t.status === 'DONE' || t.inTerminal || this.autoStarted.has(t.id)) return;
       if (c.state === 'STOPPED' && !c.items.length) {
         this.autoStarted.add(t.id);
@@ -856,12 +864,12 @@ export class Chat {
   });
   async setModel(m: ModelOpt) {
     const taskId = this.task().id;
-    await this.store.run('chatSetModel', { taskId, modelId: m.id }, 'Switched to ' + m.name);
-    await this.store.loadChat(taskId);
+    await this.requests.run('chatSetModel', { taskId, modelId: m.id }, 'Switched to ' + m.name);
+    await this.chats.load(taskId);
   }
   async setEffort(value: string) {
     const e = this.usage()?.efforts?.find((x) => x.id === value);
-    await this.store.run('chatSetEffort', { taskId: this.task().id, value }, 'Effort set to ' + (e?.name ?? value));
+    await this.requests.run('chatSetEffort', { taskId: this.task().id, value }, 'Effort set to ' + (e?.name ?? value));
   }
   readonly ctxPct = computed(() => {
     const u = this.usage();
@@ -870,7 +878,7 @@ export class Chat {
       : null;
   });
 
-  readonly queued = computed(() => this.store.queue()[this.task().id] ?? []);
+  readonly queued = computed(() => this.messages.queue()[this.task().id] ?? []);
   readonly sel = linkedSignal({ source: this.taskId, computation: () => 0 });
   /** Where the text cursor is, so a "/command" can be completed anywhere in the message, not only at its start. */
   readonly caret = linkedSignal({ source: this.taskId, computation: () => untracked(this.draft).length });
@@ -952,14 +960,14 @@ export class Chat {
       case 'new':
         // While the agent is busy this waits in the queue and runs when it is ready, like any queued message.
         if (this.busy()) {
-          this.store.enqueue(id, '/' + name, []);
+          this.messages.enqueue(id, '/' + name, []);
           this.notifications.info('Queued: a new conversation starts when the agent is ready.');
           return true;
         }
         void this.start(true); // shows its own error
         return true;
       case 'terminal':
-        this.store.tell('openTask', { taskId: id, mode: 'auto' });
+        this.requests.tell('openTask', { taskId: id, mode: 'auto' });
         return true;
       case 'context':
       case 'usage': {
@@ -1060,7 +1068,7 @@ export class Chat {
   async start(fresh: boolean) {
     if (this.task().ghost) return; // a ghost chat that has ended is closed, not restarted
     const taskId = this.task().id;
-    await this.store.startChat(taskId, fresh);
+    await this.chats.start(taskId, fresh);
   }
   private readonly autoStarted = new Set<string>();
   readonly zoom = linkedSignal<string, string | null>({ source: this.taskId, computation: () => null });
@@ -1068,7 +1076,7 @@ export class Chat {
     return /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(n) ? '🖼' : '📄';
   }
   openAtt(name: string) {
-    this.store.tell('openAttachment', { taskId: this.task().id, name });
+    this.requests.tell('openAttachment', { taskId: this.task().id, name });
   }
   readonly pastes = computed(() => this.mine().pastes);
   readonly peek = computed(() => this.mine().peek);
@@ -1091,7 +1099,7 @@ export class Chat {
     return p.split(/[\\/]/).slice(-2).join('/');
   }
   openFile(d: { path: string; line?: number }) {
-    this.store.tell('openFile', { taskId: this.task().id, path: d.path, line: d.line || 1 });
+    this.requests.tell('openFile', { taskId: this.task().id, path: d.path, line: d.line || 1 });
   }
   cmtKey(e: KeyboardEvent, d: { path: string; line?: number }, v: string) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -1105,10 +1113,10 @@ export class Chat {
     this.keep({ comment: null });
     const text = `Change request for ${d.path}${d.line ? ' (around line ' + d.line + ')' : ''}:\n${t}`;
     if (this.chat()?.state !== 'READY') {
-      this.store.enqueue(this.task().id, text, []);
+      this.messages.enqueue(this.task().id, text, []);
       return;
     }
-    await this.store.chatSend(this.task().id, text, []);
+    await this.messages.send(this.task().id, text, []);
   }
   stopped(t: string) {
     return /^\s*\[Request interrupted[^\]]*\]\s*$/i.test(t);
@@ -1138,7 +1146,7 @@ export class Chat {
     const names = this.attNames(t0);
     const lines = t.split('\n'),
       rest: string[] = [];
-    const thumbs = names.map((n) => ({ name: n, url: this.store.thumb(this.task().id, n) }));
+    const thumbs = names.map((n) => ({ name: n, url: this.chats.thumb(this.task().id, n) }));
     for (const l of lines) if (!/^📎 (.+)$/.test(l)) rest.push(l);
     const blocks: { key: string; name: string; lines: number; body: string }[] = [];
     const text = rest
@@ -1168,15 +1176,15 @@ export class Chat {
       this.keep({ text: '' });
       return;
     }
-    for (const f of this.files()) if (f.mime.startsWith('image/')) this.store.setThumb(this.task().id, f.name, f.url);
+    for (const f of this.files()) if (f.mime.startsWith('image/')) this.chats.setThumb(this.task().id, f.name, f.url);
     const images = this.files().map((f) => ({ name: f.name, mime: f.mime, data: f.url.slice(f.url.indexOf(',') + 1) }));
     this.drafts.messageSent(this.task().id);
     this.stick = true;
     if (this.chat()?.state !== 'READY') {
-      this.store.enqueue(this.task().id, text, images);
+      this.messages.enqueue(this.task().id, text, images);
       return;
     }
-    await this.store.chatSend(this.task().id, text, images);
+    await this.messages.send(this.task().id, text, images);
   }
   // ---- side threads (inline): a read-only agent session answers questions about one message ----
   readonly thOpen = computed(() => this.mine().threads);
@@ -1192,7 +1200,7 @@ export class Chat {
       if (m.kind !== 'agent') return;
       const q = [...sd.items.slice(0, i)].reverse().find((x) => x.kind === 'user')?.text ?? '';
       const t = m.text.replace(/\s+/g, ' ').trim();
-      this.store.pin(tid, {
+      this.pins.pin(tid, {
         id: anchor.id + ':' + m.id,
         anchorId: anchor.id,
         anchorText: anchor.text,
@@ -1237,31 +1245,31 @@ export class Chat {
   }
   async discardThread(id: string) {
     this.collapseThread(id);
-    await this.store.run('sideClose', { taskId: this.task().id, anchorId: id });
+    await this.requests.run('sideClose', { taskId: this.task().id, anchorId: id });
   }
   async askThread(id: string) {
     const text = (this.thDraft()[id] ?? '').trim();
     if (!text) return;
     const chatId = this.task().id;
     this.setTh(id, '');
-    const r = await this.store.run('sideAsk', { taskId: chatId, anchorId: id, text });
+    const r = await this.requests.run('sideAsk', { taskId: chatId, anchorId: id, text });
     if (r === undefined) this.setTh(id, text, chatId); // refused (still answering, agent stopped): keep what was typed
   }
   pinAnswer(anchor: ChatItemDto, sd: SideDto, m: { id: string; text: string }) {
     const key = anchor.id + ':' + m.id,
       tid = this.task().id;
-    if (this.store.isPinned(tid, key)) {
-      this.store.unpin(tid, key);
+    if (this.pins.isPinned(tid, key)) {
+      this.pins.unpin(tid, key);
       return;
     }
     const at = sd.items.findIndex((i) => i.id === m.id);
     const q = [...sd.items.slice(0, at)].reverse().find((i) => i.kind === 'user')?.text ?? '';
-    this.store.pin(tid, { id: key, anchorId: anchor.id, anchorText: anchor.text, q, a: m.text });
+    this.pins.pin(tid, { id: key, anchorId: anchor.id, anchorText: anchor.text, q, a: m.text });
   }
   cancel() {
-    this.store.tell('chatCancel', { taskId: this.task().id });
+    this.requests.tell('chatCancel', { taskId: this.task().id });
   }
   answer(requestId: string | number, optionId: string) {
-    this.store.tell('chatAnswer', { taskId: this.task().id, requestId, optionId });
+    this.requests.tell('chatAnswer', { taskId: this.task().id, requestId, optionId });
   }
 }

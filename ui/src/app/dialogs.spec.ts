@@ -8,11 +8,13 @@ import { InstructionsDialog } from './instructions-dialog';
 import { NewTaskDialog } from './new-task-dialog';
 import { RepoDialog } from './repo-dialog';
 import { SettingsDialog } from './settings-dialog';
-import { Store } from './store';
+import { AppStore } from './core/state/app-store';
+import { Dialogs } from './core/state/dialogs';
+import { Notifications } from './core/state/notifications';
 import { WorkspaceDialog } from './workspace-dialog';
 
 let bridge: FakeBridge;
-let store: Store;
+let dialogStore: Dialogs;
 let fixture: ComponentFixture<unknown>;
 let page: HTMLElement;
 
@@ -30,9 +32,9 @@ const state = anAppState({
 async function show(dialog: Type<unknown>): Promise<void> {
   bridge = new FakeBridge().answer('getState', state);
   TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
-  store = TestBed.inject(Store);
-  store.setState(state);
-  store.dialog.set('settings'); // which one does not matter here, only that closing clears it
+  dialogStore = TestBed.inject(Dialogs);
+  TestBed.inject(AppStore).receive(state);
+  dialogStore.open('settings'); // which one does not matter here, only that closing clears it
   fixture = TestBed.createComponent(dialog);
   page = fixture.nativeElement as HTMLElement;
   // Focus only moves inside a page, so the component has to be in one.
@@ -110,7 +112,7 @@ describe.each(dialogs)('The $name dialog', ({ name, type, first, cancel }) => {
   ])('closes on $how', async ({ dismiss }) => {
     await dismiss();
     expect(question()).toBeNull();
-    expect(store.dialog()).toBeNull();
+    expect(dialogStore.current()).toBeNull();
   });
 
   it('asks before Escape or a click outside throws away typing, and can go back to it', async () => {
@@ -121,17 +123,17 @@ describe.each(dialogs)('The $name dialog', ({ name, type, first, cancel }) => {
       expect(document.activeElement).toBe(getByRole(page, 'button', { name: 'Keep editing' }));
       await escape(); // answers the question, not the dialog behind it
       expect(question()).toBeNull();
-      expect(store.dialog()).not.toBeNull();
+      expect(dialogStore.current()).not.toBeNull();
       expect(getByLabelText<HTMLInputElement>(page, typeInto).value).toBe('typed');
     }
     await escape();
     await press('Discard changes');
-    expect(store.dialog()).toBeNull();
+    expect(dialogStore.current()).toBeNull();
   });
 
   it('stays open when a press inside ends outside, as when selecting text', async () => {
     await drag(getByLabelText(page, typeInto), box());
-    expect(store.dialog()).not.toBeNull();
+    expect(dialogStore.current()).not.toBeNull();
   });
 });
 
@@ -142,7 +144,7 @@ describe('Settings', () => {
     await write('Copilot CLI command', 'gh copilot');
     await press('Close');
     expect(question()).not.toBeNull();
-    expect(store.dialog()).not.toBeNull();
+    expect(dialogStore.current()).not.toBeNull();
   });
 
   it('counts a command as saved only once the plugin has it', async () => {
@@ -160,7 +162,7 @@ describe('Settings', () => {
     bridge.answer('setSettings', {});
     await saveCopilot();
     await escape();
-    expect(store.dialog()).toBeNull();
+    expect(dialogStore.current()).toBeNull();
   });
 });
 
@@ -172,7 +174,7 @@ describe('New task', () => {
     await settle(fixture);
     await escape();
     expect(question()).toBeNull();
-    expect(store.dialog()).toBeNull();
+    expect(dialogStore.current()).toBeNull();
   });
 
   it('asks about a chosen repo', async () => {
@@ -195,10 +197,10 @@ describe('Add repo', () => {
     await press('Add');
     await press('Cancel');
     fixture.destroy();
-    store.dialog.set('workspace');
+    dialogStore.open('workspace');
     finish();
     await new Promise((done) => setTimeout(done));
-    expect(store.dialog()).toBe('workspace');
+    expect(dialogStore.current()).toBe('workspace');
   });
 });
 
@@ -206,5 +208,5 @@ it('Settings shows an error when the state cannot be read again after the hooks 
   await show(SettingsDialog);
   bridge.answer('hooksInstall', null).refuse('getState', 'The registry file is locked');
   await press('Enable status hooks');
-  expect(store.toast()).toBe('The registry file is locked');
+  expect(TestBed.inject(Notifications).current()?.text).toBe('The registry file is locked');
 });

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DialogShell } from './dialog-shell';
-import { Store } from './store';
+import { Requests } from './core/state/requests';
+import { Dialogs } from './core/state/dialogs';
 
 @Component({
   selector: 'sy-workspace-dialog',
@@ -23,7 +24,8 @@ import { Store } from './store';
   </sy-dialog-shell>`,
 })
 export class WorkspaceDialog {
-  private store = inject(Store);
+  private readonly requests = inject(Requests);
+  private readonly dialogs = inject(Dialogs);
   name = signal('');
   val(e: Event) {
     return (e.target as HTMLInputElement).value;
@@ -31,9 +33,9 @@ export class WorkspaceDialog {
   readonly unsaved = computed(() => !!this.name().trim());
   private readonly shell = viewChild.required(DialogShell);
   closed() {
-    this.store.dialog.set(null);
+    this.dialogs.close();
   }
   async save() {
-    if (await this.store.run('createWorkspace', { name: this.name() })) this.shell().close();
+    if (await this.requests.run('createWorkspace', { name: this.name() })) this.shell().close();
   }
 }

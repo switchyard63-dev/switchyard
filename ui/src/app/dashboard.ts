@@ -5,7 +5,10 @@ import { RelativeTimePipe } from './shared/format/relative-time';
 import { StatusColourPipe } from './shared/format/status-colour';
 import { TokensPipe } from './shared/format/tokens';
 import { Navigation } from './core/state/navigation';
-import { Store } from './store';
+import { AppStore } from './core/state/app-store';
+import { ChatStore } from './core/state/chat-store';
+import { UsageStore } from './core/state/usage-store';
+import { TaskStatuses } from './core/state/task-statuses';
 import { ChatDto, ChatItemDto, TaskDto } from './types';
 
 /** A live overview of every Task that is not finished: what each agent is doing right now, and how far along it is. */
@@ -16,7 +19,7 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
     <div class="page">
       <div class="pg wide">
         <div class="pgh">
-          <h1>Dashboard · {{ store.workspace()?.name ?? 'Project' }}</h1>
+          <h1>Dashboard · {{ app.workspace()?.name ?? 'Project' }}</h1>
           <span class="chip">{{ cards().length }} ongoing</span>
         </div>
 
@@ -47,10 +50,10 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
                 <i
                   class="ps-dot"
                   [class.pulse]="c.t.status === 'WORKING'"
-                  [style.background]="store.dot(c.t) | statusColour"
+                  [style.background]="statuses.dot(c.t) | statusColour"
                 ></i>
                 <b>{{ c.t.ticket }}</b><span class="tt">{{ c.t.title }}</span>
-                <span class="chip">{{ store.label(c.t) }}</span>
+                <span class="chip">{{ statuses.label(c.t) }}</span>
               </header>
               <div class="db-sub">
                 <span>{{ c.t.agentLabel.replace(' CLI', '') }}</span>
@@ -128,24 +131,27 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
   `,
 })
 export class Dashboard {
-  readonly store = inject(Store);
+  protected readonly app = inject(AppStore);
+  private readonly chats = inject(ChatStore);
+  private readonly usageStore = inject(UsageStore);
+  protected readonly statuses = inject(TaskStatuses);
   protected readonly navigation = inject(Navigation);
   readonly now = inject(Clock).forAges(() => this.active().length > 0);
 
   constructor() {
     const load = () => {
-      for (const t of this.active()) void this.store.loadChat(t.id); // shows its own error
+      for (const t of this.active()) void this.chats.load(t.id); // shows its own error
     };
     load();
     const t = setInterval(load, 5000);
     inject(DestroyRef).onDestroy(() => clearInterval(t));
   }
 
-  private readonly active = computed(() => this.store.tasks().filter((x) => x.status !== 'DONE'));
+  private readonly active = computed(() => this.app.tasks().filter((x) => x.status !== 'DONE'));
 
   readonly cards = computed(() => {
-    const chats = this.store.chats(),
-      usage = this.store.projectUsage();
+    const chats = this.chats.chats(),
+      usage = this.usageStore.byTask();
     const rank: Record<string, number> = { WAITING: 1, WORKING: 2, ERROR: 3 };
     return this.active()
       .map((t) => this.card(t, chats[t.id], usage[t.id]))

@@ -4,7 +4,7 @@ import { FakeBridge, settle } from '../testing/fake-bridge';
 import { aFile, anAppState, aTask, aTaskRepo } from '../testing/fixtures';
 import { Bridge } from './bridge';
 import { Reviews } from './reviews';
-import { Store } from './store';
+import { Notifications } from './core/state/notifications';
 import { AppState, TaskRepoDto } from './types';
 
 describe('Reviews', () => {
@@ -73,6 +73,6 @@ describe('Reviews', () => {
     const [, second] = getAllByRole(fixture.nativeElement as HTMLElement, 'button', { name: 'Check merge status' });
     second.click();
     await settle(fixture);
-    expect(TestBed.inject(Store).toast()).toBe('No access to the remote');
+    expect(TestBed.inject(Notifications).current()?.text).toBe('No access to the remote');
   });
 });

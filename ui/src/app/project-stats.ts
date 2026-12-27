@@ -6,7 +6,8 @@ import { MoneyPipe, money } from './shared/format/money';
 import { StatusColourPipe, statusColour } from './shared/format/status-colour';
 import { TokensPipe, tokens } from './shared/format/tokens';
 import { Navigation } from './core/state/navigation';
-import { Store } from './store';
+import { AppStore } from './core/state/app-store';
+import { UsageStore } from './core/state/usage-store';
 import { TaskDto, TaskUsageDto } from './types';
 
 const W = 600,
@@ -19,7 +20,7 @@ const W = 600,
     <div class="page">
       <div class="pg">
         <div class="pgh">
-          <h1>Stats · {{ store.workspace()?.name ?? 'Project' }}</h1>
+          <h1>Stats · {{ app.workspace()?.name ?? 'Project' }}</h1>
           <span class="chip">{{ tasks().length }} {{ tasks().length === 1 ? 'task' : 'tasks' }}</span>
         </div>
 
@@ -255,7 +256,8 @@ const W = 600,
   `,
 })
 export class ProjectStats {
-  readonly store = inject(Store);
+  protected readonly app = inject(AppStore);
+  private readonly usageStore = inject(UsageStore);
   protected readonly navigation = inject(Navigation);
   readonly W = W;
   readonly H = H;
@@ -265,17 +267,17 @@ export class ProjectStats {
   constructor() {
     const load = () => {
       // Each shows its own error.
-      void this.store.loadProjectUsage();
-      void this.store.loadProjectDaily();
+      void this.usageStore.loadByTask();
+      void this.usageStore.loadDaily();
     };
     load();
     const t = setInterval(load, 10_000);
     inject(DestroyRef).onDestroy(() => clearInterval(t));
   }
 
-  readonly tasks = computed(() => this.store.tasks());
+  readonly tasks = computed(() => this.app.tasks());
   private u(t: TaskDto): TaskUsageDto | undefined {
-    return this.store.projectUsage()[t.id];
+    return this.usageStore.byTask()[t.id];
   }
   readonly rows = computed(() =>
     this.tasks()
@@ -321,7 +323,7 @@ export class ProjectStats {
     return m;
   });
   readonly dayRows = computed(() => {
-    const daily = this.store.projectDaily(),
+    const daily = this.usageStore.daily(),
       td = this.taskDays();
     const dates = new Set([...Object.keys(daily), ...td.keys()]);
     return [...dates]

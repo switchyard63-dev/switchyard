@@ -4,7 +4,7 @@ import { FakeBridge, settle } from '../testing/fake-bridge';
 import { aTask } from '../testing/fixtures';
 import { Bridge } from './bridge';
 import { Navigation } from './core/state/navigation';
-import { Store } from './store';
+import { Notifications } from './core/state/notifications';
 import { TaskView } from './task-view';
 
 describe('Discarding a Task', () => {
@@ -13,7 +13,6 @@ describe('Discarding a Task', () => {
   let bridge: FakeBridge;
   let fixture: ComponentFixture<TaskView>;
   let page: HTMLElement;
-  let store: Store;
   let navigation: Navigation;
 
   beforeEach(async () => {
@@ -25,7 +24,6 @@ describe('Discarding a Task', () => {
       .answer('chatGet', null)
       .answer('chatOpen', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
-    store = TestBed.inject(Store);
     navigation = TestBed.inject(Navigation);
     navigation.goTo('task');
     fixture = TestBed.createComponent(TaskView);
@@ -105,7 +103,7 @@ describe('Discarding a Task', () => {
     bridge.refuse('discardTask', 'The worktree is locked');
     await press('Discard task');
     await press('Discard');
-    expect(store.toast()).toBe('The worktree is locked');
+    expect(TestBed.inject(Notifications).current()?.text).toBe('The worktree is locked');
     expect(navigation.page()).toBe('task');
     expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discard task' }).disabled).toBe(false);
   });

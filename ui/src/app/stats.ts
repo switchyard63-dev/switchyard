@@ -4,7 +4,7 @@ import { Segmented } from './shared/ui/segmented';
 import { DurationPipe, ElapsedPipe, duration } from './shared/format/duration';
 import { MoneyPipe, money } from './shared/format/money';
 import { TokensPipe, tokens } from './shared/format/tokens';
-import { Store } from './store';
+import { ChatStore } from './core/state/chat-store';
 import { ChatDto, TaskDto, TurnStat } from './types';
 
 interface Seg {
@@ -180,7 +180,7 @@ const W = 300,
 })
 export class Stats {
   readonly task = input.required<TaskDto>();
-  readonly store = inject(Store);
+  private readonly chats = inject(ChatStore);
   readonly W = W;
   readonly H = H;
   readonly now = inject(Clock).everySecond();
@@ -191,7 +191,7 @@ export class Stats {
     { id: 'cost' as const, label: 'Cost' },
   ];
 
-  readonly chat = (): ChatDto | undefined => this.store.chats()[this.task().id];
+  readonly chat = (): ChatDto | undefined => this.chats.of(this.task().id);
   readonly s = computed(() => this.chat()?.stats ?? null);
   readonly u = computed(() => this.chat()?.usage ?? null);
   readonly turns = computed<TurnStat[]>(() => this.s()?.turns ?? []);

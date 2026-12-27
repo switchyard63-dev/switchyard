@@ -4,11 +4,11 @@ import { FakeBridge } from '../testing/fake-bridge';
 import { anAppState, aRepo } from '../testing/fixtures';
 import { Bridge } from './bridge';
 import { NewTaskDialog } from './new-task-dialog';
-import { Store } from './store';
+import { AppStore } from './core/state/app-store';
+import { Notifications } from './core/state/notifications';
 
 describe('The plan in New task', () => {
   let bridge: FakeBridge;
-  let store: Store;
   let fixture: ComponentFixture<NewTaskDialog>;
   let page: HTMLElement;
   /** Replies the test lets go of, oldest request first. */
@@ -47,8 +47,7 @@ describe('The plan in New task', () => {
           ),
       );
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
-    store = TestBed.inject(Store);
-    store.setState(state);
+    TestBed.inject(AppStore).receive(state);
     fixture = TestBed.createComponent(NewTaskDialog);
     page = fixture.nativeElement as HTMLElement;
     await pass(0);
@@ -97,10 +96,10 @@ describe('The plan in New task', () => {
     type('Add checkout page', 'New');
     held[0].fail('Old is taken');
     await pass(300);
-    expect(store.toast()).toBe('');
+    expect(TestBed.inject(Notifications).current()).toBeNull();
     held[1].fail('New is taken');
     await pass(0);
-    expect(store.toast()).toBe('New is taken');
+    expect(TestBed.inject(Notifications).current()?.text).toBe('New is taken');
     expect(shown()).toBeUndefined();
   });
 

@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { LayoutStore } from './core/state/layout-store';
 import { Navigation } from './core/state/navigation';
-import { Store } from './store';
+import { AppStore } from './core/state/app-store';
 import { DraggableTask, TaskDrag } from './task-drag';
 import { TaskView } from './task-view';
 import { TreeNode, previewStyle } from './layouts';
@@ -63,7 +63,7 @@ import { TreeNode, previewStyle } from './layouts';
     }`,
 })
 export class PaneNode {
-  private readonly store = inject(Store);
+  private readonly app = inject(AppStore);
   protected readonly layout = inject(LayoutStore);
   protected readonly navigation = inject(Navigation);
   private readonly drag = inject(TaskDrag);
@@ -79,7 +79,7 @@ export class PaneNode {
     const n = this.node();
     return n.t === 'split' ? n : null;
   });
-  readonly task = computed(() => this.store.tasks().find((t) => t.id === this.leafId()) ?? null);
+  readonly task = computed(() => this.app.tasks().find((t) => t.id === this.leafId()) ?? null);
   readonly hint = computed(() => {
     const h = this.drag.dropHint();
     return h && h.leaf === this.leafId() ? h.zone : null;

@@ -1,7 +1,9 @@
 import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Notifications } from './core/state/notifications';
 import { DialogShell } from './dialog-shell';
-import { Store } from './store';
+import { AppStore } from './core/state/app-store';
+import { Bridge } from './bridge';
+import { Dialogs } from './core/state/dialogs';
 
 @Component({
   selector: 'sy-instructions-dialog',
@@ -63,10 +65,14 @@ import { Store } from './store';
   </sy-dialog-shell>`,
 })
 export class InstructionsDialog {
-  private store = inject(Store);
+  private readonly app = inject(AppStore);
+  private readonly bridge = inject(Bridge);
+  private readonly dialogs = inject(Dialogs);
   private readonly notifications = inject(Notifications);
-  readonly repos = () => this.store.workspace()?.repos ?? [];
-  readonly current = signal<string | null>(this.store.instrRepo() ?? this.store.workspace()?.repos[0]?.id ?? null);
+  readonly repos = () => this.app.workspace()?.repos ?? [];
+  readonly current = signal<string | null>(
+    this.dialogs.instructionsRepo() ?? this.app.workspace()?.repos[0]?.id ?? null,
+  );
   readonly drafts = signal<Record<string, string>>({});
   cur() {
     return this.repos().find((r) => r.id === this.current()) ?? null;
@@ -98,10 +104,10 @@ export class InstructionsDialog {
   readonly dirty = computed(() => Object.keys(this.drafts()).some((id) => this.changed(id)));
   private readonly shell = viewChild.required(DialogShell);
   closed() {
-    this.store.dialog.set(null);
+    this.dialogs.close();
   }
   async save() {
-    const ws = this.store.workspace();
+    const ws = this.app.workspace();
     if (!ws || this.saving()) return;
     this.saving.set(true);
     this.error.set([]);
@@ -110,7 +116,7 @@ export class InstructionsDialog {
     for (const [id, text] of Object.entries(this.drafts()).filter(([id]) => this.changed(id))) {
       const name = this.repos().find((r) => r.id === id)?.name ?? id;
       try {
-        await this.store.bridge.call('setRepoInstructions', { workspaceId: ws.id, repoId: id, text });
+        await this.bridge.call('setRepoInstructions', { workspaceId: ws.id, repoId: id, text });
         this.saved.update((m) => ({ ...m, [id]: text }));
         done.push(name);
       } catch (e) {
