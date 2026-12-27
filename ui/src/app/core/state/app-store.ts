@@ -23,6 +23,10 @@ export class AppStore {
   /** Why the first state could not be loaded, or '' while it is on its way. It no longer matters once there is a state. */
   readonly loadError = this.loadFailure.asReadonly();
 
+  private markLoaded!: () => void;
+  /** Settles when the first state has arrived. */
+  readonly loaded = new Promise<void>((done) => (this.markLoaded = done));
+
   constructor() {
     inject(DestroyRef).onDestroy(this.bridge.on('state', (s) => this.receive(s)));
     // Runs when the IDE connects, however late that is.
@@ -42,5 +46,6 @@ export class AppStore {
 
   receive(s: AppState): void {
     this.current.set(s);
+    this.markLoaded();
   }
 }

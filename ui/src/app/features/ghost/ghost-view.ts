@@ -1,5 +1,4 @@
-import { Component, inject, input } from '@angular/core';
-import { GhostChat } from '../../core/models/chat';
+import { Component, inject } from '@angular/core';
 import { Navigation } from '../../core/state/navigation';
 import { Chat } from '../chat/chat';
 
@@ -8,15 +7,17 @@ import { Chat } from '../chat/chat';
   selector: 'sy-ghost-view',
   imports: [Chat],
   template: `
-    <div class="ghostview">
-      <div class="ghosthd">
-        <h1><span aria-hidden="true">👻</span> {{ chat().title }}</h1>
-        <span class="mu">Not tied to any repo or Task. Disappears when you close it or close the IDE.</span
-        ><span class="sp"></span
-        ><button class="out" (click)="navigation.closeGhost(chat().id)">Close ghost chat</button>
+    @if (navigation.ghost(); as chat) {
+      <div class="ghostview">
+        <div class="ghosthd">
+          <h1 tabindex="-1"><span aria-hidden="true">👻</span> {{ chat.title }}</h1>
+          <span class="mu">Not tied to any repo or Task. Disappears when you close it or close the IDE.</span
+          ><span class="sp"></span
+          ><button class="out" (click)="navigation.closeGhost(chat.id)">Close ghost chat</button>
+        </div>
+        <sy-chat [task]="chat" />
       </div>
-      <sy-chat [task]="chat()" />
-    </div>
+    }
   `,
   styles: `
     :host {
@@ -57,6 +58,5 @@ import { Chat } from '../chat/chat';
   `,
 })
 export class GhostView {
-  readonly chat = input.required<GhostChat>();
   protected readonly navigation = inject(Navigation);
 }

@@ -65,13 +65,25 @@
       <ng-template ngTabContent><sy-run-panel [task]="task()" /></ng-template>
     </div>
     <div class="rb2" ngTabPanel value="models">
-      <ng-template ngTabContent><sy-models [task]="task()" /></ng-template>
+      <ng-template ngTabContent>
+        @defer (on immediate) {
+          <sy-models [task]="task()" />
+        }
+      </ng-template>
     </div>
     <div class="rb2" ngTabPanel value="agents">
-      <ng-template ngTabContent><sy-subagents [task]="task()" /></ng-template>
+      <ng-template ngTabContent>
+        @defer (on immediate) {
+          <sy-subagents [task]="task()" />
+        }
+      </ng-template>
     </div>
     <div class="rb2" ngTabPanel value="stats">
-      <ng-template ngTabContent><sy-stats [task]="task()" /></ng-template>
+      <ng-template ngTabContent>
+        @defer (on immediate) {
+          <sy-stats [task]="task()" />
+        }
+      </ng-template>
     </div>
   </aside>
 }

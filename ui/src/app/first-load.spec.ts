@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByRole, getByText, queryByRole, queryByText } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
+import { runningApp } from '../testing/running-app';
 import { anAppState } from '../testing/fixtures';
 import { App } from './app';
-import { Bridge } from './core/backend/bridge';
 
 describe('The first load', () => {
   let bridge: FakeBridge;
@@ -12,7 +12,7 @@ describe('The first load', () => {
   const state = anAppState({ activeWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'Shop', repos: [] }] });
 
   async function show(): Promise<void> {
-    TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
+    TestBed.configureTestingModule({ providers: runningApp(bridge) });
     fixture = TestBed.createComponent(App);
     page = fixture.nativeElement as HTMLElement;
     await settle(fixture);

@@ -9,20 +9,14 @@
       <sy-sidebar />
       <main class="main">
         <sy-tab-bar pageId="tab-page" />
-        <div class="body" id="tab-page" [attr.role]="tab() ? 'tabpanel' : null" [attr.aria-labelledby]="tab()">
-          @if (navigation.page() === 'task' && layout.tree(); as root) {
-            <sy-node [node]="root" [multi]="layout.paneCount() > 1" />
-          } @else if (navigation.page() === 'ghost' && ghosts.current(); as chat) {
-            <sy-ghost-view [chat]="chat" />
-          } @else if (navigation.page() === 'dash') {
-            <sy-dashboard />
-          } @else if (navigation.page() === 'reviews') {
-            <sy-reviews />
-          } @else if (navigation.page() === 'stats') {
-            <sy-project-stats />
-          } @else {
-            <sy-board />
-          }
+        <div
+          class="body"
+          syPageArrival
+          id="tab-page"
+          [attr.role]="tab() ? 'tabpanel' : null"
+          [attr.aria-labelledby]="tab()"
+        >
+          <router-outlet />
           @if (drag.taskId() && !drag.dropHint()?.leaf) {
             <sy-drop-preview class="everywhere" />
           }
@@ -38,19 +32,29 @@
   </div>
   @switch (dialogs.current()) {
     @case ('newTask') {
-      <sy-new-task />
+      @defer (on immediate) {
+        <sy-new-task />
+      }
     }
     @case ('workspace') {
-      <sy-workspace-dialog />
+      @defer (on immediate) {
+        <sy-workspace-dialog />
+      }
     }
     @case ('repo') {
-      <sy-repo-dialog />
+      @defer (on immediate) {
+        <sy-repo-dialog />
+      }
     }
     @case ('instructions') {
-      <sy-instructions-dialog />
+      @defer (on immediate) {
+        <sy-instructions-dialog />
+      }
     }
     @case ('settings') {
-      <sy-settings-dialog />
+      @defer (on immediate) {
+        <sy-settings-dialog />
+      }
     }
   }
 }

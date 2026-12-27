@@ -1,11 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
+import { runningApp } from '../testing/running-app';
 import { aChat, aTask, anAppState } from '../testing/fixtures';
 import { App } from './app';
-import { Bridge } from './core/backend/bridge';
 import { TaskDto } from './core/models/task';
-import { LayoutStore } from './core/state/layout-store';
 import { Navigation } from './core/state/navigation';
 
 // Which page a person is left on when a Task goes, by their own hand or by itself.
@@ -28,7 +27,7 @@ describe('When a Task goes', () => {
       .answer('fileProgress', null)
       .answer('chatGet', aChat())
       .answer('discardTask', () => new Promise<null>((done) => (finishDiscard = () => done(null))));
-    TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
+    TestBed.configureTestingModule({ providers: runningApp(bridge) });
     navigation = TestBed.inject(Navigation);
     fixture = TestBed.createComponent(App);
     page = fixture.nativeElement as HTMLElement;
@@ -95,14 +94,14 @@ describe('When a Task goes', () => {
 
   it('stays with the pane beside it that was gone to meanwhile', async () => {
     navigation.dropTask(b.id, a.id, 'right');
-    TestBed.inject(LayoutStore).focus(a.id);
+    navigation.focusPane(a.id);
     await settle(fixture);
     await press('tab', 'TB-1');
     const [first] = page.querySelectorAll<HTMLElement>('sy-task');
     getByRole(first, 'button', { name: 'Panel' }).click();
     await settle(fixture);
     await discard();
-    TestBed.inject(LayoutStore).focus(b.id);
+    navigation.focusPane(b.id);
     await finish(b);
     expect(taskOnScreen('TB-2 Beta')).not.toBeNull();
   });

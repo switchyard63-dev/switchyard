@@ -135,7 +135,10 @@ export class LayoutStore {
       this.setTree(tree);
       return false;
     }
-    const next = leaves(tree)[0] ?? rest[Math.min(at, rest.length - 1)] ?? null;
+    // A tab of another Workspace is not drawn, so it cannot take the place.
+    const left = rest.filter((x) => !this.isElsewhere(x));
+    const before = tabs.slice(0, at).filter((x) => !this.isElsewhere(x)).length;
+    const next = leaves(tree).find((x) => !this.isElsewhere(x)) ?? left[Math.min(before, left.length - 1)] ?? null;
     this.setTree(tree ?? (next === null ? null : leaf(next)));
     this.focusedId.set(next);
     return next === null;
@@ -176,6 +179,11 @@ export class LayoutStore {
 
   sideTabDone(): void {
     this.wantedSideTab.set(null);
+  }
+
+  private isElsewhere(id: string): boolean {
+    const task = this.app.state()?.tasks.find((t) => t.id === id);
+    return !!task && !this.app.tasks().includes(task);
   }
 
   private addTab(id: string): void {

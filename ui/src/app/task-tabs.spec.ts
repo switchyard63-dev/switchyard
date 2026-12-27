@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
+import { runningApp } from '../testing/running-app';
 import { aTask, anAppState } from '../testing/fixtures';
 import { App } from './app';
-import { Bridge } from './core/backend/bridge';
 import { LayoutStore } from './core/state/layout-store';
 import { Navigation } from './core/state/navigation';
 
@@ -29,7 +29,7 @@ describe('Task tabs', () => {
       .answer('fileProgress', null)
       .answer('chatGet', null)
       .answer('chatOpen', null);
-    TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
+    TestBed.configureTestingModule({ providers: runningApp(bridge) });
     navigation = TestBed.inject(Navigation);
     fixture = TestBed.createComponent(App);
     page = fixture.nativeElement as HTMLElement;

@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getAllByRole, getByRole, queryAllByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
+import { runningApp } from '../testing/running-app';
 import { aChat, aGhost, aRepo, aTask, anAppState } from '../testing/fixtures';
 import { App } from './app';
-import { Bridge } from './core/backend/bridge';
 import { Navigation } from './core/state/navigation';
 
 // What a screen reader user finds their way by: the landmarks, the headings, and which page is the current one.
@@ -27,7 +27,7 @@ describe('The page', () => {
       .answer('fileProgress', null)
       .answer('projectStats', {})
       .answer('dailyStats', {});
-    TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
+    TestBed.configureTestingModule({ providers: runningApp(bridge) });
     navigation = TestBed.inject(Navigation);
     fixture = TestBed.createComponent(App);
     page = fixture.nativeElement as HTMLElement;

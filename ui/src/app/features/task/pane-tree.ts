@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { LayoutStore } from '../../core/state/layout-store';
+import { Navigation } from '../../core/state/navigation';
 import { AppStore } from '../../core/state/app-store';
 import { DraggableTask } from '../../core/state/draggable-task';
 import { TaskDrag } from '../../core/state/task-drag';
@@ -23,7 +24,7 @@ const MOST = 85;
         class="pane"
         [attr.data-pane]="id"
         [class.focus]="multi() && layout.focused() === id"
-        (mousedown)="layout.focus(id)"
+        (mousedown)="navigation.focusPane(id)"
       >
         @if (multi()) {
           <div
@@ -85,6 +86,7 @@ const MOST = 85;
 export class PaneTree {
   private readonly app = inject(AppStore);
   protected readonly layout = inject(LayoutStore);
+  protected readonly navigation = inject(Navigation);
   protected readonly commands = inject(PaneCommands);
   private readonly drag = inject(TaskDrag);
   readonly node = input.required<LayoutNode>();

@@ -167,6 +167,25 @@ describe('Tabs and panes', () => {
       expect(now()).toEqual({ tabs: ['a'], tree: leaf('a'), focused: 'a' });
     });
 
+    it('passes over the tabs of another Workspace, which are not drawn', () => {
+      start(['x', 'a', 'y', 'b']);
+      TestBed.inject(AppStore).receive(
+        anAppState({
+          activeWorkspaceId: 'w1',
+          workspaces: [{ id: 'w1', name: 'Shop', repos: [] }],
+          tasks: [
+            ...['a', 'b'].map((id) => aTask({ id })),
+            ...['x', 'y'].map((id) => aTask({ id, workspaceId: 'w2' })),
+          ],
+        }),
+      );
+      layout.open('a');
+      layout.closeTab('a');
+      expect(layout.focused()).toBe('b');
+      expect(layout.closeTab('b')).toBe(true);
+      expect(layout.openTabs()).toEqual(['x', 'y']);
+    });
+
     it('says so when nothing is left to show', () => {
       start(['a'], leaf('a'));
       layout.focus('a');

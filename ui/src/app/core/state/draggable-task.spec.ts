@@ -2,10 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByText } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { runningApp } from '../../../testing/running-app';
 import { LayoutStore } from './layout-store';
 import { Navigation } from './navigation';
 import { aTask, anAppState } from '../../../testing/fixtures';
-import { Bridge } from '../backend/bridge';
 import { leaf } from '../models/layout-node';
 import { DraggableTask } from './draggable-task';
 import { TaskDrag } from './task-drag';
@@ -59,8 +59,15 @@ describe('Dragging a Task', () => {
     document.elementFromPoint = () => under;
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
 
-    const bridge = new FakeBridge().answer('getState', anAppState({ tasks: [aTask({ id: 'a' }), aTask({ id: 'b' })] }));
-    TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
+    const bridge = new FakeBridge().answer(
+      'getState',
+      anAppState({
+        activeWorkspaceId: 'w1',
+        workspaces: [{ id: 'w1', name: 'Shop', repos: [] }],
+        tasks: [aTask({ id: 'a' }), aTask({ id: 'b' })],
+      }),
+    );
+    TestBed.configureTestingModule({ providers: runningApp(bridge) });
     layout = TestBed.inject(LayoutStore);
     navigation = TestBed.inject(Navigation);
     layout.open('a');
@@ -98,7 +105,7 @@ describe('Dragging a Task', () => {
     expect([drag().taskId(), drag().dropHint(), drag().overTab()]).toEqual([null, null, null]);
   }
 
-  it('shows where it would land, and drops it there', () => {
+  it('shows where it would land, and drops it there', async () => {
     press('Task A');
     moveOver('Pane b', 90, 50);
     expect([drag().taskId(), drag().pointer(), drag().dropHint()]).toEqual([
@@ -109,6 +116,7 @@ describe('Dragging a Task', () => {
     expect(styled()).toBe(true);
     release();
     expect(layout.tree()).toEqual({ t: 'split', dir: 'h', ratio: 0.5, a: leaf('b'), b: leaf('a') });
+    await settle(fixture);
     expect(navigation.page()).toBe('task');
     expectNothingLeft();
   });
