@@ -17,6 +17,9 @@ import { ChatDraft, DraftStore } from './draft-store';
 import { Store } from './store';
 import { MdView } from './md-view';
 import { Pick } from './picker';
+import { ElapsedPipe } from './shared/format/duration';
+import { MoneyPipe, money } from './shared/format/money';
+import { TokensPipe, tokens } from './shared/format/tokens';
 import { ICON, LABEL, ChipKind, Run, Row, counts, failedCount, groupRows, needsYou, summarise } from './tool-rows';
 import { ChatDto, ChatItemDto, ModelOpt, PermissionOption, SideDto, TaskDto } from './types';
 
@@ -114,7 +117,11 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
       @if (chat()?.state === 'WORKING' || chat()?.state === 'STARTING') {
         <div class="working">
           <span class="spin"></span
-          >{{ chat()!.state === 'STARTING' ? 'Starting ' + task().agentLabel + '…' : 'Working for ' + elapsed() }}
+          >{{
+            chat()!.state === 'STARTING'
+              ? 'Starting ' + task().agentLabel + '…'
+              : 'Working for ' + (chat()!.turnStartedAt | elapsed: now())
+          }}
         </div>
       }
       @if (chat()?.state === 'ERROR') {
@@ -278,21 +285,25 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                 <span
                   class="ctx"
                   [class.hot]="ctxPct()! >= 80"
-                  [title]="'Context window: ' + tok(u.contextUsed!) + ' of ' + tok(u.contextSize!) + ' tokens used'"
-                  ><i><b [style.width.%]="ctxPct()"></b></i>{{ ctxPct() }}% of {{ tok(u.contextSize!) }}</span
+                  [title]="
+                    'Context window: ' + (u.contextUsed! | tokens) + ' of ' + (u.contextSize! | tokens) + ' tokens used'
+                  "
+                  ><i><b [style.width.%]="ctxPct()"></b></i>{{ ctxPct() }}% of {{ u.contextSize! | tokens }}</span
                 >
               } @else if (u.contextUsed) {
-                <span class="mu" title="Context tokens in use">{{ tok(u.contextUsed) }} ctx</span>
+                <span class="mu" title="Context tokens in use">{{ u.contextUsed | tokens }} ctx</span>
               }
               @if (u.totalTokens) {
                 <span
                   class="mu"
-                  [title]="'This session: ' + tok(u.inputTokens ?? 0) + ' in, ' + tok(u.outputTokens ?? 0) + ' out'"
-                  >{{ tok(u.totalTokens) }} tokens</span
+                  [title]="
+                    'This session: ' + (u.inputTokens ?? 0 | tokens) + ' in, ' + (u.outputTokens ?? 0 | tokens) + ' out'
+                  "
+                  >{{ u.totalTokens | tokens }} tokens</span
                 >
               }
               @if (u.cost !== undefined) {
-                <span class="mu" title="Cost reported by the agent">{{ money(u.cost, u.currency) }}</span>
+                <span class="mu" title="Cost reported by the agent">{{ u.cost | money: u.currency }}</span>
               }
             }
           </span>
@@ -677,7 +688,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
       }
     </ng-template>
   `,
-  imports: [NgTemplateOutlet, Pick, MdView],
+  imports: [NgTemplateOutlet, Pick, MdView, ElapsedPipe, MoneyPipe, TokensPipe],
 })
 export class Chat {
   readonly store = inject(Store);
@@ -693,7 +704,7 @@ export class Chat {
   }
   readonly draft = computed(() => this.mine().text);
   readonly open = computed(() => this.mine().open);
-  private readonly now = signal(Date.now());
+  readonly now = signal(Date.now());
   private readonly feed = viewChild<ElementRef<HTMLElement>>('feed');
   private stick = true;
 
@@ -873,16 +884,6 @@ export class Chat {
       ? Math.min(100, Math.round((u.contextUsed / u.contextSize) * 100))
       : null;
   });
-  tok(n: number) {
-    return n >= 1_000_000
-      ? (n / 1_000_000).toFixed(1) + 'M'
-      : n >= 1000
-        ? (n / 1000).toFixed(n >= 100_000 ? 0 : 1) + 'k'
-        : String(n);
-  }
-  money(n: number, cur?: string) {
-    return (!cur || cur === 'USD' ? '$' : cur + ' ') + n.toFixed(n < 1 ? 3 : 2);
-  }
 
   readonly queued = computed(() => this.store.queue()[this.task().id] ?? []);
   readonly sel = linkedSignal({ source: this.taskId, computation: () => 0 });
@@ -982,9 +983,9 @@ export class Chat {
           u
             ? [
                 u.model,
-                this.ctxPct() !== null ? this.ctxPct() + '% of ' + this.tok(u.contextSize!) + ' context' : '',
-                u.totalTokens ? this.tok(u.totalTokens) + ' tokens' : '',
-                u.cost != null ? this.money(u.cost, u.currency) : '',
+                this.ctxPct() !== null ? this.ctxPct() + '% of ' + tokens(u.contextSize!) + ' context' : '',
+                u.totalTokens ? tokens(u.totalTokens) + ' tokens' : '',
+                u.cost != null ? money(u.cost, u.currency) : '',
               ]
                 .filter(Boolean)
                 .join(' · ')
@@ -1013,11 +1014,6 @@ export class Chat {
         : s === 'WAITING'
           ? 'Waiting for your answer above. You can queue a message too'
           : 'Start the agent to chat';
-  }
-  elapsed() {
-    const t = this.chat()?.turnStartedAt ?? 0;
-    const s = Math.max(0, Math.round((this.now() - t) / 1000));
-    return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's';
   }
   preview(t: string) {
     return t.length > 80 ? t.slice(0, 80) + '…' : t;

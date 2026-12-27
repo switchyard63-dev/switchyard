@@ -5,6 +5,7 @@ import { DialogShell } from './dialog-shell';
 import { Documents } from './documents';
 import { Models } from './models';
 import { ReplyOrder } from './reply-order';
+import { DurationPipe } from './shared/format/duration';
 import { Stats } from './stats';
 import { Subagents } from './subagents';
 import { Store } from './store';
@@ -13,7 +14,7 @@ import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } fro
 @Component({
   selector: 'sy-task',
   host: { style: 'display:flex;flex:1;min-width:0;min-height:0' },
-  imports: [Changes, Chat, DialogShell, Documents, Models, Stats, Subagents],
+  imports: [Changes, Chat, DialogShell, Documents, Models, Stats, Subagents, DurationPipe],
   template: ` <section class="agent" style="padding:0;gap:0;overflow:hidden">
       <div
         class="bar"
@@ -269,7 +270,7 @@ import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } fro
               <div class="pg-bar"><i [style.width.%]="p.pct"></i></div>
               @if (p.eta !== null && p.done < p.total) {
                 <div class="pg-eta">
-                  About {{ fmt(p.eta) }} left
+                  About {{ p.eta | duration }} left
                   <span class="mu"
                     >· rough, from the {{ p.sample }} finished {{ p.sample === 1 ? 'step' : 'steps' }}</span
                   >
@@ -295,7 +296,7 @@ import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } fro
                     }}</span>
                     <span class="pg-tx">{{ s.text }}</span>
                     @if (s.ms !== null) {
-                      <span class="mu pg-t">{{ fmt(s.ms) }}</span>
+                      <span class="mu pg-t">{{ s.ms | duration }}</span>
                     }
                   </div>
                 }
@@ -545,12 +546,6 @@ export class TaskView {
       })),
     };
   });
-  fmt(ms: number) {
-    const s = Math.round(ms / 1000);
-    if (s < 60) return s + 's';
-    const m = Math.round(s / 60);
-    return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
-  }
   readonly designUrl = signal('');
   /** Whether the discard confirmation is open. This view is reused when another Task is selected, and that must close it. */
   readonly confirmDiscard = linkedSignal({ source: this.taskId, computation: () => false });
