@@ -10,11 +10,11 @@ declare global {
   }
 }
 
-/** Answers from fake data in memory. Only the mock build includes it. */
+/** Answers from fake data in memory. Only the mock build includes it. It hands out copies, as the plugin's JSON does: the fake data changes in place. */
 @Service({ autoProvided: false })
 export class MockBridge extends Bridge {
   readonly status = signal<BridgeStatus>('ready').asReadonly();
-  private readonly backend = new MockBackend((e, p) => this.emit(e, p));
+  private readonly backend = new MockBackend((e, p) => this.emit(e, structuredClone(p)));
 
   constructor() {
     super();
@@ -23,7 +23,7 @@ export class MockBridge extends Bridge {
 
   async call<K extends CommandName>(type: K, payload: Req<K>): Promise<Res<K>> {
     // The mock answers null to commands it does not act out, whatever the plugin would send.
-    return (await this.backend.handle(type, payload)) as Res<K>;
+    return structuredClone(await this.backend.handle(type, payload)) as Res<K>;
   }
 
   retry() {

@@ -1,0 +1,66 @@
+:host {
+  display: block;
+  border-top: 1px solid var(--bd);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  overflow: auto;
+}
+.dh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--bd2);
+  font-size: 11.5px;
+}
+.dp {
+  flex: 1;
+  color: var(--mfg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dh .ghost {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.cmtbox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid var(--bd2);
+  animation: sy-in 0.18s ease-out both;
+}
+.cmtbox textarea {
+  resize: vertical;
+  background: var(--mut);
+  color: var(--fg);
+  border: 1px solid var(--bd2);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+}
+.cmtbox .pri {
+  align-self: flex-end;
+}
+.dl {
+  white-space: pre;
+  padding: 0 10px 0 6px;
+  display: flex;
+}
+.dl.add {
+  background: rgba(70, 160, 90, 0.22);
+}
+.dl.del {
+  background: rgba(200, 80, 80, 0.2);
+}
+.sg {
+  width: 14px;
+  flex: none;
+  color: var(--mfg);
+}
+.more {
+  padding: 3px 10px;
+  font-size: 11px;
+}

@@ -97,6 +97,15 @@ export class DraftStore {
     });
   }
 
+  /** Opens what is shut and shuts what is open. */
+  toggle(chatId: string, what: 'open' | 'flipped' | 'blocks', key: string): void {
+    this.change(chatId, (d) => {
+      const next = new Set(d[what]);
+      if (!next.delete(key)) next.add(key);
+      return { [what]: next };
+    });
+  }
+
   addFile(chatId: string, f: Omit<DraftFile, 'id'>): void {
     this.change(chatId, (d) => ({ files: [...d.files, { ...f, id: ++this.seq }] }));
   }

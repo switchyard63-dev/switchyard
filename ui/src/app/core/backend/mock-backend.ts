@@ -631,6 +631,7 @@ export class MockBackend {
       case 'chatCancel': {
         const c = this.chatFor(p['taskId']);
         c.items.forEach((i) => (i.permission = null));
+        c.items.push({ ...BLANK, id: 'n' + Date.now(), kind: 'notice', text: '[Request interrupted by user]' });
         c.state = 'READY';
         this.emit('chat', { taskId: p['taskId'], chat: c });
         return null;

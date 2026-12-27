@@ -1,0 +1,127 @@
+<div class="feed" #feed role="log" aria-live="off" aria-label="Conversation" (scroll)="scrolled(feed)">
+  @if (task().inTerminal) {
+    <div class="idle">
+      <h2>The agent is running in the IDE terminal</h2>
+      <div class="mu">Chat is paused while the terminal tab is open, so two agents don't edit the same worktree.</div>
+      <div class="bar">
+        <button class="pri" (click)="started.emit({ fresh: false })">Back to chat</button>
+      </div>
+    </div>
+  } @else if (notRunning()) {
+    <div class="idle">
+      <h2>Agent is not running</h2>
+      <div class="mu">
+        @if (task().ghost) {
+          This ghost chat has ended. Close it and start a new one.
+        } @else {
+          {{ task().agentLabel }} starts in the primary repo and works on the other worktrees too. Your earlier session
+          is picked up if the agent can resume it.
+        }
+      </div>
+      @if (task().status !== 'DONE' && !task().ghost) {
+        <div class="bar">
+          <button class="pri" (click)="started.emit({ fresh: false })">Start agent</button>
+          <button class="out" (click)="started.emit({ fresh: true })">New session</button>
+        </div>
+      }
+    </div>
+  }
+  @for (row of rows(); track row.key) {
+    @if (row.run; as run) {
+      <sy-tool-run [chatId]="chatId()" [agentLabel]="task().agentLabel" [run]="run" [active]="row.last && busy()" />
+    } @else if (row.it; as it) {
+      @switch (it.kind) {
+        @case ('user') {
+          @if (isInterruption(it.text)) {
+            <div class="intr"><span class="ic">■</span>Stopped by you</div>
+          } @else {
+            <sy-user-message
+              [chatId]="chatId()"
+              [messageId]="it.id"
+              [text]="it.text"
+              (pictureOpened)="picture.set($event)"
+            />
+          }
+        }
+        @case ('agent') {
+          <sy-agent-message
+            [text]="it.text"
+            [agentLabel]="task().agentLabel"
+            [canBranch]="canBranch()"
+            [questions]="questions()[it.id] ?? null"
+            [threadOpen]="openThreads().has(it.id)"
+            (threadAsked)="threadAsked.emit(it.id)"
+          />
+          <ng-container
+            [ngTemplateOutlet]="thread()"
+            [ngTemplateOutletContext]="{ it, sd: chat()?.sides?.[it.id] ?? null }"
+          />
+        }
+        @case ('thought') {
+          <sy-thought [chatId]="chatId()" [thoughtId]="it.id" [text]="it.text" />
+        }
+        @case ('plan') {
+          <div class="plan">
+            @for (e of it.entries; track $index) {
+              <div class="pl-row" [class.done]="e.status === 'completed'">
+                <span class="box">{{ e.status === 'completed' ? '✓' : e.status === 'in_progress' ? '…' : '' }}</span>{{
+                  e.content
+                }}
+              </div>
+            }
+          </div>
+        }
+        @case ('notice') {
+          @if (isInterruption(it.text)) {
+            <div class="intr"><span class="ic">■</span>Stopped by you</div>
+          } @else {
+            <div class="notice">{{ it.text }}</div>
+          }
+        }
+        @case ('tool') {
+          <sy-tool-call [chatId]="chatId()" [agentLabel]="task().agentLabel" [call]="it" />
+        }
+      }
+    }
+  }
+  @for (p of pins.pins()[chatId()] ?? []; track p.id) {
+    <div class="sctx" [class.sent]="p.sent">
+      <div>
+        <b>⑂ Context from a side thread</b
+        ><span class="mu"> · {{ p.sent ? 'sent with your last message' : 'goes with your next message' }}</span>
+      </div>
+      <div class="mu">Q: {{ p.q }}</div>
+      <div>{{ firstWords(p.a) }}</div>
+      @if (!p.sent) {
+        <button class="ghost" (click)="pins.unpin(chatId(), p.id)">Remove</button>
+      }
+    </div>
+  }
+  @if (chat(); as c) {
+    @if (c.state === 'WORKING' || c.state === 'STARTING') {
+      <div class="working" [class.level]="toolView() === 'classic'">
+        <span class="spin"></span
+        >{{
+          c.state === 'STARTING'
+            ? 'Starting ' + task().agentLabel + '…'
+            : 'Working for ' + (c.turnStartedAt | elapsed: now())
+        }}
+      </div>
+    }
+    @if (c.state === 'ERROR') {
+      <!-- White space shows here, so Prettier must not add any around the text. -->
+      <!-- display: inline -->
+      <div class="errbox"
+        >{{ c.error }}
+        @if (!task().ghost) {
+          <div class="bar">
+            <button class="out" (click)="started.emit({ fresh: false })">Restart agent</button>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+@if (picture(); as url) {
+  <sy-image-preview [url]="url" (closed)="picture.set(null)" />
+}

@@ -1,13 +1,19 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
-import { parseMd } from './md';
+import { Inline, parseMd } from './md';
+import { MdInline } from './md-inline';
+import { MdList } from './md-list';
+import { structure } from './md-structure';
 
-/** Renders an agent reply: headings, lists, task checkboxes, tables, quotes, code, and links, which the owner opens. Links share one bundled icon: fetching a site's own would tell others which hosts a chat mentions. */
+/**
+ * Renders an agent reply: headings, lists, task checkboxes, tables, quotes, code, and links, which the owner opens.
+ * The owner can set --md-gap (space under a paragraph), --md-code-bg and --md-code-pad.
+ */
 @Component({
   selector: 'sy-md',
-  imports: [NgTemplateOutlet],
+  imports: [MdInline, MdList],
+  host: { '(click)': 'open($event)' },
   template: `
-    @for (b of blocks(); track $index) {
+    @for (b of sections(); track $index) {
       @switch (b.k) {
         @case ('code') {
           <div class="md-code">
@@ -18,31 +24,35 @@ import { parseMd } from './md';
           </div>
         }
         @case ('h') {
-          <div class="md-h" [class]="'md-h md-h' + b.level">
-            <ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: b.inl }" />
-          </div>
+          @let look = 'md-h md-h' + b.level;
+          @switch (b.tag) {
+            @case (2) {
+              <h2 [class]="look"><sy-md-inline [parts]="b.inl" /></h2>
+            }
+            @case (3) {
+              <h3 [class]="look"><sy-md-inline [parts]="b.inl" /></h3>
+            }
+            @case (4) {
+              <h4 [class]="look"><sy-md-inline [parts]="b.inl" /></h4>
+            }
+            @case (5) {
+              <h5 [class]="look"><sy-md-inline [parts]="b.inl" /></h5>
+            }
+            @default {
+              <h6 [class]="look"><sy-md-inline [parts]="b.inl" /></h6>
+            }
+          }
         }
         @case ('hr') {
           <hr class="md-hr" />
         }
         @case ('quote') {
-          <blockquote class="md-q">
-            <ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: b.inl }" />
-          </blockquote>
+          <blockquote class="md-q"><sy-md-inline [parts]="b.inl" /></blockquote>
         }
         @case ('list') {
           <div class="md-list">
-            @for (it of b.items; track $index) {
-              <div class="md-li" [style.margin-left.px]="it.d * 18">
-                @if (it.checked !== null) {
-                  <span class="md-box" [class.on]="it.checked">{{ it.checked ? '✓' : '' }}</span>
-                } @else {
-                  <span class="md-mark">{{ it.mark }}</span>
-                }
-                <span class="md-lt" [class.done]="it.checked === true"
-                  ><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: it.inl }"
-                /></span>
-              </div>
+            @for (list of b.lists; track $index) {
+              <sy-md-list [list]="list" />
             }
           </div>
         }
@@ -52,9 +62,7 @@ import { parseMd } from './md';
               <thead>
                 <tr>
                   @for (c of b.head; track $index) {
-                    <th [style.text-align]="b.align[$index]">
-                      <ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: c }" />
-                    </th>
+                    <th [style.text-align]="b.align[$index]"><sy-md-inline [parts]="c" /></th>
                   }
                 </tr>
               </thead>
@@ -62,9 +70,7 @@ import { parseMd } from './md';
                 @for (r of b.rows; track $index) {
                   <tr>
                     @for (c of r; track $index) {
-                      <td [class.nw]="short(c)" [style.text-align]="b.align[$index]">
-                        <ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: c }" />
-                      </td>
+                      <td [class.nw]="short(c)" [style.text-align]="b.align[$index]"><sy-md-inline [parts]="c" /></td>
                     }
                   </tr>
                 }
@@ -73,52 +79,27 @@ import { parseMd } from './md';
           </div>
         }
         @case ('p') {
-          <p><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: b.inl }" /></p>
+          <p><sy-md-inline [parts]="b.inl" /></p>
         }
       }
     }
-    <ng-template #inl let-list="list">
-      @for (t of list; track $index) {
-        @switch (t.k) {
-          @case ('code') {
-            <code>{{ t.v }}</code>
-          }
-          @case ('b') {
-            <b>{{ t.v }}</b>
-          }
-          @case ('i') {
-            <i>{{ t.v }}</i>
-          }
-          @case ('s') {
-            <s>{{ t.v }}</s>
-          }
-          @case ('a') {
-            <a class="md-a" [href]="t.href" [title]="t.href" (click)="open($event, t.href)"
-              ><svg class="ic md-ic" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
-                <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg
-              >{{ t.v }}</a
-            >
-          }
-          @default {
-            {{ t.v }}
-          }
-        }
-      }
-    </ng-template>
   `,
+  styleUrl: './md-view.css',
 })
 export class MdView {
   readonly text = input.required<string>();
   /** The address of a link that was clicked. It never opens here, because that would replace the app. */
   readonly linkClicked = output<string>();
-  readonly blocks = computed(() => parseMd(this.text()));
+  protected readonly sections = computed(() => structure(parseMd(this.text())));
   /** Short cells (a number, an id, "01, 02") must not wrap, or they break mid-word in a narrow column. */
-  short(c: { v: string }[]) {
-    return c.map((x) => x.v).join('').length <= 16;
+  protected short(cell: readonly Inline[]): boolean {
+    return cell.map((x) => x.v).join('').length <= 16;
   }
-  open(e: Event, href: string) {
+  /** One listener for the links of every part. Enter on a link arrives as a click too. */
+  protected open(e: Event): void {
+    const link = (e.target as Element).closest('a');
+    if (!link) return;
     e.preventDefault();
-    this.linkClicked.emit(href);
+    this.linkClicked.emit(link.getAttribute('href') ?? '');
   }
 }

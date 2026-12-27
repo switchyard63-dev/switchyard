@@ -1,0 +1,84 @@
+:host {
+  display: flex;
+  justify-content: flex-end;
+}
+:host > div {
+  max-width: 78%;
+  background: var(--mut);
+  border-radius: 12px;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  animation: sy-in 0.22s ease-out both;
+}
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.th {
+  display: block;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--bd2);
+  cursor: zoom-in;
+  max-width: 220px;
+  /* Room for the focus ring when Tab scrolls one to the edge of the feed. */
+  scroll-margin: 6px;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.th:hover {
+  transform: scale(1.03);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.th img {
+  display: block;
+  max-width: 220px;
+  max-height: 160px;
+  object-fit: cover;
+}
+.th.nf {
+  padding: 4px 8px;
+  font-size: 11.5px;
+  cursor: pointer;
+  color: var(--mfg);
+  white-space: pre-wrap;
+  text-align: left;
+}
+.pst {
+  margin-top: 6px;
+  border: 1px solid var(--bd2);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+  animation: sy-in 0.18s ease-out both;
+  --focus-offset: -2px;
+}
+.ph {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+}
+.sp {
+  flex: 1;
+}
+.ph .ghost {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.pbody {
+  margin: 0;
+  padding: 8px 10px;
+  border-top: 1px solid var(--bd2);
+  font: 11.5px/1.45 var(--mono);
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre;
+  color: var(--fg);
+}
