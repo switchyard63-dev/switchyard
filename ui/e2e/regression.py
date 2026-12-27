@@ -487,9 +487,10 @@ with sync_playwright() as p:
     check('picking a repo with no commits shows why it cannot start', note.count() == 1 and 'admin-portal has no commits yet' in note.inner_text())
     check('it offers a first commit with or without the files', note.get_by_role('button', name='Make first commit with its 4 files').count() == 1 and note.get_by_role('button', name='Make an empty first commit').count() == 1)
     pg.get_by_placeholder('TB-101').fill('TB-9')
-    check('Create stays off until that is fixed', pg.get_by_role('button', name=re.compile('^Create and start')).is_disabled())
+    pg.get_by_role('button', name=re.compile('^Create and start')).click(); pg.wait_for_timeout(150)
+    check('Create says what has to be fixed first', pg.get_by_role('alert').filter(has_text='admin-portal needs a first commit').count() == 1 and pg.locator('dialog[open]').count() == 1)
     note.get_by_role('button', name='Make an empty first commit').click(); pg.wait_for_timeout(500)
-    check('after the first commit the notice goes and Create is available', pg.locator('.nt-empty').count() == 0 and pg.get_by_role('button', name=re.compile('^Create and start')).is_enabled())
+    check('after the first commit the notice goes and nothing is in the way of Create', pg.locator('.nt-empty').count() == 0 and pg.locator('dialog[open]').get_by_role('alert').count() == 0)
     check('the first commit was asked for on that repo, without files', pg.evaluate("window.__mock.prepared").pop() == {'path': 'r9', 'includeFiles': False, 'prepare': True})
     pg.close()
 
