@@ -2,25 +2,7 @@
   "neon / reviews": {
     "label": 2
   },
-  "neon / settings dialog": {
-    "label": 3
-  },
-  "neon / new task dialog": {
-    "button-name": 1
-  },
-  "neon / add repo dialog": {
-    "label": 1
-  },
   "classic / reviews": {
     "label": 2
-  },
-  "classic / settings dialog": {
-    "label": 3
-  },
-  "classic / new task dialog": {
-    "button-name": 1
-  },
-  "classic / add repo dialog": {
-    "label": 1
   }
 }

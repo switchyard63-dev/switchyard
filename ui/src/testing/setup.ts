@@ -1,12 +1,18 @@
 // Spec files can share one page, and the app remembers choices in localStorage, so nothing saved by one test may reach the next.
 beforeEach(() => localStorage.clear());
 
+// jsdom does no layout.
+if (!('checkVisibility' in HTMLElement.prototype))
+  Object.assign(HTMLElement.prototype, { checkVisibility: () => true });
+
 // jsdom has the dialog element but not its methods. This is the part of the browser's behaviour the app relies on; the browser suite checks the real thing.
 const openers = new WeakMap<HTMLDialogElement, Element | null>();
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
   openers.set(this, document.activeElement);
   this.open = true;
-  this.querySelector<HTMLElement>('[autofocus]')?.focus();
+  const first =
+    this.querySelector<HTMLElement>('[autofocus]') ?? this.querySelector<HTMLElement>('button, input, textarea');
+  first?.focus();
 };
 HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   if (!this.open) return;

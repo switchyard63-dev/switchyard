@@ -1,7 +1,18 @@
 import { Dashboard } from './dashboard';
 import { ProjectStats } from './project-stats';
 import { Reviews } from './reviews';
-import { Component, DestroyRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  afterRenderEffect,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RelativeTimePipe } from './shared/format/relative-time';
 import { Store } from './store';
 import { PaneNode } from './pane-tree';
@@ -10,7 +21,11 @@ import { OptionPicker } from './shared/ui/option-picker';
 import { Choice, Segmented } from './shared/ui/segmented';
 import { TabStrip } from './shared/ui/tab-strip';
 import { Unreachable } from './unreachable';
-import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, WorkspaceDialog } from './dialogs';
+import { InstructionsDialog } from './instructions-dialog';
+import { NewTaskDialog } from './new-task-dialog';
+import { RepoDialog } from './repo-dialog';
+import { SettingsDialog } from './settings-dialog';
+import { WorkspaceDialog } from './workspace-dialog';
 
 @Component({
   selector: 'sy-root',
@@ -368,7 +383,7 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
       }
     }
     @if (store.toast()) {
-      <div class="toast">{{ store.toast() }}</div>
+      <div #toast class="toast" popover="manual">{{ store.toast() }}</div>
     }
   `,
 })
@@ -377,9 +392,18 @@ export class App {
   readonly query = signal('');
   readonly now = signal(Date.now());
 
+  private readonly toastBox = viewChild<ElementRef<HTMLElement>>('toast');
+
   constructor() {
     const t = setInterval(() => this.now.set(Date.now()), 10_000);
     inject(DestroyRef).onDestroy(() => clearInterval(t));
+    // As a popover it shows above an open dialog. Showing it again for each message puts it above a dialog opened since the last one.
+    afterRenderEffect(() => {
+      const box = this.toastBox()?.nativeElement;
+      if (!box || !this.store.toast()) return;
+      box.hidePopover();
+      box.showPopover();
+    });
   }
 
   ghostLabel(id: string) {

@@ -17,10 +17,10 @@
   },
   "src/app/chat.ts": {
     "@angular-eslint/template/click-events-have-key-events": {
-      "count": 4
+      "count": 2
     },
     "@angular-eslint/template/interactive-supports-focus": {
-      "count": 4
+      "count": 2
     },
     "@typescript-eslint/no-base-to-string": {
       "count": 2
@@ -44,20 +44,6 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
-    }
-  },
-  "src/app/dialogs.ts": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 10
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 10
-    },
-    "@angular-eslint/template/label-has-associated-control": {
-      "count": 15
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 7
     }
   },
   "src/app/documents.spec.ts": {

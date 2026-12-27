@@ -44,7 +44,9 @@ const focusProblem = () => {
     let right = Math.min(ring.right, innerWidth);
     let top = Math.max(ring.top, 0);
     let bottom = Math.min(ring.bottom, innerHeight);
-    for (let p = e.parentElement; p; p = p.parentElement) {
+    // An open dialog is drawn above the page, so nothing around it cuts it off.
+    const page = e.closest(':modal')?.parentElement ?? null;
+    for (let p = e.parentElement; p && p !== page; p = p.parentElement) {
       if (getComputedStyle(p).overflow === 'visible') continue;
       const clip = p.getBoundingClientRect();
       left = Math.max(left, clip.left + p.clientLeft);
@@ -82,7 +84,7 @@ for (const theme of ['neon', 'classic']) {
         if (!seen) visited++;
         if (problem && !problems.includes(problem)) problems.push(problem);
       }
-      expect(visited, 'Tab reached the controls').toBeGreaterThan(1);
+      expect(visited, 'Tab reached the controls').toBeGreaterThanOrEqual(state.controls ?? 2);
       expect(problems, 'Controls that do not show that they have the focus').toEqual([]);
     });
   }

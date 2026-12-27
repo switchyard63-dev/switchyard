@@ -497,7 +497,7 @@ type SideTab = (typeof SIDE_TABS)[number];
       </aside>
     }
     @if (confirmDiscard()) {
-      <sy-dialog-shell #ask [heading]="discardHeading()" (closed)="confirmDiscard.set(false)">
+      <sy-dialog-shell #ask [heading]="discardHeading()" look="dlg ask" (closed)="confirmDiscard.set(false)">
         <div class="sub">Its unmerged work will be lost. This cannot be undone.</div>
         <div class="bar" style="margin-top:14px">
           <span class="sp"></span><button autofocus (click)="ask.close()">Cancel</button>
