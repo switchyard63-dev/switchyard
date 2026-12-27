@@ -263,11 +263,11 @@ describe('Late replies', () => {
       button(0, push).click();
       button(1, push).click();
       await settle(fixture);
-      expect(button(0, push).textContent).toBe('Working…');
+      expect(button(0, push).textContent?.trim()).toBe('Working…');
       held[0]({ results: [] });
       await settle(fixture);
-      expect(button(0, push).textContent).toBe('Push for review');
-      expect(button(1, push).textContent).toBe('Working…');
+      expect(button(0, push).textContent?.trim()).toBe('Push for review');
+      expect(button(1, push).textContent?.trim()).toBe('Working…');
       expect(button(1, push).disabled).toBe(true);
     });
 
