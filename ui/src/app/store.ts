@@ -199,8 +199,20 @@ export class Store {
     gone.onDestroy(this.bridge.on('state', (s) => this.setState(s)));
     // Runs when the IDE connects, however late that is.
     effect(() => {
-      if (this.bridge.status() === 'ready') untracked(() => this.bridge.state().then((s) => this.setState(s)));
+      if (this.bridge.status() === 'ready') untracked(() => void this.load()); // keeps its own error
     });
+  }
+
+  private readonly loadFailure = signal('');
+  /** Why the first state could not be loaded, or '' while it is on its way. It no longer matters once there is a state. */
+  readonly loadError = this.loadFailure.asReadonly();
+  async load() {
+    this.loadFailure.set('');
+    try {
+      this.setState(await this.bridge.state());
+    } catch (e) {
+      this.loadFailure.set((e as Error).message);
+    }
   }
 
   setState(s: AppState) {
@@ -221,6 +233,11 @@ export class Store {
   /** Sends a command and shows its error, or [ok] when it worked. Undefined means it failed. */
   run<K extends CommandName>(type: K, payload: Req<K>, ok?: string): Promise<Res<K> | undefined> {
     return this.requests.run(type, payload, ok);
+  }
+
+  /** Sends a command nobody waits for: see Requests. */
+  tell<K extends CommandName>(type: K, payload: Req<K>, ok?: string): void {
+    this.requests.tell(type, payload, ok);
   }
 
   say(msg: string) {

@@ -1,6 +1,6 @@
 import { Service, signal } from '@angular/core';
 import { Bridge, BridgeStatus } from './bridge';
-import { CommandName, EventName, Events, Req, Res, isEventName } from './bridge-commands';
+import { CommandName, EventName, Events, QUICK_READS, Req, Res, isEventName } from './bridge-commands';
 
 declare global {
   interface Window {
@@ -36,6 +36,7 @@ function drop(m: unknown, why: string) {
 }
 
 const CONNECT_WITHIN_MS = 10_000;
+const QUICK_READ_WITHIN_MS = 30_000;
 
 /** Talks to the real plugin. WebHost.kt adds window.switchyardNative once the page has loaded, then calls window.__switchyardReady. */
 @Service({ autoProvided: false })
@@ -43,7 +44,10 @@ export class NativeBridge extends Bridge {
   private readonly current = signal<BridgeStatus>('connecting');
   readonly status = this.current.asReadonly();
   private nextId = 1;
-  private readonly pending = new Map<number, { ok: (v: unknown) => void; fail: (e: Error) => void }>();
+  private readonly pending = new Map<
+    number,
+    { ok: (v: unknown) => void; fail: (e: Error) => void; giveUp?: ReturnType<typeof setTimeout> }
+  >();
   /** Settles when the plugin connects or the wait for it runs out, whichever is first. */
   private readonly waited: Promise<void>;
 
@@ -73,7 +77,13 @@ export class NativeBridge extends Bridge {
     if (this.status() !== 'ready' || !native) throw new Error("Can't reach the IDE");
     const id = this.nextId++;
     return new Promise<Res<K>>((ok, fail) => {
-      this.pending.set(id, { ok: (v) => ok(v as Res<K>), fail });
+      const giveUp = QUICK_READS.has(type)
+        ? setTimeout(
+            () => this.settle(id)?.fail(new Error('The IDE did not answer within 30 seconds')),
+            QUICK_READ_WITHIN_MS,
+          )
+        : undefined;
+      this.pending.set(id, { ok: (v) => ok(v as Res<K>), fail, giveUp });
       native.post(JSON.stringify({ id, type, payload }));
     });
   }
@@ -102,6 +112,7 @@ export class NativeBridge extends Bridge {
   private settle(id: number) {
     const p = this.pending.get(id);
     this.pending.delete(id);
+    clearTimeout(p?.giveUp);
     return p;
   }
 }

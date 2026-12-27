@@ -132,7 +132,7 @@ export class Dashboard {
 
   constructor() {
     const load = () => {
-      for (const t of this.active()) this.store.loadChat(t.id);
+      for (const t of this.active()) void this.store.loadChat(t.id); // shows its own error
     };
     load();
     const t = setInterval(load, 5000);

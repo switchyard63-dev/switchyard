@@ -119,7 +119,7 @@ export class MdView {
   }
   open(e: Event, href: string) {
     e.preventDefault();
-    this.store.run('openLink', { url: href });
+    this.store.tell('openLink', { url: href });
   }
 }
 

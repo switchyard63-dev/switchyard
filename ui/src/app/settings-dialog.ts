@@ -144,20 +144,20 @@ export class SettingsDialog {
     this.store.dialog.set(null);
   }
   saveMcp() {
-    void this.saveSome({ ideMcpUrl: this.ideMcpUrl() });
+    void this.saveSome({ ideMcpUrl: this.ideMcpUrl() }); // shows its own error
   }
   saveClaude() {
-    void this.saveSome({ claudeAcp: this.claudeAcp(), claudeExe: this.claudeExe() });
+    void this.saveSome({ claudeAcp: this.claudeAcp(), claudeExe: this.claudeExe() }); // shows its own error
   }
   saveExe() {
-    void this.saveSome({ copilotExe: this.exe() });
+    void this.saveSome({ copilotExe: this.exe() }); // shows its own error
   }
   async preview() {
     this.files.set((await this.store.run('hooksPreview', {})) ?? []);
   }
   async toggle(type: 'hooksInstall' | 'hooksUninstall') {
     await this.store.run(type, {}, type === 'hooksInstall' ? 'Hooks installed.' : 'Hooks removed.');
-    const s = await this.store.bridge.state();
-    this.store.setState(s);
+    const s = await this.store.run('getState', {});
+    if (s) this.store.setState(s);
   }
 }

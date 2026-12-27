@@ -21,6 +21,7 @@ import { Chat } from './chat';
 import { OptionPicker } from './shared/ui/option-picker';
 import { Choice, Segmented } from './shared/ui/segmented';
 import { TabStrip } from './shared/ui/tab-strip';
+import { Starting } from './starting';
 import { Unreachable } from './unreachable';
 import { InstructionsDialog } from './instructions-dialog';
 import { NewTaskDialog } from './new-task-dialog';
@@ -41,6 +42,7 @@ import { WorkspaceDialog } from './workspace-dialog';
     RepoDialog,
     SettingsDialog,
     InstructionsDialog,
+    Starting,
     Unreachable,
     OptionPicker,
     Segmented,
@@ -50,6 +52,8 @@ import { WorkspaceDialog } from './workspace-dialog';
   template: `
     @if (store.bridge.status() === 'unavailable') {
       <sy-unreachable />
+    } @else if (!store.state()) {
+      <sy-starting />
     } @else {
       <div class="shell">
         <div class="app">
@@ -422,7 +426,7 @@ export class App {
     ];
   }
   protected switchWorkspace(id: string): void {
-    void this.store.run('setActiveWorkspace', { id });
+    this.store.tell('setActiveWorkspace', { id });
   }
   protected readonly ghostAgents: readonly Choice<'copilot' | 'claude'>[] = [
     { id: 'copilot', label: 'Copilot' },

@@ -43,7 +43,7 @@ with sync_playwright() as p:
     lost = pg.get_by_role('heading', name="Can't reach the IDE"); real = pg.get_by_role('heading', name='Real workspace')
 
     pg.goto(URL); pg.clock.run_for(9000)
-    check('it is still trying at 9 seconds', lost.count() == 0 and pg.get_by_role('button', name='New task').count() == 1)
+    check('it is still trying at 9 seconds, and says it is loading', lost.count() == 0 and 'Loading' in pg.get_by_role('status').inner_text())
     pg.clock.run_for(2000)
     check('after 10 seconds it says it cannot reach the IDE', lost.count() == 1)
     check('it shows no board and no fake data', pg.get_by_role('button', name='New task').count() == 0 and 'TB-' not in pg.locator('body').inner_text())
@@ -58,6 +58,12 @@ with sync_playwright() as p:
     check('Retry loads the page again', lost.count() == 0)
     pg.evaluate(CONNECT); pg.clock.run_for(1000)
     check('the IDE can connect after Retry', real.count() == 1)
+
+    # Connected, but the first request for the state fails.
+    pg.goto(URL); pg.evaluate(CONNECT.replace('ok: true, result:', "ok: !window.refuse, error: 'The registry is locked', result:").replace('window.switchyardNative', 'window.refuse = true; window.switchyardNative', 1)); pg.clock.run_for(1000)
+    check('a failed first load says why', 'The registry is locked' in pg.get_by_role('alert').inner_text())
+    pg.evaluate('window.refuse = false'); pg.get_by_role('button', name='Retry').click(); pg.clock.run_for(1000)
+    check('Retry then loads the state', real.count() == 1 and pg.get_by_role('alert').count() == 0)
     b.close()
 
 print(f'\n{len(failures)} failed' if failures else '\nall passed')

@@ -20,4 +20,9 @@ export class Requests {
       return undefined;
     }
   }
+
+  /** Sends a command nobody waits for. Its promise is dropped on purpose: run() has shown any error by then, so nothing is left to handle. */
+  tell<K extends CommandName>(type: K, payload: Req<K>, ok?: string): void {
+    void this.run(type, payload, ok);
+  }
 }

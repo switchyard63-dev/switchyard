@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Notifications } from './core/state/notifications';
 import { AgentId, Preferences } from './core/state/preferences';
 import { DialogShell } from './dialog-shell';
 import { Choice, Segmented } from './shared/ui/segmented';
@@ -175,6 +176,7 @@ export class NewTaskDialog {
       tip: 'The agent can read it for context but not change it. No worktree or branch.',
     },
   ];
+  private readonly notifications = inject(Notifications);
   private readonly preferences = inject(Preferences);
   readonly agent = this.preferences.agent;
   pickAgent(a: AgentId) {
@@ -191,7 +193,7 @@ export class NewTaskDialog {
   }
   setBase(id: string, v: string) {
     this.bases.update((m) => ({ ...m, [id]: v }));
-    void this.replan();
+    void this.planNow(); // shows its own error
   }
   private async loadChoices(id: string) {
     if (this.choices()[id]) return;
@@ -233,7 +235,7 @@ export class NewTaskDialog {
         return c;
       });
       await this.loadChoices(id);
-      void this.replan();
+      void this.planNow(); // shows its own error
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {
@@ -265,11 +267,11 @@ export class NewTaskDialog {
   }
   setTicket(e: Event) {
     this.ticket.set(this.val(e));
-    void this.replan();
+    this.planSoon();
   }
   setTitle(e: Event) {
     this.title.set(this.val(e));
-    void this.replan();
+    this.planSoon();
   }
   toggle(id: string) {
     const p = this.picked();
@@ -290,8 +292,9 @@ export class NewTaskDialog {
     if (m === 'edit' && !inPicked) this.toggle(id);
     if (m !== 'edit' && inPicked) this.toggle(id);
     this.readOnly.update((r) => (m === 'read' ? (r.includes(id) ? r : [...r, id]) : r.filter((x) => x !== id)));
+    // Both show their own errors.
     if (m === 'edit') void this.loadChoices(id);
-    void this.replan();
+    void this.planNow();
   }
   private payload() {
     return {
@@ -308,9 +311,38 @@ export class NewTaskDialog {
       baseBranches: this.bases(),
     };
   }
-  async replan() {
-    if (!this.ticket().trim() || !this.picked().length) return this.plan.set(null);
-    this.plan.set((await this.store.run('planTask', this.payload())) ?? null);
+  private planTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Counts the changes to what is planned. A reply to anything but the last one is about a form that no longer looks like that. */
+  private planAsk = 0;
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.dropPlan());
+  }
+  /** Forgets the plan being waited for, whether it has been asked for yet or not. */
+  private dropPlan(): number {
+    clearTimeout(this.planTimer);
+    return ++this.planAsk;
+  }
+  private canPlan() {
+    return !!this.ticket().trim() && this.picked().length > 0;
+  }
+  /** After typing: waits for a pause, so that a word costs one request and not one for each letter. */
+  private planSoon() {
+    this.dropPlan();
+    if (this.canPlan())
+      this.planTimer = setTimeout(() => void this.planNow(), 300); // shows its own error
+    else this.plan.set(null);
+  }
+  private async planNow() {
+    const mine = this.dropPlan();
+    if (!this.canPlan()) return this.plan.set(null);
+    try {
+      const plan = await this.store.bridge.call('planTask', this.payload());
+      if (mine === this.planAsk) this.plan.set(plan);
+    } catch (e) {
+      if (mine !== this.planAsk) return; // so is an error about it
+      this.plan.set(null);
+      this.notifications.error((e as Error).message);
+    }
   }
   async create() {
     this.busy.set(true);

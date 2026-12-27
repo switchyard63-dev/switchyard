@@ -201,3 +201,10 @@ describe('Add repo', () => {
     expect(store.dialog()).toBe('workspace');
   });
 });
+
+it('Settings shows an error when the state cannot be read again after the hooks changed', async () => {
+  await show(SettingsDialog);
+  bridge.answer('hooksInstall', null).refuse('getState', 'The registry file is locked');
+  await press('Enable status hooks');
+  expect(store.toast()).toBe('The registry file is locked');
+});

@@ -48,6 +48,30 @@ export const screens: Screen[] = [
     name: 'board',
     open: (page) => expect(page.locator('.cols .col').first()).toBeVisible(),
   },
+  {
+    name: 'failed first load',
+    controls: 1,
+    open: async (page) => {
+      // The app asks for its state as it starts, so the refusal has to be there before any of its code runs.
+      await page.addInitScript(() => {
+        interface Mock {
+          handle(type: string, payload: unknown): Promise<unknown>;
+        }
+        let mock: Mock;
+        Object.defineProperty(window, '__mock', {
+          get: () => mock,
+          set: (made: Mock) => {
+            mock = made;
+            const handle = made.handle.bind(made);
+            made.handle = (type, payload) =>
+              type === 'getState' ? Promise.reject(new Error('The registry is locked')) : handle(type, payload);
+          },
+        });
+      });
+      await page.reload();
+      await expect(page.getByRole('alert')).toContainText('The registry is locked');
+    },
+  },
   railPage('stats', 'Project stats', '.ps-table .ps-day'),
   railPage('reviews', 'Reviews: push tasks for merge requests', 'sy-reviews .chv-tree'),
   railPage('dashboard', 'Dashboard: all ongoing tasks', '.db-say'),

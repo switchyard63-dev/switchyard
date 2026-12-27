@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { getByText } from '@testing-library/dom';
+import { getAllByRole, getByText } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { aFile, anAppState, aTask, aTaskRepo } from '../testing/fixtures';
 import { Bridge } from './bridge';
 import { Reviews } from './reviews';
+import { Store } from './store';
 import { AppState, TaskRepoDto } from './types';
 
 describe('Reviews', () => {
@@ -64,5 +65,14 @@ describe('Reviews', () => {
     const s = state();
     await push({ ...s, tasks: [...s.tasks, aTask({ id: 't3', repos: [aTaskRepo()] })] });
     expect(bridge.callsTo('getChanges').slice(opened)).toEqual([{ taskId: 't3' }]);
+  });
+
+  it('says why a merge check failed, not that nothing has merged', async () => {
+    await push(state({ pushed: true }));
+    bridge.refuse('reviewCheck', 'No access to the remote');
+    const [, second] = getAllByRole(fixture.nativeElement as HTMLElement, 'button', { name: 'Check merge status' });
+    second.click();
+    await settle(fixture);
+    expect(TestBed.inject(Store).toast()).toBe('No access to the remote');
   });
 });

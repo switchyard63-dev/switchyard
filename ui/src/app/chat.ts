@@ -729,11 +729,11 @@ export class Chat {
     effect(() => {
       const id = this.task().id;
       for (const it of this.items())
-        if (it.kind === 'user') for (const n of this.attNames(it.text)) this.store.wantThumb(id, n);
+        if (it.kind === 'user') for (const n of this.attNames(it.text)) void this.store.wantThumb(id, n); // shows its own error
     });
     effect(() => {
       const id = this.task().id;
-      if (!this.store.chats()[id]) this.store.loadChat(id);
+      if (!this.store.chats()[id]) void this.store.loadChat(id); // shows its own error
     });
     // Open task, start its agent: the model and effort pickers only exist once the agent has reported them.
     effect(() => {
@@ -742,7 +742,7 @@ export class Chat {
       if (!c || t.ghost || t.status === 'DONE' || t.inTerminal || this.autoStarted.has(t.id)) return;
       if (c.state === 'STOPPED' && !c.items.length) {
         this.autoStarted.add(t.id);
-        this.start(false);
+        void this.start(false); // shows its own error
       }
     });
     effect(() => {
@@ -855,7 +855,7 @@ export class Chat {
   async setModel(m: ModelOpt) {
     const taskId = this.task().id;
     await this.store.run('chatSetModel', { taskId, modelId: m.id }, 'Switched to ' + m.name);
-    this.store.loadChat(taskId);
+    await this.store.loadChat(taskId);
   }
   async setEffort(value: string) {
     const e = this.usage()?.efforts?.find((x) => x.id === value);
@@ -954,10 +954,10 @@ export class Chat {
           this.notifications.info('Queued: a new conversation starts when the agent is ready.');
           return true;
         }
-        this.start(true);
+        void this.start(true); // shows its own error
         return true;
       case 'terminal':
-        this.store.run('openTask', { taskId: id, mode: 'auto' });
+        this.store.tell('openTask', { taskId: id, mode: 'auto' });
         return true;
       case 'context':
       case 'usage': {
@@ -1051,7 +1051,7 @@ export class Chat {
     }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
-      this.send();
+      void this.send(); // shows its own error
     }
   }
 
@@ -1066,7 +1066,7 @@ export class Chat {
     return /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(n) ? '🖼' : '📄';
   }
   openAtt(name: string) {
-    this.store.run('openAttachment', { taskId: this.task().id, name });
+    this.store.tell('openAttachment', { taskId: this.task().id, name });
   }
   readonly pastes = computed(() => this.mine().pastes);
   readonly peek = computed(() => this.mine().peek);
@@ -1089,12 +1089,12 @@ export class Chat {
     return p.split(/[\\/]/).slice(-2).join('/');
   }
   openFile(d: { path: string; line?: number }) {
-    this.store.run('openFile', { taskId: this.task().id, path: d.path, line: d.line || 1 });
+    this.store.tell('openFile', { taskId: this.task().id, path: d.path, line: d.line || 1 });
   }
   cmtKey(e: KeyboardEvent, d: { path: string; line?: number }, v: string) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      this.sendCmt(d, v);
+      void this.sendCmt(d, v); // shows its own error
     }
   }
   async sendCmt(d: { path: string; line?: number }, v: string) {
@@ -1257,9 +1257,9 @@ export class Chat {
     this.store.pin(tid, { id: key, anchorId: anchor.id, anchorText: anchor.text, q, a: m.text });
   }
   cancel() {
-    this.store.run('chatCancel', { taskId: this.task().id });
+    this.store.tell('chatCancel', { taskId: this.task().id });
   }
   answer(requestId: string | number, optionId: string) {
-    this.store.run('chatAnswer', { taskId: this.task().id, requestId, optionId });
+    this.store.tell('chatAnswer', { taskId: this.task().id, requestId, optionId });
   }
 }

@@ -635,7 +635,7 @@ export class TaskView {
     if (this.task().id === id && isNewest()) this.fileProg.set(r ?? null);
   }
   openStep(s: { path: string; line: number }) {
-    this.store.run('openFile', { taskId: this.task().id, path: s.path, line: s.line || 1 });
+    this.store.tell('openFile', { taskId: this.task().id, path: s.path, line: s.line || 1 });
   }
 
   constructor() {
@@ -644,7 +644,7 @@ export class TaskView {
       this.planKey();
       this.tab();
       clearTimeout(this.fpTimer);
-      this.fpTimer = setTimeout(() => this.loadFileProg(), 350);
+      this.fpTimer = setTimeout(() => void this.loadFileProg(), 350); // shows its own error
     });
     effect(() => {
       const r = this.store.sideTab();
@@ -654,11 +654,11 @@ export class TaskView {
       }
     });
     effect(() => {
-      if (this.tab() === 'run') for (const r of this.task().repos) if (!r.merged) this.prefill(r.repoId);
+      if (this.tab() === 'run') for (const r of this.task().repos) if (!r.merged) void this.prefill(r.repoId); // shows its own error
     });
     effect(() => {
       this.task(); // reload whenever the live state changes
-      this.load();
+      void this.load(); // shows its own errors
     });
   }
   agentsRunning() {
@@ -762,7 +762,7 @@ export class TaskView {
     );
   }
   runAll() {
-    this.runnable().forEach((r) => this.run(r.repoId));
+    for (const r of this.runnable()) void this.run(r.repoId); // each shows its own error
   }
   stopAll() {
     this.task()
@@ -791,13 +791,13 @@ export class TaskView {
     }));
   }
   openFolder(id: string, which: 'worktree' | 'repo') {
-    this.store.run('openFolder', { taskId: this.task().id, repoId: id, which });
+    this.store.tell('openFolder', { taskId: this.task().id, repoId: id, which });
   }
   restart(id: string) {
-    this.store.run('restartRun', { taskId: this.task().id, repoId: id });
+    this.store.tell('restartRun', { taskId: this.task().id, repoId: id });
   }
   openUrl(id: string) {
-    this.store.run('openRunUrl', { taskId: this.task().id, repoId: id });
+    this.store.tell('openRunUrl', { taskId: this.task().id, repoId: id });
   }
   async run(id: string, redoSetup = false) {
     const taskId = this.task().id;
@@ -805,7 +805,7 @@ export class TaskView {
     await this.store.run('runRepo', { taskId, repoId: id, redoSetup });
   }
   stopRun(id: string) {
-    this.store.run('stopRun', { taskId: this.task().id, repoId: id });
+    this.store.tell('stopRun', { taskId: this.task().id, repoId: id });
   }
   hasInstr(id: string) {
     return !!this.store
@@ -841,20 +841,20 @@ export class TaskView {
       );
   }
   clearDesign() {
-    this.store.run('setDesignDir', { taskId: this.task().id, path: '' }, 'Design folder removed.');
+    this.store.tell('setDesignDir', { taskId: this.task().id, path: '' }, 'Design folder removed.');
   }
   backToChat() {
-    this.store.run('chatOpen', { taskId: this.task().id, fresh: false });
+    this.store.tell('chatOpen', { taskId: this.task().id, fresh: false });
   }
   terminal() {
-    this.store.run('openTask', { taskId: this.task().id, mode: 'auto' });
+    this.store.tell('openTask', { taskId: this.task().id, mode: 'auto' });
   }
   diff(repoId: string, path: string) {
-    this.store.run('openDiff', { taskId: this.task().id, repoId, path });
+    this.store.tell('openDiff', { taskId: this.task().id, repoId, path });
   }
   async remove(c: CommentDto) {
     await this.store.run('removeComment', { id: c.id });
-    this.load();
+    await this.load();
   }
   async send() {
     const r = await this.store.run('sendReview', { taskId: this.task().id });
@@ -864,11 +864,11 @@ export class TaskView {
           ? 'Sent to the agent in the chat.'
           : 'Typed into the agent terminal. Press Enter there to send.',
       );
-    this.load();
+    await this.load();
   }
   design() {
     if (!this.designUrl()) return this.designUrl.set('http://localhost:4200');
-    this.store.run('designOpen', { taskId: this.task().id, url: this.designUrl() });
+    this.store.tell('designOpen', { taskId: this.task().id, url: this.designUrl() });
     this.designUrl.set('');
   }
   async discard(ask: DialogShell) {
