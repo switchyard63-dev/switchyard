@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Bridge } from './bridge';
 
 /** Shown in place of the whole app while there is no IDE to talk to. */
 @Component({
   selector: 'sy-unreachable',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="noide">
       <div role="alert">

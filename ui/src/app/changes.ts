@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Store } from './store';
 import {
   Group,
@@ -24,7 +24,6 @@ import { ChangedFileDto, RepoChangesDto } from './types';
  */
 @Component({
   selector: 'sy-changes',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet],
   template: `
     <div class="chv-tools">

@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Pick } from './picker';
 import { Store } from './store';
 import { ArenaRow, CatalogModel, ChatDto, ModelOpt, TaskDto } from './types';
@@ -20,7 +20,6 @@ const FAMILIES = ['sonnet', 'opus', 'haiku', 'fable', 'mythos'];
 
 @Component({
   selector: 'sy-models',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DecimalPipe, Pick],
   host: { style: 'display:block' },
   template: `

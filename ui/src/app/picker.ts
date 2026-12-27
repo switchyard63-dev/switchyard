@@ -1,21 +1,14 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  HostListener,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { ModelOpt } from './types';
 
 /** A small themed dropdown that opens upwards, for the chat footer where a native select would be clipped by the window edge. */
 @Component({
   selector: 'sy-pick',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'position:relative;display:inline-flex' },
+  host: {
+    style: 'position:relative;display:inline-flex',
+    '(document:click)': 'away($event)',
+    '(document:keydown.escape)': 'esc()',
+  },
   template: ` <button
       type="button"
       class="pk-b"
@@ -75,10 +68,10 @@ export class Pick {
     this.open.set(false);
     if (o.id !== this.value()) this.picked.emit(o);
   }
-  @HostListener('document:click', ['$event']) away(e: Event) {
+  away(e: Event) {
     if (this.open() && !this.el.nativeElement.contains(e.target)) this.open.set(false);
   }
-  @HostListener('document:keydown.escape') esc() {
+  esc() {
     this.open.set(false);
   }
 }

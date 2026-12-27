@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, signal, untracked } from '@angular/core';
+import { Service, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Bridge } from './bridge';
 import { ToolView } from './tool-rows';
 import { DEFAULT_THEME, THEME_KEY, ThemeId, isTheme } from './themes';
@@ -54,8 +54,9 @@ export function pinnedText(pins: Pin[]): string {
     .join('\n\n');
 }
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Store {
+  readonly bridge = inject(Bridge);
   readonly state = signal<AppState | null>(null);
   readonly selectedTaskId = signal<string | null>(null);
   readonly dialog = signal<Dialog>(null);
@@ -373,7 +374,7 @@ export class Store {
   }
 
   private readonly peeked = new Set<string>();
-  constructor(readonly bridge: Bridge) {
+  constructor() {
     document.documentElement.setAttribute('data-theme', this.theme());
     // A waiting task needs its chat state to tell a real question from a finished reply.
     effect(() => {
@@ -390,11 +391,11 @@ export class Store {
         if (list.length && chats[id]?.state === 'READY' && !this.flushing.has(id) && !this.held.has(id)) this.flush(id);
       }
     });
-    bridge.on('state', (s: AppState) => this.setState(s));
-    bridge.on('chat', (m: { taskId: string; chat: ChatDto }) => this.setChat(m.taskId, m.chat));
+    this.bridge.on('state', (s: AppState) => this.setState(s));
+    this.bridge.on('chat', (m: { taskId: string; chat: ChatDto }) => this.setChat(m.taskId, m.chat));
     // Runs when the IDE connects, however late that is.
     effect(() => {
-      if (bridge.status() === 'ready') untracked(() => bridge.state().then((s) => this.setState(s)));
+      if (this.bridge.status() === 'ready') untracked(() => this.bridge.state().then((s) => this.setState(s)));
     });
   }
 

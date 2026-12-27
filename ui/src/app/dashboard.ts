@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { Store } from './store';
 import { ChatDto, ChatItemDto, TaskDto } from './types';
 
 /** A live overview of every Task that is not finished: what each agent is doing right now, and how far along it is. */
 @Component({
   selector: 'sy-dashboard',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
       <div class="pg wide">

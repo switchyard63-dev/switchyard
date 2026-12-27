@@ -1,7 +1,7 @@
 import { Dashboard } from './dashboard';
 import { ProjectStats } from './project-stats';
 import { Reviews } from './reviews';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Store } from './store';
 import { PaneNode } from './pane-tree';
 import { Chat } from './chat';
@@ -10,7 +10,6 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
 
 @Component({
   selector: 'sy-root',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Chat,
     Dashboard,
@@ -335,7 +334,7 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
                   </div>
                 </div>
               }
-              @if (store.dragging() && $safeNavigationMigration(store.dropHint()?.leaf) === null) {
+              @if (store.dragging() && !store.dropHint()?.leaf) {
                 <div class="snapprev" style="left:3px;top:3px;right:3px;bottom:3px"></div>
               }
             </div>

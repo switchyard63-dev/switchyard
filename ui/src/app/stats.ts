@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { Store } from './store';
 import { ChatDto, TaskDto, TurnStat } from './types';
 
@@ -14,7 +14,6 @@ const W = 300,
 
 @Component({
   selector: 'sy-stats',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:block' },
   template: `
     @if (!chat() || !s()) {

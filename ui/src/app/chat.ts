@@ -1,6 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
-  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
@@ -50,7 +49,6 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
 
 @Component({
   selector: 'sy-chat',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     style: 'display:flex;flex-direction:column;flex:1;min-width:0;min-height:0',
     '(dragover)': 'over($event)',

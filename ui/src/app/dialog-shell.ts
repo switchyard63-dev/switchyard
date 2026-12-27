@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  afterNextRender,
-  input,
-  output,
-  viewChild,
-} from '@angular/core';
+import { Component, ElementRef, afterNextRender, input, output, viewChild } from '@angular/core';
 
 let shells = 0;
 
@@ -17,7 +9,6 @@ let shells = 0;
  */
 @Component({
   selector: 'sy-dialog-shell',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<dialog #box class="dlg" [attr.aria-labelledby]="headingId" (close)="closed.emit()">
     <h2 [id]="headingId">{{ heading() }}</h2>
     <ng-content />

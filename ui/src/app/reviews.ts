@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Changes } from './changes';
 import { STATUS_NAME, statusCounts, totals } from './change-groups';
 import { ReplyOrder } from './reply-order';
@@ -19,7 +19,6 @@ interface PushResultDto {
  */
 @Component({
   selector: 'sy-reviews',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Changes],
   template: ` <div class="page">
     <div class="pg wide">

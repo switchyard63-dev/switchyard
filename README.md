@@ -30,7 +30,7 @@ Screenshots use the mock build's fake data: `cd ui && npm run build:mock && pyth
 
 ## Build and run
 
-Needs JDK 21 and Node 22. Gradle downloads the IDE on first run.
+Needs JDK 21 and Node 22.22.3 or later (Node 24 from 24.15, or 26). Gradle downloads the IDE on first run.
 
 ```
 ./gradlew selfTest      # logic tests (no IDE needed)

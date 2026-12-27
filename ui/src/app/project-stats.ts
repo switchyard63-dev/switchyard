@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Store } from './store';
 import { TaskDto, TaskUsageDto } from './types';
 
@@ -7,7 +7,6 @@ const W = 600,
 
 @Component({
   selector: 'sy-project-stats',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
       <div class="pg">

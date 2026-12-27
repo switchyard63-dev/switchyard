@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Service, signal } from '@angular/core';
 import { Bridge, BridgeStatus } from './bridge';
 
 declare global {
@@ -22,7 +22,7 @@ interface PluginMessage {
 const CONNECT_WITHIN_MS = 10_000;
 
 /** Talks to the real plugin. WebHost.kt adds window.switchyardNative once the page has loaded, then calls window.__switchyardReady. */
-@Injectable()
+@Service({ autoProvided: false })
 export class NativeBridge extends Bridge {
   private readonly current = signal<BridgeStatus>('connecting');
   readonly status = this.current.asReadonly();
