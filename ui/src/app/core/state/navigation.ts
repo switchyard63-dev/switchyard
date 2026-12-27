@@ -1,4 +1,4 @@
-import { Service, inject, signal } from '@angular/core';
+import { Service, computed, inject, signal } from '@angular/core';
 import { Zone } from '../models/layout-node';
 import { GhostStore } from './ghost-store';
 import { LayoutStore } from './layout-store';
@@ -12,10 +12,20 @@ export class Navigation {
   private readonly ghosts = inject(GhostStore);
 
   private readonly current = signal<Page>('board');
-  readonly page = this.current.asReadonly();
+  /** The last open Task can go by itself. There is then nothing to show but the board. */
+  readonly page = computed<Page>(() => (this.current() === 'task' && !this.layout.tree() ? 'board' : this.current()));
 
   goTo(page: Page): void {
     this.current.set(page);
+  }
+
+  /** For work that ends on the board but takes a while: the function it returns goes there, unless the person has gone elsewhere since. */
+  boardFromHere(): () => void {
+    const page = this.current();
+    const task = this.layout.lastFocused();
+    return () => {
+      if (this.current() === page && this.layout.lastFocused() === task) this.goTo('board');
+    };
   }
 
   openTask(id: string): void {

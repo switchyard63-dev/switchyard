@@ -175,7 +175,7 @@ type SideTab = (typeof SIDE_TABS)[number];
             </button>
             <button ngTab value="stats">Stats</button>
           </div>
-          <span class="sp"></span><button class="ghost" title="Refresh" (click)="load()">↻</button>
+          <span class="sp"></span><button class="ghost" title="Refresh" aria-label="Refresh" (click)="load()">↻</button>
         </div>
         @for (t of sideTabs; track t) {
           <div class="rb2" ngTabPanel [value]="t">
@@ -890,12 +890,13 @@ export class TaskView {
   async discard(ask: DialogShell) {
     if (!this.confirmDiscard()) return; // a second press before the dialog is gone
     const taskId = this.task().id;
+    const showBoard = this.navigation.boardFromHere();
     ask.close();
     this.confirmDiscard.set(false);
     this.discarding.set(taskId);
     const r = await this.requests.run('discardTask', { taskId });
     this.discarding.update((id) => (id === taskId ? null : id));
     // undefined means it failed: run() has shown the error, and the Task is still there.
-    if (r !== undefined && this.task().id === taskId) this.navigation.goTo('board');
+    if (r !== undefined) showBoard();
   }
 }

@@ -126,6 +126,32 @@ describe('What goes with a message', () => {
       attach(pdf('7.pdf'));
       expect(errors()).toContain('At most 6 files per message.');
     });
+
+    it('takes only the first six of more picked at once', async () => {
+      await show();
+      attach(...[1, 2, 3, 4].map((n) => pdf(n + '.pdf')));
+      attach(...[5, 6, 7, 8].map((n) => pdf(n + '.pdf'))); // before the first ones have been read
+      expect(errors()).toEqual(['At most 6 files per message.']);
+      await findByText(page, '6.pdf');
+      await settle(fixture);
+      expect(queryByText(page, '7.pdf')).toBeNull();
+      expect(queryByText(page, '8.pdf')).toBeNull();
+      await press('Remove 1.pdf');
+      attach(pdf('9.pdf'));
+      expect(await findByText(page, '9.pdf')).toBeTruthy();
+    });
+
+    it('does not count one that could not be read', async () => {
+      await show();
+      const reads = vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementationOnce(function (this: FileReader) {
+        setTimeout(() => this.dispatchEvent(new ProgressEvent('error')));
+      });
+      attach(pdf('gone.pdf'));
+      await settle(fixture);
+      attach(...[1, 2, 3, 4, 5, 6].map((n) => pdf(n + '.pdf')));
+      expect(await findByText(page, '6.pdf')).toBeTruthy();
+      reads.mockRestore();
+    });
   });
 
   describe('as a long paste', () => {

@@ -125,7 +125,14 @@ import { WorkspaceDialog } from './features/workspace/workspace-dialog';
                   [value]="app.workspace()?.id"
                   (picked)="switchWorkspace($event.id)"
                 />
-                <button class="ghost" title="New Workspace" (click)="dialogs.open('workspace')">+</button>
+                <button
+                  class="ghost"
+                  title="New Workspace"
+                  aria-label="New Workspace"
+                  (click)="dialogs.open('workspace')"
+                >
+                  +
+                </button>
               </div>
               <label class="srch"
                 ><svg class="ic" viewBox="0 0 24 24">
