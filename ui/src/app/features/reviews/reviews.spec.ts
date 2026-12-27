@@ -72,7 +72,7 @@ describe('Reviews', () => {
     bridge.answer('getChanges', [{ repoId: 'r1', merged: false, files: [aFile('src/a.ts', { added: 31 })] }]);
     await send(aChat({ state: 'READY', turnStartedAt: 5 }));
     expect(bridge.callsTo('getChanges').slice(opened)).toEqual([{ taskId: 't2' }]);
-    expect(getByText(fixture.nativeElement, /^1 file · \+31/)).toBeTruthy();
+    expect(getByText(fixture.nativeElement as HTMLElement, /^1 file · \+31/)).toBeTruthy();
   });
 
   it("asks for a new Task's changes when it appears", async () => {

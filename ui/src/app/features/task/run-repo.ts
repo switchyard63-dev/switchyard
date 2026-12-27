@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input } from '@angular/core';
+import { Component, computed, OnChanges, inject, input } from '@angular/core';
 import { TaskRepoDto } from '../../core/models/task';
 import { Requests } from '../../core/state/requests';
 import { RunCommands, RunSettings } from './run-settings';
@@ -11,7 +11,7 @@ import { StatusDot } from '../../shared/ui/status-dot';
   templateUrl: './run-repo.html',
   styleUrl: './run-repo.css',
 })
-export class RunRepo {
+export class RunRepo implements OnChanges {
   readonly taskId = input.required<string>();
   readonly repo = input.required<TaskRepoDto>();
 
@@ -26,11 +26,9 @@ export class RunRepo {
     return runUrl ? 'running on ' + runUrl.replace('http://', '') : 'running';
   });
 
-  constructor() {
-    // Asks the plugin, once, when there is nothing to run yet.
-    effect(() => {
-      if (!this.repo().merged) void this.settings.fillIn(this.taskId(), this.repo().repoId); // shows its own error
-    });
+  /** Asks the plugin, once, when there is nothing to run yet. */
+  ngOnChanges(): void {
+    if (!this.repo().merged) void this.settings.fillIn(this.taskId(), this.repo().repoId); // shows its own error
   }
 
   /** The same repo can be on screen in two panes. */

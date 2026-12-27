@@ -73,3 +73,32 @@ test('the address of a Task that is gone leads to the board, and says so', async
   await expect(page.getByText('That Task no longer exists.', { exact: true }).first()).toBeVisible();
   await expect(page).toHaveURL(/#\/board$/);
 });
+
+test('an idle Dashboard asks the plugin for nothing in 30 seconds', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.reload();
+  await page.clock.runFor(5000);
+  await rail(page, 'Dashboard').click();
+  await expect(heading(page, /^Dashboard/)).toBeVisible();
+  await page.clock.runFor(2000);
+  await page.evaluate(() => {
+    const seen = window as unknown as {
+      asked: string[];
+      __mock: { handle(type: string, p: unknown): Promise<unknown> };
+    };
+    const handle = seen.__mock.handle.bind(seen.__mock);
+    seen.asked = [];
+    seen.__mock.handle = (type, p) => {
+      seen.asked.push(type);
+      return handle(type, p);
+    };
+  });
+  await page.clock.runFor(30_000);
+  expect(await page.evaluate(() => (window as unknown as { asked: string[] }).asked)).toEqual([]);
+  // The wrapper does see a request when there is one.
+  await rail(page, 'Project stats').click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { asked: string[] }).asked))
+    .toContain('projectStats');
+});
