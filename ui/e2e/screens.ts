@@ -1,0 +1,87 @@
+import { expect, type Page } from '@playwright/test';
+
+export interface Screen {
+  name: string;
+  /** Goes there from the board and returns once it is showing. */
+  open(page: Page): Promise<void>;
+}
+
+const railPage = (name: string, title: string, shows: string): Screen => ({
+  name,
+  open: async (page) => {
+    await page.locator('nav.rail').getByTitle(title).click();
+    await expect(page.locator(shows).first()).toBeVisible();
+  },
+});
+
+const dialog = (name: string, opener: string, heading: string): Screen => ({
+  name,
+  open: async (page) => {
+    await page
+      .getByRole('button', { name: opener, exact: true })
+      .or(page.getByTitle(opener, { exact: true }))
+      .first()
+      .click();
+    await expect(page.locator('.dlg').getByRole('heading', { name: heading })).toBeVisible();
+  },
+});
+
+const openTask = async (page: Page) => {
+  await page.locator('.trow', { hasText: 'Order export' }).click();
+  // The chat arrives after the Task does, and it is on every one of these screens.
+  await expect(page.locator('.amsg').first()).toBeVisible();
+};
+
+const taskTab = (tab: string, shows: string): Screen => ({
+  name: `task ${tab.toLowerCase()}`,
+  open: async (page) => {
+    await openTask(page);
+    await page
+      .locator('.rt')
+      .getByRole('button', { name: new RegExp(`^${tab}\\b`) })
+      .click();
+    await expect(page.locator(shows).first()).toBeVisible();
+  },
+});
+/** The 20 screens the audit scanned. Each opens from a fresh page, so one failing does not hide the rest. */
+export const screens: Screen[] = [
+  {
+    name: 'board',
+    open: (page) => expect(page.locator('.cols .col').first()).toBeVisible(),
+  },
+  railPage('stats', 'Project stats', '.ps-table .ps-day'),
+  railPage('reviews', 'Reviews: push tasks for merge requests', 'sy-reviews .chv-tree'),
+  railPage('dashboard', 'Dashboard: all ongoing tasks', '.db-say'),
+
+  dialog('settings dialog', 'Settings', 'Settings'),
+  dialog('new task dialog', 'New task', 'New task'),
+  dialog('add repo dialog', 'Add a repo to this Workspace', 'Add repo'),
+  dialog('new workspace dialog', 'New Workspace', 'New Workspace'),
+  dialog('repo instructions dialog', 'Repo instructions', 'Repo instructions'),
+
+  {
+    name: 'workspace menu',
+    open: async (page) => {
+      await page.getByTitle('Switch Workspace').click();
+      await expect(page.getByRole('option').first()).toBeVisible();
+    },
+  },
+
+  taskTab('Changes', '.rb2 .chv-tree'),
+  taskTab('Progress', '.rb2 .pg-step'),
+  taskTab('Review', '.rb2 .cm'),
+  taskTab('Repos', '.rb2 .rc'),
+  taskTab('Documents', '.rb2 .dth'),
+  taskTab('Run', '.rb2 .rn-ta'),
+  taskTab('Models', '.rb2 .mo'),
+  taskTab('Agents', '.rb2 .sa-note'),
+  taskTab('Stats', '.rb2 .st-tiles'),
+
+  {
+    name: 'ghost chat',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Ghost chat' }).first().click();
+      await expect(page.locator('sy-chat').getByRole('textbox')).toBeVisible();
+    },
+  },
+];

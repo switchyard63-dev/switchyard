@@ -43,12 +43,18 @@ The UI has two start commands. Run `npm install` in `ui/` first.
 - `npm start`: the UI on its own, in a normal browser at http://localhost:4200, with fake data.
 - `npm run start:plugin`: the UI for the real plugin, with live reload. Leave it running, then `SWITCHYARD_DEV_URL=http://localhost:4200 ./gradlew runWebStorm`. It has no fake data, so in a normal browser it only says "Can't reach the IDE".
 
-Likewise, `npm run build` makes the UI that ships in the plugin and `npm run build:mock` makes the one with fake data, in `ui/dist/mock`. The browser checks need Playwright for Python:
+Likewise, `npm run build` makes the UI that ships in the plugin and `npm run build:mock` makes the one with fake data, in `ui/dist/mock`. 
+### Checks
+
+Every pull request runs the same checks on GitHub Actions (`.github/workflows/ci.yml`). To run them all in `ui/`, once `pip install -r e2e/requirements.txt` and `npx playwright install chromium` are done:
 
 ```
-npm run build:mock && python e2e/regression.py    # the screens, with fake data
-npm run build && python e2e/plugin_build.py       # the shipped build: connecting, and no fake data in it
+npm run ci:local
 ```
+
+Or one at a time: `npm run format:check`, `npm run lint`, `npm test`, `npm run test:browser` (needs both builds) and `npm run test:axe` (needs the mock build). `CHROME_PATH` picks another browser.
+
+`npm run test:axe` scans every screen in both themes for WCAG A and AA problems. The known ones are counted in `e2e/axe-baseline.json`, and the counts may only go down: a new problem fails, and after fixing one run `npm run test:axe:shrink` to lower its count.
 
 ## Data
 

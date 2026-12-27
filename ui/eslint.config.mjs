@@ -22,6 +22,13 @@ export default defineConfig(
     },
   },
   {
+    files: ['e2e/**/*.ts'],
+    extends: [js.configs.recommended, ts.configs.recommendedTypeChecked],
+    languageOptions: {
+      parserOptions: { project: 'e2e/tsconfig.json', tsconfigRootDir: import.meta.dirname },
+    },
+  },
+  {
     files: ['src/**/*.html'],
     ignores: ['src/index.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],

@@ -357,13 +357,16 @@ with sync_playwright() as p:
 
     # The lines under the tool chips line up with the chips and the message text.
     pg = fresh(b); open_task(pg, 'Add login'); set_tool_view(pg, 'Chips'); pg.wait_for_timeout(300)
+    # A turning spinner's box moves by up to 2.3px with its angle, so stand the spinners upright before measuring.
+    # styles.css sets both spinners 2px in from the text on purpose; take that off, so that everything here should be level.
     xs = pg.evaluate("""(() => {
-      const L = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().left * 10) / 10 : null; };
-      return { text: L('.amsg sy-md'), chips: L('.tch .chip2'), now: L('.tnow .spin'), working: L('.working .spin') };
+      document.getAnimations().filter((a) => a.effect.target.matches('.spin')).forEach((a) => a.cancel());
+      const L = (q, inset = 0) => { const e = document.querySelector(q); return e ? Math.round((e.getBoundingClientRect().left - inset) * 10) / 10 : null; };
+      return { text: L('.amsg sy-md'), chips: L('.tch .chip2'), now: L('.tnow .spin', 2), working: L('.working .spin', 2) };
     })()""")
     got = [v for v in (xs['chips'], xs['now'], xs['working']) if v is not None]
-    check('the chips, the current-step line and the Working line start at the same place', xs['working'] is not None and len(got) >= 2 and max(got) - min(got) <= 1.5, str(xs))
-    check('and that is where the message text starts', xs['text'] is not None and abs(xs['text'] - xs['working']) <= 1.5, str(xs))
+    check('the chips, the current-step line and the Working line start at the same place', xs['working'] is not None and len(got) >= 2 and max(got) - min(got) <= 0.5, str(xs))
+    check('and that is where the message text starts', xs['text'] is not None and abs(xs['text'] - xs['working']) <= 0.5, str(xs))
     pg.close()
 
     # Add repo: a folder with no git, or a git repo with no commits, can be set up right there instead of failing.

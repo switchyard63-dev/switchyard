@@ -87,11 +87,12 @@ intellijPlatformTesting {
 val isWindows = System.getProperty("os.name").lowercase().contains("windows")
 val npmCmd = if (isWindows) listOf("cmd", "/c", "npm") else listOf("npm")
 
+// `npm ci` installs exactly what package-lock.json lists, so every build gets the same packages.
 val npmInstall = tasks.register<Exec>("npmInstall") {
     workingDir = file("ui")
-    commandLine(npmCmd + listOf("install", "--no-audit", "--no-fund"))
+    commandLine(npmCmd + listOf("ci", "--no-audit", "--no-fund"))
     onlyIf { file("ui/package.json").exists() }
-    inputs.file("ui/package.json")
+    inputs.files("ui/package.json", "ui/package-lock.json")
     outputs.dir("ui/node_modules")
 }
 
@@ -101,7 +102,7 @@ val buildWebUi = tasks.register<Exec>("buildWebUi") {
     commandLine(npmCmd + listOf("run", "build"))
     onlyIf { file("ui/package.json").exists() }
     inputs.dir("ui/src")
-    inputs.files("ui/package.json", "ui/angular.json", "ui/tsconfig.json", "ui/tsconfig.app.json")
+    inputs.files("ui/package.json", "ui/package-lock.json", "ui/angular.json", "ui/tsconfig.json", "ui/tsconfig.app.json")
     outputs.dir("ui/dist")
 }
 
