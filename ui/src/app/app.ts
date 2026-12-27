@@ -335,7 +335,7 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
                   </div>
                 </div>
               }
-              @if (store.dragging() && store.dropHint()?.leaf === null) {
+              @if (store.dragging() && $safeNavigationMigration(store.dropHint()?.leaf) === null) {
                 <div class="snapprev" style="left:3px;top:3px;right:3px;bottom:3px"></div>
               }
             </div>
