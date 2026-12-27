@@ -1,8 +1,6 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { CommentDto } from '../../core/models/changes';
 import { TaskDto } from '../../core/models/task';
-import { Notifications } from '../../core/state/notifications';
-import { Requests } from '../../core/state/requests';
 
 /** The Review tab: the comments made in the diff, and the button that sends them to the agent. */
 @Component({
@@ -16,7 +14,11 @@ import { Requests } from '../../core/state/requests';
             @if (c.sent) {
               <span class="ok">sent</span>
             } @else {
-              <button class="ghost" [attr.aria-label]="'Remove the comment on ' + place(c)" (click)="remove(c.id)">
+              <button
+                class="ghost"
+                [attr.aria-label]="'Remove the comment on ' + place(c)"
+                (click)="removed.emit(c.id)"
+              >
                 Remove
               </button>
             }
@@ -27,7 +29,7 @@ import { Requests } from '../../core/state/requests';
       <div class="empty">No comments yet.</div>
     }
     <div class="send">
-      <button class="pri" [disabled]="!unsent()" (click)="send()">Send {{ unsent() }} to agent</button>
+      <button class="pri" [disabled]="!unsent()" (click)="sent.emit()">Send {{ unsent() }} to agent</button>
       <div class="mu">Sent as a chat message when the agent is ready, otherwise typed into the agent terminal.</div>
     </div>
   `,
@@ -64,32 +66,14 @@ import { Requests } from '../../core/state/requests';
 export class ReviewPanel {
   readonly task = input.required<TaskDto>();
   readonly comments = input.required<readonly CommentDto[]>();
-  /** A comment was removed or sent, so the list has to be read again. */
-  readonly changed = output<void>();
-
-  private readonly requests = inject(Requests);
-  private readonly notifications = inject(Notifications);
+  // The side panel does the work: this is gone as soon as another tab is chosen, and could not tell anyone when it is done.
+  readonly removed = output<string>();
+  readonly sent = output<void>();
 
   protected readonly unsent = computed(() => this.comments().filter((c) => !c.sent).length);
 
   protected place(c: CommentDto): string {
     const repo = this.task().repos.find((r) => r.repoId === c.repoId);
     return `${repo?.name ?? c.repoId}/${c.filePath}:${c.line}`;
-  }
-
-  protected async remove(id: string): Promise<void> {
-    await this.requests.run('removeComment', { id });
-    this.changed.emit();
-  }
-
-  protected async send(): Promise<void> {
-    const sent = await this.requests.run('sendReview', { taskId: this.task().id });
-    if (sent)
-      this.notifications.info(
-        sent.via === 'chat'
-          ? 'Sent to the agent in the chat.'
-          : 'Typed into the agent terminal. Press Enter there to send.',
-      );
-    this.changed.emit();
   }
 }

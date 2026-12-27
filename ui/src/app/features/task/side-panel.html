@@ -47,7 +47,12 @@
     </div>
     <div class="rb2" ngTabPanel value="review">
       <ng-template ngTabContent>
-        <sy-review-panel [task]="task()" [comments]="comments()" (changed)="load()" />
+        <sy-review-panel
+          [task]="task()"
+          [comments]="comments()"
+          (removed)="removeComment($event)"
+          (sent)="sendReview()"
+        />
       </ng-template>
     </div>
     <div class="rb2" ngTabPanel value="repos">

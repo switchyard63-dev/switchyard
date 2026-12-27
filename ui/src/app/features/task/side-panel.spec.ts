@@ -162,6 +162,30 @@ describe('The side panel', () => {
       expect(bridge.callsTo('removeComment')).toEqual([{ id: 'c1' }]);
       expect(getByText(page, 'No comments yet.')).toBeTruthy();
     });
+
+    it.each([
+      ['removing', 'removeComment', 'Remove the comment on web/src/app.ts:9'],
+      ['sending', 'sendReview', 'Send 1 to agent'],
+    ] as const)('counts right when the tab was left while %s went on', async (_what, command, button) => {
+      let finish = (): void => {};
+      bridge.answer('getComments', [comment]).answer(
+        command,
+        () =>
+          new Promise((done) => {
+            finish = () => {
+              bridge.answer('getComments', []);
+              done(command === 'sendReview' ? { sent: 1, via: 'chat' } : null);
+            };
+          }),
+      );
+      await show();
+      await openTab(/^Review\s+1$/);
+      await press(button);
+      await openTab('Repos');
+      finish();
+      await settle(fixture);
+      expect(getByRole(page, 'tab', { name: 'Review' })).toBeTruthy();
+    });
   });
 
   it('shows what the Task is made of under Repos', async () => {
