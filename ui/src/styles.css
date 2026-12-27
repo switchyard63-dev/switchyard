@@ -1106,6 +1106,10 @@ pre {
 .tab {
   position: relative;
 }
+/* Only names its tabs (aria-owns). Out of the flow, so it takes no gap. */
+.tabs > [role='tablist'] {
+  position: absolute;
+}
 .tab-b,
 .tab-b:hover {
   gap: 7px;
