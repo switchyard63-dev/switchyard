@@ -110,7 +110,6 @@ describe('InstructionsDialog', () => {
     expect(sentTo()).toEqual(['r1']);
     finish();
     await settle(fixture);
-    await settle(fixture); // the browser reports the close a moment after it
     expect(store.dialog()).toBeNull();
   });
 

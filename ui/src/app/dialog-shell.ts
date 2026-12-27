@@ -1,4 +1,13 @@
-import { Component, ElementRef, afterNextRender, input, output, signal, viewChild } from '@angular/core';
+import {
+  ApplicationRef,
+  Component,
+  ElementRef,
+  afterNextRender,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 
 let shells = 0;
 
@@ -18,74 +27,96 @@ const isRadio = (el: Element): el is HTMLInputElement => el instanceof HTMLInput
     // On the document, because a click on plain text in the box leaves focus on the body.
     '(document:keydown.escape)': 'escape($event)',
   },
-  // The click is the mouse way to do what Escape does, so the box itself needs no focus.
-  template: `<!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+  // The click is the mouse way to do what Escape does, so the boxes themselves need no focus.
+  // The question is always there, only closed, so that a quick second Escape never finds it half drawn.
+  template: `<!-- eslint-disable @angular-eslint/template/interactive-supports-focus -->
     <dialog
       #box
       [class]="look()"
       [attr.aria-labelledby]="headingId"
-      (close)="closed.emit()"
+      (close)="report()"
       (cancel)="cancelled($event)"
-      (keydown.tab)="wrap($event)"
-      (keydown.shift.tab)="wrap($event)"
-      (pointerdown)="pressedOutside = isOutside($event)"
-      (click)="clicked($event)"
+      (keydown.tab)="wrap($event, box)"
+      (keydown.shift.tab)="wrap($event, box)"
+      (pointerdown)="pressedOutside = isOutside($event, box)"
+      (click)="clicked($event, box)"
     >
       <h2 [id]="headingId">{{ heading() }}</h2>
       <ng-content />
     </dialog>
-    @if (asking()) {
-      <sy-dialog-shell #ask heading="Discard your changes?" look="dlg ask" (closed)="asking.set(false)">
-        <div class="sub">What you entered has not been saved.</div>
-        <div class="bar" style="margin-top:14px">
-          <span class="sp"></span>
-          <!-- eslint-disable-next-line @angular-eslint/template/no-autofocus -->
-          <button autofocus (click)="ask.close()">Keep editing</button>
-          <button class="dng out" (click)="discard(ask)">Discard changes</button>
-        </div>
-      </sy-dialog-shell>
-    }`,
+    <dialog
+      #question
+      class="dlg ask"
+      [attr.aria-labelledby]="headingId + '-ask'"
+      (keydown.tab)="wrap($event, question)"
+      (keydown.shift.tab)="wrap($event, question)"
+      (pointerdown)="pressedOutside = isOutside($event, question)"
+      (click)="clicked($event, question)"
+    >
+      <h2 [id]="headingId + '-ask'">Discard your changes?</h2>
+      <div class="sub">What you entered has not been saved.</div>
+      <div class="bar" style="margin-top:14px">
+        <span class="sp"></span>
+        <button autofocus (click)="question.close()">Keep editing</button>
+        <button class="dng out" (click)="close()">Discard changes</button>
+      </div>
+    </dialog>
+    <!-- eslint-enable @angular-eslint/template/interactive-supports-focus -->`,
 })
 export class DialogShell {
   readonly heading = input.required<string>();
   /** CSS classes of the box. */
   readonly look = input('dlg');
-  /** Closing now would lose something the user entered. */
-  readonly unsaved = input(false);
+  /**
+   * Whether closing now would lose something the user entered. Pass the signal, not its value: `[unsaved]="unsaved"`.
+   * A value would only arrive with the next render, too late for Escape straight after a key.
+   */
+  readonly unsaved = input<() => boolean>(() => false);
   /** Closed in any way, so the owner can stop rendering it. */
   readonly closed = output<void>();
   protected readonly headingId = 'dialog-heading-' + ++shells;
-  protected readonly asking = signal(false);
   protected pressedOutside = false;
+  private reported = false;
+  private readonly app = inject(ApplicationRef);
   private readonly box = viewChild.required<ElementRef<HTMLDialogElement>>('box');
+  private readonly question = viewChild.required<ElementRef<HTMLDialogElement>>('question');
 
   constructor() {
     afterNextRender(() => {
       const box = this.box().nativeElement;
       box.showModal();
       // The browser would start on the first radio button even when another one is chosen.
-      if (!box.querySelector('[autofocus]')) this.controls()[0]?.focus();
+      if (!box.querySelector('[autofocus]')) controlsIn(box)[0]?.focus();
     });
   }
 
   close(): void {
+    // The question first: each box returns focus to where it was when it opened.
+    this.question().nativeElement.close();
     this.box().nativeElement.close();
+    this.report();
   }
 
-  /** Closes, or asks first when that would lose something. */
+  /** Closes, or asks first when that would lose something. While it asks, only the question closes. */
   dismiss(): void {
-    if (this.unsaved()) this.asking.set(true);
+    const question = this.question().nativeElement;
+    if (question.open) question.close();
+    else if (this.unsaved()()) question.showModal();
     else this.close();
   }
 
-  protected discard(ask: DialogShell): void {
-    ask.close();
-    this.close();
+  // Not left to the browser's event and the next render, which come a moment later:
+  // an opener pressed in between would ask for a dialog that still counts as shown, and get nothing.
+  protected report(): void {
+    if (this.reported) return;
+    this.reported = true;
+    this.closed.emit();
+    this.app.tick();
   }
 
   // Not left to the browser: Chrome stops sending `cancel`, and closes anyway, when Escape is pressed twice with nothing typed between.
   protected escape(e: Event): void {
-    if (this.asking() || e.defaultPrevented || (e as KeyboardEvent).isComposing) return;
+    if (e.defaultPrevented || (e as KeyboardEvent).isComposing) return;
     e.preventDefault();
     this.dismiss();
   }
@@ -98,37 +129,36 @@ export class DialogShell {
   }
 
   /** The browser alone would let Tab leave the page at either end, and in the IDE that means leaving the tool window. */
-  protected wrap(e: Event): void {
-    const controls = this.controls();
+  protected wrap(e: Event, box: HTMLElement): void {
+    const controls = controlsIn(box);
     const back = (e as KeyboardEvent).shiftKey;
     if (document.activeElement !== (back ? controls[0] : controls.at(-1))) return;
     e.preventDefault();
     (back ? controls.at(-1) : controls[0])?.focus();
   }
 
-  /** Where Tab stops, in order. A group of radio buttons is one stop: the chosen one. */
-  private controls(): HTMLElement[] {
-    const all = [...this.box().nativeElement.querySelectorAll<HTMLElement>(CONTROLS)];
-    const chosen = new Set(all.filter((el) => isRadio(el) && el.checked).map((el) => (el as HTMLInputElement).name));
-    return all.filter(
-      (el) =>
-        el.tabIndex >= 0 &&
-        !el.matches(':disabled') &&
-        el.checkVisibility() &&
-        !(isRadio(el) && !el.checked && chosen.has(el.name)),
-    );
-  }
-
   /** A press that starts inside and ends outside, as when selecting text, is not a click outside. */
-  protected clicked(e: MouseEvent): void {
-    if (this.pressedOutside && this.isOutside(e)) this.dismiss();
+  protected clicked(e: MouseEvent, box: HTMLElement): void {
+    if (this.pressedOutside && this.isOutside(e, box)) this.dismiss();
   }
 
   /** The backdrop belongs to the dialog element, so its position tells it from the padding of the box. */
-  protected isOutside(e: MouseEvent): boolean {
-    const box = this.box().nativeElement;
+  protected isOutside(e: MouseEvent, box: HTMLElement): boolean {
     if (e.target !== box) return false;
     const { left, right, top, bottom } = box.getBoundingClientRect();
     return e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom;
   }
+}
+
+/** Where Tab stops, in order. A group of radio buttons is one stop: the chosen one. */
+function controlsIn(box: HTMLElement): HTMLElement[] {
+  const all = [...box.querySelectorAll<HTMLElement>(CONTROLS)];
+  const chosen = new Set(all.filter(isRadio).flatMap((el) => (el.checked ? [el.name] : [])));
+  return all.filter(
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.matches(':disabled') &&
+      el.checkVisibility() &&
+      !(isRadio(el) && !el.checked && chosen.has(el.name)),
+  );
 }

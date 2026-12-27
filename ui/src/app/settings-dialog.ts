@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DialogShell } from './dialog-shell';
 import { Segmented } from './shared/ui/segmented';
 import { Store } from './store';
@@ -9,7 +9,7 @@ import { HookFileDto } from './types';
 @Component({
   selector: 'sy-settings-dialog',
   imports: [DialogShell, Segmented],
-  template: `<sy-dialog-shell #shell heading="Settings" [unsaved]="unsaved()" (closed)="closed()">
+  template: `<sy-dialog-shell #shell heading="Settings" [unsaved]="unsaved" (closed)="closed()">
     <div class="k">Theme</div>
     <sy-segmented
       class="themes"
@@ -128,11 +128,11 @@ export class SettingsDialog {
       ideMcpUrl: this.ideMcpUrl(),
     };
   }
-  unsaved() {
+  readonly unsaved = computed(() => {
     const typed = this.typed(),
       saved = this.saved();
     return (Object.keys(typed) as (keyof typeof typed)[]).some((k) => typed[k].trim() !== saved[k].trim());
-  }
+  });
   private async saveSome(some: Partial<ReturnType<SettingsDialog['typed']>>) {
     // undefined means it failed, and run() has said why.
     if ((await this.store.run('setSettings', some, 'Saved.')) !== undefined)

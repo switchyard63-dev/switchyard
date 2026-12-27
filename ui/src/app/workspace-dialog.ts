@@ -1,11 +1,11 @@
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DialogShell } from './dialog-shell';
 import { Store } from './store';
 
 @Component({
   selector: 'sy-workspace-dialog',
   imports: [DialogShell],
-  template: `<sy-dialog-shell #shell heading="New Workspace" [unsaved]="unsaved()" (closed)="closed()">
+  template: `<sy-dialog-shell #shell heading="New Workspace" [unsaved]="unsaved" (closed)="closed()">
     <div class="sub">A named group of repos that belong together.</div>
     <!-- eslint-disable @angular-eslint/template/no-autofocus -->
     <input
@@ -28,9 +28,7 @@ export class WorkspaceDialog {
   val(e: Event) {
     return (e.target as HTMLInputElement).value;
   }
-  unsaved() {
-    return !!this.name().trim();
-  }
+  readonly unsaved = computed(() => !!this.name().trim());
   private readonly shell = viewChild.required(DialogShell);
   closed() {
     this.store.dialog.set(null);

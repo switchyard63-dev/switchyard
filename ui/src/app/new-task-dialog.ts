@@ -1,4 +1,4 @@
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DialogShell } from './dialog-shell';
 import { Choice, Segmented } from './shared/ui/segmented';
 import { Store } from './store';
@@ -7,7 +7,7 @@ import { PlanDto } from './types';
 @Component({
   selector: 'sy-new-task',
   imports: [DialogShell, Segmented],
-  template: `<sy-dialog-shell #shell heading="New task" look="dlg nt" [unsaved]="unsaved()" (closed)="closed()">
+  template: `<sy-dialog-shell #shell heading="New task" look="dlg nt" [unsaved]="unsaved" (closed)="closed()">
     <div class="sub">One worktree per repo you edit, all on the same branch, and one agent session.</div>
 
     <sy-segmented
@@ -265,10 +265,10 @@ export class NewTaskDialog {
     return (e.target as HTMLInputElement).value;
   }
   /** The agent is not counted: that choice is remembered as soon as it is made. */
-  unsaved() {
+  readonly unsaved = computed(() => {
     const typed = [this.ticket(), this.title(), this.designDir(), this.dbHint()].some((text) => text.trim());
     return typed || this.db() || this.picked().length + this.readOnly().length > 0;
-  }
+  });
   private readonly shell = viewChild.required(DialogShell);
   closed() {
     this.store.dialog.set(null);

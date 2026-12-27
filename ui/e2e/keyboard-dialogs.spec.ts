@@ -98,6 +98,7 @@ for (const { name, opener, first, field } of dialogs) {
     test('asks before losing what was typed', async ({ page }) => {
       await open(page);
       const typed = box(page).getByLabel(field, { exact: true });
+      // Escape follows the typing at once, before the page has had time to draw it.
       await typed.fill('half written');
       // Chrome lets a page refuse only one Escape in a row, so the ones after it must not get through either.
       for (let i = 0; i < 3; i++) {

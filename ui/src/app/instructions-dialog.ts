@@ -1,11 +1,11 @@
-import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { DialogShell } from './dialog-shell';
 import { Store } from './store';
 
 @Component({
   selector: 'sy-instructions-dialog',
   imports: [DialogShell],
-  template: `<sy-dialog-shell #shell heading="Repo instructions" look="dlg ins" [unsaved]="dirty()" (closed)="closed()">
+  template: `<sy-dialog-shell #shell heading="Repo instructions" look="dlg ins" [unsaved]="dirty" (closed)="closed()">
     <div class="sub">
       Standing rules for each repo. The agent is told them at the start of every task that includes the repo, as a
       writable or a read-only one.
@@ -93,9 +93,7 @@ export class InstructionsDialog {
       this.text(id).trim() !== (this.saved()[id] ?? this.repos().find((r) => r.id === id)?.instructions ?? '').trim()
     );
   }
-  dirty() {
-    return Object.keys(this.drafts()).some((id) => this.changed(id));
-  }
+  readonly dirty = computed(() => Object.keys(this.drafts()).some((id) => this.changed(id)));
   private readonly shell = viewChild.required(DialogShell);
   closed() {
     this.store.dialog.set(null);

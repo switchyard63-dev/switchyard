@@ -2826,6 +2826,10 @@ sy-segmented label:not(:has(:disabled)):active {
     transform 0.15s ease,
     box-shadow 0.15s ease;
 }
+/* Room for the focus ring when Tab scrolls one to the edge of the feed. */
+.thumbs .th {
+  scroll-margin: 6px;
+}
 .thumbs .th:hover {
   transform: scale(1.03);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);

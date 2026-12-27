@@ -72,7 +72,7 @@ export const screens: Screen[] = [
     open: async (page) => {
       await openTask(page);
       await page.locator('.thumbs .th').first().click();
-      await expect(page.getByRole('dialog', { name: 'Image preview' }).getByRole('img')).toBeVisible();
+      await expect(page.getByRole('dialog', { name: 'Image preview' }).locator('img')).toBeVisible();
     },
   },
 

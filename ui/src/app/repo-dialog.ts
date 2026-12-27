@@ -7,7 +7,7 @@ import { FolderInfoDto } from './types';
 @Component({
   selector: 'sy-repo-dialog',
   imports: [DialogShell, Segmented],
-  template: `<sy-dialog-shell #shell heading="Add repo" [unsaved]="unsaved()" (closed)="closed()">
+  template: `<sy-dialog-shell #shell heading="Add repo" [unsaved]="unsaved" (closed)="closed()">
     <div class="bar">
       <sy-segmented
         class="ps-seg"
@@ -133,9 +133,9 @@ export class RepoDialog {
   val(e: Event) {
     return (e.target as HTMLInputElement).value;
   }
-  unsaved() {
-    return [this.path(), this.name(), this.projectName(), this.parent()].some((typed) => typed.trim());
-  }
+  readonly unsaved = computed(() =>
+    [this.path(), this.name(), this.projectName(), this.parent()].some((typed) => typed.trim()),
+  );
   private readonly shell = viewChild.required(DialogShell);
   closed() {
     this.store.dialog.set(null);
