@@ -101,6 +101,16 @@ describe('InstructionsDialog', () => {
     expect(dialogs.current()).toBeNull();
   });
 
+  it('does not send text that is too long, and says so beside it', async () => {
+    await write('api', 'x'.repeat(4001)); // the browser stops typing and pasting at the limit, but not a script
+    await save();
+    const problem = getByRole(page, 'alert');
+    expect(problem.textContent?.trim()).toBe('Keep it to 4000 characters.');
+    expect(box().getAttribute('aria-describedby')?.split(' ')).toContain(problem.id);
+    expect(box().maxLength).toBe(4000);
+    expect(sentTo()).toEqual([]);
+  });
+
   it('cannot be saved again or edited while saving', async () => {
     let finish: () => void = () => {};
     bridge.answer('setRepoInstructions', () => new Promise<null>((r) => (finish = () => r(null))));

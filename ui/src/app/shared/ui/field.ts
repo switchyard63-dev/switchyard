@@ -23,12 +23,13 @@ let fields = 0;
   styles: `
     :host {
       display: block;
+      margin-top: 10px;
     }
     label {
       display: block;
       color: var(--mfg);
       font-size: 11.5px;
-      margin: 10px 0 4px;
+      margin-bottom: 4px;
     }
     .hint {
       margin-top: 6px;
