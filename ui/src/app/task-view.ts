@@ -1,14 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  effect,
-  inject,
-  input,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { Changes } from './changes';
 import { Chat } from './chat';
 import { DialogShell } from './dialog-shell';
@@ -22,7 +12,6 @@ import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } fro
 
 @Component({
   selector: 'sy-task',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:flex;flex:1;min-width:0;min-height:0' },
   imports: [Changes, Chat, DialogShell, Documents, Models, Stats, Subagents],
   template: ` <section class="agent" style="padding:0;gap:0;overflow:hidden">

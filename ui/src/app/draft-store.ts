@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Service, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Store } from './store';
 
 export interface DraftFile {
@@ -61,7 +61,7 @@ const EMPTY: ChatDraft = {
  * Unsent work by chat ID (a Task's or a ghost chat's), so that it can never turn up in, or be sent to, another agent.
  * Kept in memory only, because it can hold sensitive text: it lasts until the IDE window closes.
  */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class DraftStore {
   private readonly store = inject(Store);
   private readonly drafts = signal<Record<string, ChatDraft | undefined>>({});

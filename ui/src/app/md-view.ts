@@ -1,12 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { Store } from './store';
 import { Inline, parseMd } from './md';
 
 /** Renders an agent reply: headings, lists, task checkboxes, tables, quotes, code, and links that open in the browser. Links share one bundled icon: fetching a site's own would tell others which hosts a chat mentions. */
 @Component({
   selector: 'sy-md',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet],
   template: `
     @for (b of blocks(); track $index) {

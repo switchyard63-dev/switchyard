@@ -1,13 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  effect,
-  inject,
-  input,
-  linkedSignal,
-} from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, linkedSignal } from '@angular/core';
 import { ReplyOrder } from './reply-order';
 import { Store } from './store';
 import { TaskDto } from './types';
@@ -27,7 +18,6 @@ interface Doc {
 /** Everything sent in this Task's chat, newest first, with ways to open it. */
 @Component({
   selector: 'sy-documents',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="rn-top">
       <b>Documents</b><span class="mu">{{ docs().length }} {{ docs().length === 1 ? 'file' : 'files' }}</span>

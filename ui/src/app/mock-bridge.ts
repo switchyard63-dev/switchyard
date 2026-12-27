@@ -1,9 +1,9 @@
-import { Injectable, signal } from '@angular/core';
+import { Service, signal } from '@angular/core';
 import { Bridge, BridgeStatus } from './bridge';
 import { MockBackend } from './mock';
 
 /** Answers from fake data in memory. Only the mock build includes it. */
-@Injectable()
+@Service({ autoProvided: false })
 export class MockBridge extends Bridge {
   readonly status = signal<BridgeStatus>('ready').asReadonly();
   private readonly backend = new MockBackend((e, p) => this.emit(e, p));

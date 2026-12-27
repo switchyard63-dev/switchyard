@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { Store } from './store';
 import { TaskView } from './task-view';
 import { TreeNode, Zone, previewStyle } from './layouts';
@@ -6,7 +6,6 @@ import { TreeNode, Zone, previewStyle } from './layouts';
 /** One node of the tiling tree: a task pane, or a split of two nodes with a draggable divider. */
 @Component({
   selector: 'sy-node',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TaskView],
   host: { style: 'display:flex;flex:1;min-width:0;min-height:0' },
   template: ` @if (leafId(); as id) {

@@ -1,11 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { Store } from './store';
 import { ChatDto, ChatItemDto, TaskDto } from './types';
 
 @Component({
   selector: 'sy-subagents',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:block' },
   imports: [NgTemplateOutlet],
   template: `

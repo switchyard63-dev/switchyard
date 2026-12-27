@@ -17,6 +17,8 @@ export default defineConfig(
     rules: {
       '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'sy', style: 'kebab-case' }],
       '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'sy', style: 'camelCase' }],
+      '@angular-eslint/prefer-host-metadata-property': 'error',
+      '@angular-eslint/prefer-service-decorator': 'error',
     },
   },
   {

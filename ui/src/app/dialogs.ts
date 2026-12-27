@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Store } from './store';
 import { TOOL_VIEWS } from './tool-rows';
 import { THEMES } from './themes';
@@ -6,7 +6,6 @@ import { FolderInfoDto, HookFileDto, PlanDto } from './types';
 
 @Component({
   selector: 'sy-workspace-dialog',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="ov" (click)="close()">
     <div class="dlg" (click)="$event.stopPropagation()">
       <h2>New Workspace</h2>
@@ -35,7 +34,6 @@ export class WorkspaceDialog {
 
 @Component({
   selector: 'sy-repo-dialog',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="ov" (click)="close()">
     <div class="dlg" (click)="$event.stopPropagation()">
       <h2>Add repo</h2>
@@ -229,7 +227,6 @@ export class RepoDialog {
 
 @Component({
   selector: 'sy-new-task',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="ov" (click)="close()">
     <div class="dlg nt" (click)="$event.stopPropagation()">
       <h2>New task</h2>
@@ -561,7 +558,6 @@ export class NewTaskDialog {
 
 @Component({
   selector: 'sy-settings-dialog',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="ov" (click)="close()">
     <div class="dlg" (click)="$event.stopPropagation()">
       <h2>Settings</h2>
@@ -699,7 +695,6 @@ export class SettingsDialog {
 
 @Component({
   selector: 'sy-instructions-dialog',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="ov" (click)="close()">
     <div class="dlg ins" (click)="$event.stopPropagation()">
       <h2>Repo instructions</h2>
