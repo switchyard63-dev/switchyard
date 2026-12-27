@@ -14,7 +14,8 @@
     "test:browser": "node e2e/python.mjs regression.py plugin_build.py picker.py",
     "test:axe": "tsc -p e2e && playwright test -c e2e axe",
     "test:axe:shrink": "playwright test -c e2e axe --update-snapshots --workers=1",
-    "ci:local": "npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run build:mock && npm run test:browser && npm run test:axe"
+    "test:contrast": "playwright test -c e2e contrast focus",
+    "ci:local": "npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run build:mock && npm run test:browser && npm run test:axe && npm run test:contrast"
   },
   "dependencies": {
     "@angular/common": "^22.3.4",
