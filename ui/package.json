@@ -3,8 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "start": "ng serve --port 4200",
+    "start": "ng serve --port 4200 --configuration mock",
+    "start:plugin": "ng serve --port 4200",
     "build": "ng build",
+    "build:mock": "ng build --configuration production,mock",
     "test": "ng test --no-watch"
   },
   "dependencies": {

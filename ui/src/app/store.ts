@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, effect, signal, untracked } from '@angular/core';
 import { Bridge } from './bridge';
 import { ToolView } from './tool-rows';
 import { DEFAULT_THEME, THEME_KEY, ThemeId, isTheme } from './themes';
@@ -225,7 +225,8 @@ export class Store {
     });
     bridge.on('state', (s: AppState) => this.setState(s));
     bridge.on('chat', (m: { taskId: string; chat: ChatDto }) => this.setChat(m.taskId, m.chat));
-    bridge.state().then((s) => this.setState(s));
+    // Runs when the IDE connects, however late that is.
+    effect(() => { if (bridge.status() === 'ready') untracked(() => bridge.state().then((s) => this.setState(s))); });
   }
 
   private setState(s: AppState) {

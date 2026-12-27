@@ -5,13 +5,15 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Store } from './store';
 import { PaneNode } from './pane-tree';
 import { Chat } from './chat';
+import { Unreachable } from './unreachable';
 import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, WorkspaceDialog } from './dialogs';
 
 @Component({
   selector: 'sy-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chat, Dashboard, ProjectStats, Reviews, PaneNode, NewTaskDialog, WorkspaceDialog, RepoDialog, SettingsDialog, InstructionsDialog],
+  imports: [Chat, Dashboard, ProjectStats, Reviews, PaneNode, NewTaskDialog, WorkspaceDialog, RepoDialog, SettingsDialog, InstructionsDialog, Unreachable],
   template: `
+  @if (store.bridge.status() === 'unavailable') { <sy-unreachable /> } @else {
   <div class="shell">
    <div class="app">
     <nav class="rail">
@@ -140,7 +142,6 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
      <span>{{ store.state()?.ide }}</span>
      <span>{{ store.tasks().length }} tasks</span>
      <span>Status via {{ store.selected() ? ({ CHAT: 'chat', HOOKS: 'hooks', POLLING: 'polling' }[store.selected()!.source]) : (store.state()?.hooks?.installed ? 'hooks' : 'polling') }}</span>
-     @if (store.bridge.mocked) { <span class="bad">mock data</span> }
    </footer>
   </div>
   @switch (store.dialog()) {
@@ -149,6 +150,7 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
     @case ('repo') { <sy-repo-dialog /> }
     @case ('instructions') { <sy-instructions-dialog /> }
     @case ('settings') { <sy-settings-dialog /> }
+  }
   }
   @if (store.toast()) { <div class="toast">{{ store.toast() }}</div> }
   `,

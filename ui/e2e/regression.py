@@ -1,9 +1,9 @@
 """
-Browser regression checks for the Switchyard UI, run against the built UI with its built-in mock data.
+Browser regression checks for the Switchyard UI, run against the mock build, the only one with fake data.
 
-    cd ui && npm run build
+    cd ui && npm run build:mock
     pip install playwright && playwright install chromium
-    python e2e/regression.py            # serves dist/switchyard/browser itself
+    python e2e/regression.py            # serves dist/mock/browser itself
     python e2e/regression.py --chrome /usr/bin/google-chrome
 
 Every check pins something that broke once. Add one whenever a UI bug is fixed.
@@ -11,7 +11,7 @@ Every check pins something that broke once. Add one whenever a UI bug is fixed.
 import argparse, functools, re, http.server, os, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
 
-ap = argparse.ArgumentParser(); ap.add_argument('--chrome'); ap.add_argument('--dist', default=os.path.join(os.path.dirname(__file__), '..', 'dist', 'switchyard', 'browser'))
+ap = argparse.ArgumentParser(); ap.add_argument('--chrome'); ap.add_argument('--dist', default=os.path.join(os.path.dirname(__file__), '..', 'dist', 'mock', 'browser'))
 args = ap.parse_args()
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
