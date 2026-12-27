@@ -7,14 +7,6 @@
       "count": 1
     }
   },
-  "src/app/features/changes/changes.ts": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 1
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
-    }
-  },
   "src/app/features/dashboard/dashboard.ts": {
     "@angular-eslint/template/click-events-have-key-events": {
       "count": 1
@@ -32,11 +24,6 @@
   "src/app/features/reviews/reviews.spec.ts": {
     "@typescript-eslint/no-unsafe-argument": {
       "count": 2
-    }
-  },
-  "src/app/features/reviews/reviews.ts": {
-    "@angular-eslint/template/label-has-associated-control": {
-      "count": 1
     }
   },
   "src/app/features/startup/unreachable.spec.ts": {

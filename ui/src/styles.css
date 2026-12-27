@@ -81,12 +81,16 @@
   --tab-on: var(--bg);
   --tab-on-fg: var(--fg);
   --tab-on-glow: none;
+  /* What happened to a file. */
+  --change-added: var(--ok);
+  --change-modified: #c9b07a;
+  --change-deleted: var(--er);
   /* Progress of a Task. A theme may also set --step-done, for the tick of a finished step. */
   --progress: var(--fg);
   --progress-glow: none;
   --step-on: var(--mut);
   --step-on-edge: none;
-  /* A theme may also give the side-panel tabs colours of their own, --accent-1 to --accent-6 with an --accent-1-bg to go with each, and set --repo-name. */
+  /* A theme may also give the side-panel tabs colours of their own, --accent-1 to --accent-6 with an --accent-1-bg to go with each, and set --repo-name, and --group-name for what a repo's files are grouped under. */
 }
 * {
   box-sizing: border-box;
@@ -394,64 +398,11 @@ code,
   gap: 8px;
   align-items: center;
 }
-.fr {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
-  border-radius: var(--rs);
-  cursor: pointer;
-  font-family: var(--mono);
-  font-size: 11.5px;
-}
-.fr:hover {
-  background: var(--mut);
-}
-.fr .nm {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .pl {
   color: var(--ok);
 }
 .mi {
   color: var(--er);
-}
-.L {
-  width: 10px;
-  text-align: center;
-}
-.L.M {
-  color: #c9b07a;
-}
-.L.A {
-  color: var(--ok);
-}
-.L.D {
-  color: var(--er);
-}
-.rg {
-  margin-bottom: 12px;
-}
-.rh {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--mfg);
-  font-size: 11.5px;
-  padding: 4px 2px;
-}
-.rh .sp {
-  flex: 1;
-}
-.rh button {
-  padding: 2px 6px;
-}
-.rh b {
-  color: var(--fg);
-  font-weight: 500;
 }
 /* Dialogs are native dialog elements, so the browser centres them and puts them above everything else. */
 dialog::backdrop {
@@ -1744,7 +1695,7 @@ select {
     opacity 0.15s ease,
     transform 0.12s ease;
 }
-button:not(:disabled):not(.trh):not(.stpb):not(.chv-rh):not(.chv-gh):not(.wsm-b):not(.cover):not(.sum):active,
+button:not(:disabled):not(.trh):not(.stpb):not(.chv-rh):not(.chv-gh):not(.fr):not(.wsm-b):not(.cover):not(.sum):active,
 sy-segmented label:not(:has(:disabled)):active {
   transform: scale(0.97);
 }
@@ -2035,79 +1986,6 @@ html {
   background: rgba(127, 127, 127, 0.25);
   color: var(--fg);
 }
-/* Reviews page */
-.rvw {
-  border: 1px solid rgba(127, 127, 127, 0.25);
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin-bottom: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.rvw.on {
-  border-color: rgba(127, 127, 127, 0.55);
-}
-.rvw-h {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  align-items: flex-start;
-}
-.rvw-r {
-  border-top: 1px solid rgba(127, 127, 127, 0.2);
-  padding-top: 8px;
-}
-.rvw-rh {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.rvw-rh .sp {
-  flex: 1;
-}
-.rvw-f {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 3px 0;
-  cursor: pointer;
-  font-size: 12px;
-}
-.rvw-f:hover {
-  background: rgba(127, 127, 127, 0.1);
-}
-.rvw-n {
-  font-size: 12px;
-  margin-top: 6px;
-  color: var(--mfg);
-}
-.rvw-n.err {
-  color: #e5534b;
-}
-.rvw .ad {
-  color: #3fb950;
-}
-.rvw .rm {
-  color: #e5534b;
-}
-.rvw-f2 {
-  border-top: 1px solid rgba(127, 127, 127, 0.2);
-  padding-top: 10px;
-}
-.rvw .pill {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(127, 127, 127, 0.2);
-}
-.rvw .pill.g {
-  background: rgba(63, 185, 80, 0.2);
-}
-.rvw .pill.w {
-  background: rgba(210, 153, 34, 0.25);
-}
 .nt-base {
   height: 26px;
   font-size: 12px;
@@ -2181,8 +2059,8 @@ html {
   background: transparent;
   border: 0;
   color: var(--mfg);
-  padding: 3px 11px;
-  font-size: 11.5px;
+  padding: var(--seg-pad, 3px 11px);
+  font-size: var(--seg-size, 11.5px);
   cursor: pointer;
 }
 .ps-seg label:has(:checked) {
@@ -2243,137 +2121,12 @@ html {
   transition: transform 0.15s;
 }
 
-/* Changes tab: layouts and groups. */
-.chv-tools {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-.chv-tools .ps-seg label {
-  padding: 3px 8px;
-  font-size: 11px;
-}
-.chv-q {
-  flex: 1;
-  min-width: 110px;
-  background: var(--card);
-  border: 1px solid var(--bd);
-  border-radius: 8px;
-  color: inherit;
-  padding: 4px 8px;
-  font: inherit;
-  font-size: 12px;
-}
-.chv-b {
-  padding: 2px 8px;
-}
-.chv-sum {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  align-items: baseline;
-  font-size: 12px;
-  color: var(--mfg);
-  margin: 0 0 6px;
-}
-.chv-sum b {
-  color: var(--fg);
-}
-.chv-sum .L {
-  width: auto;
-  text-align: left;
-}
 .chev {
   display: inline-block;
   width: 12px;
   color: var(--mfg);
   transition: transform 0.12s;
   flex: none;
-}
-.chv-rh {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  padding: 4px 2px;
-  cursor: pointer;
-  text-align: left;
-}
-.chv-rh .sp,
-.chv-gh .sp {
-  flex: 1;
-}
-.chv-repo:not(.shut) > .chv-rh .chev,
-.chv-g:not(.shut) > .chv-gh .chev,
-.chv-node:not(.shut) > .chv-gh .chev {
-  transform: rotate(90deg);
-}
-.chv-gh {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  min-height: 24px;
-  padding: 3px 4px;
-  border-radius: var(--rs);
-  cursor: pointer;
-  text-align: left;
-  font-size: 12px;
-}
-.chv-gh:hover {
-  background: var(--mut);
-}
-.chv-gh .mu {
-  font-size: 11px;
-}
-.chv-tag {
-  font-size: 10px;
-  border: 1px solid var(--bd);
-  border-radius: 5px;
-  padding: 0 5px;
-  color: var(--mfg);
-}
-.chv-c {
-  width: auto !important;
-  font-size: 10.5px;
-  font-family: var(--mono);
-}
-.chv-g,
-.chv-tree {
-  margin-left: 2px;
-}
-.chv-g > .fr {
-  padding-left: 22px;
-}
-.chv-kids {
-  margin-left: 10px;
-  padding-left: 6px;
-  border-left: 1px solid var(--bd);
-}
-.fr .nm {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.fr .fd {
-  color: var(--mfg);
-  margin-left: 8px;
-  font-size: 11px;
-}
-.fr.gone .nm,
-.fr.gone .fn {
-  text-decoration: line-through;
-  color: var(--mfg);
 }
 
 /* Workspace menu */
@@ -2452,47 +2205,6 @@ html {
   font-size: 11.5px;
 }
 
-/* Changes tab: summary line with Expand all / Collapse all on the right */
-.chv-top {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin: 0 0 6px;
-}
-.chv-top .chv-sum {
-  flex: 1 1 100%;
-  min-width: 0;
-  margin: 0;
-}
-.chv-top .chv-act {
-  margin-left: auto;
-}
-.chv-tot {
-  display: inline-flex;
-  gap: 6px;
-  align-items: baseline;
-  white-space: nowrap;
-}
-.chv-tot b {
-  font-size: 13px;
-}
-.chv-st {
-  display: inline-flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.chv-act {
-  display: flex;
-  gap: 2px;
-  flex: none;
-}
-.chv-b {
-  padding: 2px 7px;
-  font-size: 11px;
-  gap: 4px;
-  white-space: nowrap;
-}
 /* Repos tab: aligned cards with label/value rows */
 
 /* Settings: theme picker */
@@ -2608,6 +2320,7 @@ html[data-theme='neon'] {
   --step-on-edge: inset 3px 0 0 #3d8bff;
   --step-done: #19e68c;
   --repo-name: #ffb020;
+  --group-name: #3d8bff;
   --accent-1: var(--blue-tx);
   --accent-1-bg: rgba(61, 139, 255, 0.2);
   --accent-2: #ffb020;
@@ -2640,16 +2353,6 @@ html[data-theme='neon'] {
   border-color: rgba(0, 229, 255, 0.4);
   background: rgba(0, 229, 255, 0.1);
 }
-:where(html[data-theme='neon']) .chv-sum b {
-  color: #3d8bff;
-}
-:where(html[data-theme='neon']) .chv-rh b {
-  color: #ffb020;
-}
-:where(html[data-theme='neon']) .chv-g b,
-:where(html[data-theme='neon']) .chv-node > .chv-gh b {
-  color: #3d8bff;
-}
 :where(html[data-theme='neon']) .wsm-b:hover,
 :where(html[data-theme='neon']) .wsm-i[aria-selected='true'] {
   background: rgba(61, 139, 255, 0.16);
@@ -2659,40 +2362,12 @@ html[data-theme='neon'] {
 }
 
 /* Pages hosted by their own component fill the area beside the side menu, so their .page can scroll instead of running off the bottom. */
-sy-reviews,
 sy-dashboard,
 sy-project-stats {
   display: flex;
   flex: 1;
   min-width: 0;
   min-height: 0;
-}
-/* Reviews: the changed files of one repo, in the same layouts as the Changes tab. */
-.rvw-f2 input.w {
-  width: 100%;
-  box-sizing: border-box;
-}
-.rvw-ch {
-  margin-top: 8px;
-}
-.rvw-ch .chv-repo.bare {
-  margin-bottom: 0;
-}
-
-.rvw-tot {
-  margin-top: 4px;
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  align-items: baseline;
-  font-size: 12px;
-  color: var(--mfg);
-}
-.rvw-tot b {
-  color: var(--fg);
-}
-.rvw-tot .L {
-  width: auto;
 }
 
 /* Add repo: a folder that needs git or a first commit */

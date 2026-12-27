@@ -501,7 +501,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('sy-reviews .page').scrollTop = 0"); pg.wait_for_timeout(150)
     rcard = pg.locator('.rvw', has_text='Add login')
     check('every repo with changes has the five layouts', rcard.locator('.chv-tools .ps-seg').first.inner_text().split() == ['List', 'Change', 'Type', 'Kind', 'Folders'])
-    check('the repo header appears once per repo, not twice', rcard.locator('.rvw-rh b', has_text='web-ui').count() == 1 and rcard.locator('.chv-rh').count() == 0)
+    check('the repo header appears once per repo, not twice', rcard.get_by_role('heading', name='web-ui').count() == 1 and rcard.locator('.chv-rh').count() == 0)
     rseg = lambda name: rcard.locator('.chv-tools .ps-seg').get_by_role('radio', name=name, exact=True).first
     rseg('List').click(); pg.wait_for_timeout(200)
     check('List shows full paths, flat', rcard.locator('.fr').count() >= 3 and rcard.locator('.chv-g, .chv-node').count() == 0 and any('/' in t for t in rcard.locator('.fr .nm').all_inner_texts()))
@@ -518,9 +518,9 @@ with sync_playwright() as p:
     rr = rcard.locator('.rvw-r', has_text='web-ui').first
     n_groups = rr.locator('.chv-g').count()
     rr.get_by_role('button', name='Collapse all').first.click(); pg.wait_for_timeout(200)
-    check('Collapse all closes every group of that repo on the Reviews page', n_groups >= 2 and rr.locator('.chv-g.shut').count() == n_groups and rr.locator('.fr').count() == 0)
+    check('Collapse all closes every group of that repo on the Reviews page', n_groups >= 2 and rr.locator('.chv-gh[aria-expanded=false]').count() == n_groups and rr.locator('.fr').count() == 0)
     rr.get_by_role('button', name='Expand all').first.click(); pg.wait_for_timeout(200)
-    check('Expand all opens them again', rr.locator('.chv-g.shut').count() == 0 and rr.locator('.fr').count() >= 3)
+    check('Expand all opens them again', rr.locator('.chv-gh[aria-expanded=false]').count() == 0 and rr.locator('.fr').count() >= 3)
     rr.locator('.chv-q').first.fill('zzz-nothing'); pg.wait_for_timeout(200)
     check('the filter works on Reviews too', rr.locator('.fr').count() == 0)
     rr.locator('.chv-q').first.fill(''); pg.wait_for_timeout(150)

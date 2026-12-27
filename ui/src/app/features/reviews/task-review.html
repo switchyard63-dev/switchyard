@@ -1,0 +1,45 @@
+@let t = task();
+<article class="rvw" [attr.aria-current]="current() || null">
+  <div class="rvw-h">
+    <div>
+      <h2>{{ t.ticket }} {{ t.title }}</h2>
+      <div class="mu mono">{{ t.branch }}</div>
+      @if (total(); as x) {
+        <div class="rvw-tot">
+          <b>{{ x.n }}</b> {{ x.n === 1 ? 'file' : 'files' }} changed in {{ x.repos }}
+          {{ x.repos === 1 ? 'repo' : 'repos' }}
+          <span class="pl">+{{ x.added }}</span
+          >&ngsp;<span class="mi">-{{ x.removed }}</span>
+          <sy-change-counts [counts]="x.counts" />
+        </div>
+      }
+    </div>
+    <sy-state-pill [state]="state()" />
+  </div>
+  @for (r of repos(); track r.repo.repoId) {
+    <sy-repo-review class="rvw-r" [task]="t" [repo]="r.repo" [changes]="r.changes" />
+  }
+  <div class="rvw-f2">
+    <label class="k" [attr.for]="'review-message-' + t.id">Commit message and merge request title</label
+    ><input
+      #message
+      class="w"
+      [id]="'review-message-' + t.id"
+      [value]="actions.messageFor(t)"
+      (input)="actions.message.set(message.value)"
+    />
+    <div class="bar">
+      <label class="mu"
+        ><input #squash type="checkbox" [checked]="actions.squash()" (change)="actions.squash.set(squash.checked)" />
+        Squash into one commit (before the first push only)</label
+      >
+      <span class="sp"></span>
+      <button class="out" [disabled]="actions.busy() || !canCheck()" (click)="actions.check(t.id)">
+        Check merge status
+      </button>
+      <button class="pri" [disabled]="actions.busy() || !canPush()" (click)="actions.push(t)">
+        {{ actions.busy() ? 'Working…' : canCheck() ? 'Push again' : 'Push for review' }}
+      </button>
+    </div>
+  </div>
+</article>

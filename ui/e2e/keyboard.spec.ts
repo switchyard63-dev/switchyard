@@ -18,7 +18,7 @@ test.beforeEach(({ page }) => page.goto('/'));
 /** Presses Tab until something has the focus, as a person looking for it would. */
 const tabTo = async (page: Page, target: Locator) => {
   const isFocused = () => target.evaluate((el) => el === document.activeElement);
-  for (let presses = 0; presses < 60; presses++) {
+  for (let presses = 0; presses < 150; presses++) {
     if (await isFocused()) return;
     await page.keyboard.press('Tab');
   }
@@ -65,6 +65,68 @@ test('a ghost chat is opened and closed from the sidebar with the keys', async (
   await expect(row).toHaveCount(0);
   await expect(start).toBeFocused();
   await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
+});
+
+/** Keeps a list of the commands of these types that the page sends from now on, and gives the way to read it. */
+const watchCommands = async (page: Page, ...types: string[]): Promise<() => Promise<[string, unknown][]>> => {
+  await page.evaluate((watched) => {
+    interface Mock {
+      handle(type: string, payload: unknown): Promise<unknown>;
+    }
+    const seen = window as unknown as { __mock: Mock; __sent: [string, unknown][] };
+    const handle = seen.__mock.handle.bind(seen.__mock);
+    seen.__sent = [];
+    seen.__mock.handle = (type, payload) => {
+      if (watched.includes(type)) seen.__sent.push([type, payload]);
+      return handle(type, payload);
+    };
+  }, types);
+  return () => page.evaluate(() => (window as unknown as { __sent: [string, unknown][] }).__sent);
+};
+
+test('a changed file is opened and its Task pushed for review with nothing but the keyboard', async ({ page }) => {
+  const sent = await watchCommands(page, 'openDiff', 'reviewPush');
+  const main = page.getByRole('main');
+  await tabTo(page, page.getByRole('complementary').getByRole('button', { name: 'TB-101 Add login' }));
+  await press(page, 'Enter');
+
+  const changes = main.getByRole('tabpanel', { name: 'Changes' });
+  const folder = changes.getByRole('button', { name: /^src\/ / }).first();
+  await tabTo(page, folder);
+  await press(page, 'Enter');
+  await expect(folder).toHaveAttribute('aria-expanded', 'false');
+  await press(page, 'Space');
+  await expect(folder).toHaveAttribute('aria-expanded', 'true');
+  await tabTo(page, changes.getByRole('button', { name: /^Added login\.ts/ }));
+  await press(page, 'Enter');
+  const opened = ['openDiff', { taskId: 't1', repoId: 'r1', path: 'src/login.ts' }];
+  await expect.poll(sent).toEqual([opened]);
+
+  await tabTo(page, main.getByRole('button', { name: 'Review and push' }));
+  await press(page, 'Enter');
+  const task = main.getByRole('article').filter({ has: page.getByRole('heading', { name: 'TB-101 Add login' }) });
+  await tabTo(page, task.getByRole('button', { name: /^Added login\.ts/ }));
+  await press(page, 'Space');
+  await expect.poll(sent).toEqual([opened, opened]);
+  await tabTo(page, task.getByRole('button', { name: 'Push for review' }));
+  await press(page, 'Enter');
+  await expect(task.getByRole('button', { name: 'Push again' })).toBeEnabled();
+  expect((await sent()).at(-1)).toMatchObject(['reviewPush', { taskId: 't1' }]);
+  // Working its way on from there: the button was out of use for a moment, and that must not send the person back to the top.
+  await press(page, 'Shift+Tab');
+  await expect(task.getByRole('button', { name: 'Check merge status' })).toBeFocused();
+});
+
+test('every row of the changed files is at least 24 pixels high', async ({ page }) => {
+  await openTask(page, 'Add login');
+  const panel = page.getByRole('tabpanel', { name: 'Changes' });
+  for (const layout of ['Folders', 'List', 'Kind']) {
+    await panel.getByRole('radio', { name: layout }).click();
+    const rows = panel.locator('sy-group-button button, sy-changed-files button');
+    await expect(rows.first()).toBeVisible();
+    const heights = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(24);
+  }
 });
 
 test('a step that has a file, and the picture of a document, open with the keys', async ({ page }) => {

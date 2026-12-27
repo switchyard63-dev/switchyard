@@ -1,0 +1,49 @@
+@let r = repo();
+<div class="rvw-rh">
+  <h3>{{ r.name }}</h3>
+  <span class="mu mono">{{ task().branch }} → {{ r.baseBranch }}</span>
+  <span class="mu">{{ summary() }}</span>
+  <span class="sp"></span>
+  <sy-state-pill [state]="state()" />
+</div>
+@if (changed(); as changes) {
+  <sy-changes [bare]="true" [changes]="changes" [repoName]="repoName" (open)="openDiff($event.path)" />
+}
+@if (!r.merged) {
+  <div class="bar">
+    @if (r.pushed) {
+      @if (r.mrUrl) {
+        <button class="ghost" (click)="requests.tell('openMergeRequest', { taskId: task().id, repoId: r.repoId })">
+          Open merge request ↗
+        </button>
+      } @else {
+        <span class="mu">Pushed. GitLab printed no merge request link; open the repo in GitLab.</span>
+      }
+    }
+    <span class="sp"></span>
+    <button
+      class="ghost"
+      title="Merge the latest {{ r.baseBranch }} into this branch"
+      (click)="actions.update(task().id, r.repoId)"
+    >
+      Update from {{ r.baseBranch }}
+    </button>
+    @if (r.pushed) {
+      <button
+        class="ghost"
+        title="Mark merged when the check cannot see it"
+        (click)="markMerged()"
+        (blur)="sure.set(false)"
+      >
+        @if (sure()) {
+          Sure?<span class="sr-only">&ngsp;Mark {{ r.name }} as merged</span>
+        } @else {
+          Mark merged
+        }
+      </button>
+    }
+  </div>
+}
+@if (note(); as n) {
+  <div class="note" [class.bad]="n.bad">{{ n.text }}</div>
+}

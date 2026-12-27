@@ -1,0 +1,95 @@
+<div class="chv-tools">
+  <sy-segmented
+    class="ps-seg"
+    label="Changes layout"
+    [options]="views"
+    [value]="view()"
+    (valueChange)="preferences.setChangesView($event)"
+  />
+  <input
+    #filter
+    class="chv-q"
+    placeholder="Filter files…"
+    [attr.aria-label]="filterLabel()"
+    [value]="query()"
+    (input)="query.set(filter.value)"
+  />
+</div>
+@if (all().n) {
+  <div class="chv-top">
+    <div class="chv-sum">
+      <span class="chv-tot"
+        ><b>{{ all().n }}</b> {{ all().n === 1 ? 'file' : 'files' }} changed <span class="pl">+{{ all().added }}</span
+        >&ngsp;<span class="mi">-{{ all().removed }}</span></span
+      >
+      <sy-change-counts class="chv-st" [counts]="counts()" />
+    </div>
+    @if (view() !== 'list') {
+      <span class="chv-act">
+        <button class="ghost chv-b" title="Open every group" (click)="closed.closeOnly([])">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 3.5 4 3.5 4-3.5M4 9l4 3.5L12 9" /></svg>Expand all
+        </button>
+        <button class="ghost chv-b" title="Close every group" (click)="collapseAll()">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 7 4-3.5L12 7M4 12.5 8 9l4 3.5" /></svg>Collapse all
+        </button>
+      </span>
+    }
+  </div>
+} @else {
+  <div class="empty">{{ query().trim() ? 'No changed files match.' : 'No changes yet.' }}</div>
+}
+@for (r of repos(); track r.repoId) {
+  <div class="chv-repo" [class.bare]="bare()">
+    @if (!bare()) {
+      <h2>
+        <sy-group-button look="repo" [key]="'repo|' + r.repoId" [totals]="r.totals">
+          <b>{{ repoName()(r.repoId) }}</b>&ngsp;<span
+            >{{ r.files.length }} {{ r.files.length === 1 ? 'file' : 'files' }}</span
+          >
+        </sy-group-button>
+      </h2>
+    }
+    @if (bare() || !closed.has('repo|' + r.repoId)) {
+      @switch (view()) {
+        @case ('list') {
+          <sy-changed-files path="full" [files]="r.files" (opened)="opened(r.repoId, $event)" />
+        }
+        @case ('tree') {
+          <div class="chv-tree">
+            @for (d of r.tree.dirs; track d.key) {
+              <sy-change-folder [folder]="d" [repoId]="r.repoId" (opened)="opened(r.repoId, $event)" />
+            }
+            @if (r.tree.files.length) {
+              <sy-changed-files [files]="r.tree.files" (opened)="opened(r.repoId, $event)" />
+            }
+          </div>
+        }
+        @default {
+          @for (g of r.groups; track g.key) {
+            @let key = r.repoId + '|' + g.key;
+            <div class="chv-g">
+              <sy-group-button [key]="key" [totals]="g.totals">
+                @if (g.kind) {
+                  <span [class]="'L ' + g.kind" aria-hidden="true">●</span>
+                }
+                <b>{{ g.label }}</b>&ngsp;
+                @if (g.tag) {
+                  <span class="chv-tag">{{ g.tag }}</span>&ngsp;
+                }
+                <span class="n">{{ g.files.length }}</span>
+              </sy-group-button>
+              @if (!closed.has(key)) {
+                <sy-changed-files
+                  class="indented"
+                  path="beside"
+                  [files]="g.files"
+                  (opened)="opened(r.repoId, $event)"
+                />
+              }
+            </div>
+          }
+        }
+      }
+    }
+  </div>
+}

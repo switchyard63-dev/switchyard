@@ -5,23 +5,38 @@ export interface Group {
   key: string;
   label: string;
   tag?: string;
-  cls?: string;
+  /** The change all its files share, when that is what they are grouped by. */
+  kind?: string;
   files: ChangedFileDto[];
+  totals: Totals;
 }
 export interface FolderNode {
   key: string;
   label: string;
   dirs: FolderNode[];
   files: ChangedFileDto[];
+  /** Its own files and those of every folder in it. */
   all: ChangedFileDto[];
+  totals: Totals;
+  counts: StatusCount[];
+}
+export interface Folder {
+  dirs: FolderNode[];
+  files: ChangedFileDto[];
 }
 export interface Totals {
   n: number;
   added: number;
   removed: number;
 }
+/** How many files had one kind of change. */
+export interface StatusCount {
+  k: string;
+  n: number;
+}
 
-export const STATUS_NAME: Record<string, string> = { A: 'Added', M: 'Modified', D: 'Deleted', R: 'Renamed' };
+const STATUS_NAME: Partial<Record<string, string>> = { A: 'Added', M: 'Modified', D: 'Deleted', R: 'Renamed' };
+export const statusName = (kind: string): string => STATUS_NAME[kind] ?? kind;
 const STATUS_ORDER = ['A', 'M', 'D', 'R'];
 const EXT_NAME: Record<string, string> = {
   ts: 'TypeScript',
@@ -104,13 +119,14 @@ const sortFiles = (a: ChangedFileDto, b: ChangedFileDto) => a.path.localeCompare
 /** Groups for the Change, Type and Kind views. Empty groups are left out. */
 export function groupFiles(files: ChangedFileDto[], view: 'status' | 'type' | 'kind'): Group[] {
   const out: Group[] = [];
+  const add = (group: Omit<Group, 'totals'>) => out.push({ ...group, totals: totals(group.files) });
   if (view === 'status') {
     for (const s of STATUS_ORDER) {
       const list = files.filter((f) => f.kind === s).sort(sortFiles);
-      if (list.length) out.push({ key: s, label: STATUS_NAME[s], cls: s, files: list });
+      if (list.length) add({ key: s, label: statusName(s), kind: s, files: list });
     }
     const other = files.filter((f) => !STATUS_ORDER.includes(f.kind)).sort(sortFiles);
-    if (other.length) out.push({ key: '?', label: 'Other', files: other });
+    if (other.length) add({ key: '?', label: 'Other', files: other });
   } else if (view === 'type') {
     const by = new Map<string, ChangedFileDto[]>();
     for (const f of files) {
@@ -120,7 +136,7 @@ export function groupFiles(files: ChangedFileDto[], view: 'status' | 'type' | 'k
     [...by.entries()]
       .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
       .forEach(([e, list]) =>
-        out.push({
+        add({
           key: e,
           label: EXT_NAME[e] ?? (e === 'other' ? 'No extension' : e.toUpperCase()),
           tag: e === 'other' ? '' : '.' + e,
@@ -130,7 +146,7 @@ export function groupFiles(files: ChangedFileDto[], view: 'status' | 'type' | 'k
   } else {
     for (const k of KIND_ORDER) {
       const list = files.filter((f) => kindOf(f.path) === k).sort(sortFiles);
-      if (list.length) out.push({ key: k, label: k, files: list });
+      if (list.length) add({ key: k, label: k, files: list });
     }
   }
   return out;
@@ -140,7 +156,7 @@ export function groupFiles(files: ChangedFileDto[], view: 'status' | 'type' | 'k
  * The folder tree for the Folders view: only folders that hold a change. A folder whose only content is one subfolder is joined to it
  * ("src/app/orders"), so the tree is not a staircase of single-entry levels.
  */
-export function buildTree(files: ChangedFileDto[]): { dirs: FolderNode[]; files: ChangedFileDto[] } {
+export function buildTree(files: ChangedFileDto[]): Folder {
   interface Raw {
     dirs: Map<string, Raw>;
     files: ChangedFileDto[];
@@ -170,7 +186,16 @@ export function buildTree(files: ChangedFileDto[]): { dirs: FolderNode[]; files:
           key += '/' + nx;
           node = nr;
         }
-        return { key, label, dirs: conv(node, key + '/'), files: node.files.sort(sortFiles), all: all(node) };
+        const inside = all(node);
+        return {
+          key,
+          label,
+          dirs: conv(node, key + '/'),
+          files: node.files.sort(sortFiles),
+          all: inside,
+          totals: totals(inside),
+          counts: statusCounts(inside),
+        };
       });
   return { dirs: conv(root, ''), files: root.files.sort(sortFiles) };
 }
@@ -197,6 +222,6 @@ export const filterFiles = (files: ChangedFileDto[], q: string) => {
   return s ? files.filter((f) => f.path.toLowerCase().includes(s)) : files;
 };
 
-export function statusCounts(files: ChangedFileDto[]): { k: string; n: number }[] {
+export function statusCounts(files: ChangedFileDto[]): StatusCount[] {
   return STATUS_ORDER.map((k) => ({ k, n: files.filter((f) => f.kind === k).length })).filter((x) => x.n);
 }
