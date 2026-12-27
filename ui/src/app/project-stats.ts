@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Clock } from './core/state/clock';
 import { Segmented } from './shared/ui/segmented';
 import { DurationPipe, ElapsedPipe, duration } from './shared/format/duration';
 import { MoneyPipe, money } from './shared/format/money';
@@ -233,7 +234,7 @@ const W = 600,
                 {{ r.t.title }}</span
               >
               <span>{{ r.t.agentLabel.replace(' CLI', '') }}</span>
-              <span>{{ r.t.createdAt | elapsed: r.t.doneAt || now }}</span>
+              <span>{{ r.t.createdAt | elapsed: r.t.doneAt || now() }}</span>
               <span>{{ r.u?.workingMs ? (r.u!.workingMs! | duration) : '–' }}</span>
               <span>{{ r.u?.turns || '–' }}</span>
               <span>{{ r.u?.totalTokens ? (r.u!.totalTokens! | tokens) : '–' }}</span>
@@ -256,7 +257,8 @@ export class ProjectStats {
   readonly store = inject(Store);
   readonly W = W;
   readonly H = H;
-  readonly now = Date.now();
+  /** A finished Task's age stands still. */
+  readonly now = inject(Clock).forAges(() => this.activeCount() > 0);
 
   constructor() {
     const load = () => {
