@@ -1,12 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { DurationPipe } from './shared/format/duration';
 import { Store } from './store';
 import { ChatDto, ChatItemDto, TaskDto } from './types';
 
 @Component({
   selector: 'sy-subagents',
   host: { style: 'display:block' },
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, DurationPipe],
   template: `
     @if (!chat() || (chat()!.state === 'STOPPED' && !chat()!.items.length)) {
       <div class="sa-note">Open this task's chat to see its sub-agents.</div>
@@ -56,7 +57,7 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
             @if (a.item.agentType) {
               <span class="sa-ty">{{ a.item.agentType }}</span>
             }
-            <span class="sa-m">{{ a.kids.length }} calls · {{ dur(a.ms) }}</span>
+            <span class="sa-m">{{ a.kids.length }} calls · {{ a.ms | duration }}</span>
           </button>
           @if (open() === a.item.id) {
             <div class="sa-b">
@@ -120,9 +121,5 @@ export class Subagents {
   );
   readonly running = computed(() => this.agents().filter((a) => a.state === 'running').length);
   readonly inner = computed(() => this.agents().reduce((n, a) => n + a.kids.length, 0));
-  dur(ms: number) {
-    const s = Math.round(ms / 1000);
-    return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's';
-  }
 }
 export type { ChatItemDto };

@@ -1,5 +1,7 @@
-import { Component, DestroyRef, computed, effect, inject, input, linkedSignal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { ReplyOrder } from './reply-order';
+import { FileSizePipe } from './shared/format/file-size';
+import { RelativeTimePipe } from './shared/format/relative-time';
 import { Store } from './store';
 import { TaskDto } from './types';
 
@@ -18,6 +20,7 @@ interface Doc {
 /** Everything sent in this Task's chat, newest first, with ways to open it. */
 @Component({
   selector: 'sy-documents',
+  imports: [FileSizePipe, RelativeTimePipe],
   template: `
     <div class="rn-top">
       <b>Documents</b><span class="mu">{{ docs().length }} {{ docs().length === 1 ? 'file' : 'files' }}</span>
@@ -32,8 +35,8 @@ interface Doc {
         <div class="dmeta">
           <b [title]="d.path">{{ d.name }}</b><span class="mu"
             ><em class="src" [class.ag]="d.source === 'agent'">{{ d.source === 'agent' ? 'Agent' : 'You' }}</em
-            >{{ d.source === 'agent' && d.repoName ? d.repoName + ' · ' : ' ' }}{{ when(d.createdAt) }} ·
-            {{ size(d.size) }}</span
+            >{{ d.source === 'agent' && d.repoName ? d.repoName + ' · ' : ' '
+            }}{{ d.createdAt | relativeTime: now() }} · {{ d.size | fileSize }}</span
           >
         </div>
         <div class="dact">
@@ -59,10 +62,12 @@ export class Documents {
   // Emptied when the Task changes, so one Task's files never stand in for another's while those load.
   readonly docs = linkedSignal<string, Doc[]>({ source: this.taskId, computation: () => [] });
   readonly thumbs = linkedSignal<string, Record<string, string>>({ source: this.taskId, computation: () => ({}) });
+  readonly now = signal(Date.now());
   private readonly order = new ReplyOrder();
 
   constructor() {
     const load = async () => {
+      this.now.set(Date.now());
       const id = this.task().id,
         isNewest = this.order.ask(id);
       const [mine, theirs] = await Promise.all([
@@ -94,18 +99,5 @@ export class Documents {
     if (d.source === 'agent')
       this.store.run('fileOpen', { taskId: this.task().id, repoId: d.repoId, path: d.path, mode });
     else this.store.run('attachmentOpen', { taskId: this.task().id, file: d.file, mode });
-  }
-  size(n: number) {
-    return n >= 1_048_576 ? (n / 1_048_576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
-  }
-  when(ms: number) {
-    const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
-    return m < 1
-      ? 'just now'
-      : m < 60
-        ? m + 'm ago'
-        : m < 1440
-          ? Math.round(m / 60) + 'h ago'
-          : new Date(ms).toLocaleDateString();
   }
 }
