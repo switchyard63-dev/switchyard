@@ -131,7 +131,7 @@ const more: Screen[] = [
     name: 'folder without git',
     open: async (page) => {
       await page.getByRole('button', { name: 'Add repo' }).click();
-      const dialog = page.locator('.dlg');
+      const dialog = page.locator('dialog[open]');
       await dialog.getByPlaceholder('Folder path').fill('C:/src/nogit-app');
       await dialog.getByRole('button', { name: 'Add', exact: true }).click();
       await expect(dialog.locator('.rd-prep')).toBeVisible();

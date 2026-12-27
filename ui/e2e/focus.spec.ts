@@ -44,7 +44,9 @@ const focusProblem = () => {
     let right = Math.min(ring.right, innerWidth);
     let top = Math.max(ring.top, 0);
     let bottom = Math.min(ring.bottom, innerHeight);
-    for (let p = e.parentElement; p; p = p.parentElement) {
+    // An open dialog is drawn above the page, so nothing around it cuts it off.
+    const page = e.closest(':modal')?.parentElement ?? null;
+    for (let p = e.parentElement; p && p !== page; p = p.parentElement) {
       if (getComputedStyle(p).overflow === 'visible') continue;
       const clip = p.getBoundingClientRect();
       left = Math.max(left, clip.left + p.clientLeft);

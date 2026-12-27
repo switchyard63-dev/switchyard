@@ -3800,6 +3800,7 @@ sy-md {
 }
 
 .zoomv {
+  color: #fff;
   padding: 0;
   border: 0;
   background: none;
@@ -3825,7 +3826,6 @@ sy-md {
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
 }
 .zoomv .zbad {
-  color: #fff;
   font-size: 13px;
 }
 .zoomv .zclose {

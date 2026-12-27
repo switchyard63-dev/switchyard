@@ -24,7 +24,7 @@ const dialog = (name: string, opener: string, heading: string): Screen => ({
       .or(page.getByTitle(opener, { exact: true }))
       .first()
       .click();
-    await expect(page.locator('.dlg').getByRole('heading', { name: heading })).toBeVisible();
+    await expect(page.locator('dialog[open]').getByRole('heading', { name: heading })).toBeVisible();
   },
 });
 
