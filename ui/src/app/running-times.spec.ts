@@ -6,7 +6,7 @@ import { aChat, aChatItem, aTask } from '../testing/fixtures';
 import { Bridge } from './bridge';
 import { Chat } from './chat';
 import { ChatDto, TaskDto } from './types';
-import { Store } from './store';
+import { ChatStore } from './core/state/chat-store';
 import { Subagents } from './subagents';
 import { TaskView } from './task-view';
 
@@ -23,7 +23,7 @@ describe('Times of work still running', () => {
       .answer('getComments', [])
       .answer('fileProgress', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
-    await TestBed.inject(Store).loadChat('t1');
+    await TestBed.inject(ChatStore).load('t1');
     const fixture = TestBed.createComponent(component);
     fixture.componentRef.setInput('task', aTask() satisfies TaskDto);
     await settle(fixture);

@@ -3,7 +3,8 @@ import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { aTask } from '../testing/fixtures';
 import { Bridge } from './bridge';
-import { Store } from './store';
+import { Navigation } from './core/state/navigation';
+import { Notifications } from './core/state/notifications';
 import { TaskView } from './task-view';
 
 describe('Discarding a Task', () => {
@@ -12,7 +13,7 @@ describe('Discarding a Task', () => {
   let bridge: FakeBridge;
   let fixture: ComponentFixture<TaskView>;
   let page: HTMLElement;
-  let store: Store;
+  let navigation: Navigation;
 
   beforeEach(async () => {
     bridge = new FakeBridge()
@@ -23,8 +24,8 @@ describe('Discarding a Task', () => {
       .answer('chatGet', null)
       .answer('chatOpen', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
-    store = TestBed.inject(Store);
-    store.view.set('task');
+    navigation = TestBed.inject(Navigation);
+    navigation.goTo('task');
     fixture = TestBed.createComponent(TaskView);
     page = fixture.nativeElement;
     // Focus only moves inside a page, so the component has to be in one.
@@ -91,19 +92,19 @@ describe('Discarding a Task', () => {
     expect(dialog()).toBeNull();
     // Git can take a while, so the button cannot start a second discard meanwhile.
     expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discarding…' }).disabled).toBe(true);
-    expect(store.view()).toBe('task');
+    expect(navigation.page()).toBe('task');
     finish();
     await settle(fixture);
     expect(bridge.callsTo('discardTask')).toEqual([{ taskId: 't1' }]);
-    expect(store.view()).toBe('board');
+    expect(navigation.page()).toBe('board');
   });
 
   it('shows why a discard failed and stays on the Task', async () => {
     bridge.refuse('discardTask', 'The worktree is locked');
     await press('Discard task');
     await press('Discard');
-    expect(store.toast()).toBe('The worktree is locked');
-    expect(store.view()).toBe('task');
+    expect(TestBed.inject(Notifications).current()?.text).toBe('The worktree is locked');
+    expect(navigation.page()).toBe('task');
     expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discard task' }).disabled).toBe(false);
   });
 
@@ -116,7 +117,7 @@ describe('Discarding a Task', () => {
     expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discard task' }).disabled).toBe(false);
     finish();
     await settle(fixture);
-    expect(store.view()).toBe('task');
+    expect(navigation.page()).toBe('task');
   });
 });
 

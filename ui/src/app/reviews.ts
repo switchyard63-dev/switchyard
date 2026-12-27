@@ -3,7 +3,9 @@ import { Changes } from './changes';
 import { STATUS_NAME, statusCounts, totals } from './change-groups';
 import { Notifications } from './core/state/notifications';
 import { ReplyOrder } from './reply-order';
-import { Store } from './store';
+import { LayoutStore } from './core/state/layout-store';
+import { AppStore } from './core/state/app-store';
+import { Requests } from './core/state/requests';
 import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
 
 /**
@@ -16,7 +18,7 @@ import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
   template: ` <div class="page">
     <div class="pg wide">
       <div class="pgh">
-        <h1>Reviews · {{ store.workspace()?.name ?? 'Project' }}</h1>
+        <h1>Reviews · {{ app.workspace()?.name ?? 'Project' }}</h1>
         <span class="chip">{{ tasks().length }} open</span>
       </div>
       <div class="mu" style="margin-bottom:12px">
@@ -27,7 +29,7 @@ import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
         <div class="empty">No open tasks to review.</div>
       }
       @for (t of tasks(); track t.id) {
-        <div class="rvw" [class.on]="t.id === store.selectedTaskId()">
+        <div class="rvw" [class.on]="t.id === layout.focused()">
           <div class="rvw-h">
             <div>
               <b>{{ t.ticket }} {{ t.title }}</b>
@@ -71,7 +73,10 @@ import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
               @if (r.pushed && !r.merged) {
                 <div class="bar" style="margin-top:6px">
                   @if (r.mrUrl) {
-                    <button class="ghost" (click)="store.run('openMergeRequest', { taskId: t.id, repoId: r.repoId })">
+                    <button
+                      class="ghost"
+                      (click)="requests.run('openMergeRequest', { taskId: t.id, repoId: r.repoId })"
+                    >
                       Open merge request ↗
                     </button>
                   } @else {
@@ -134,13 +139,15 @@ import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
   </div>`,
 })
 export class Reviews {
-  readonly store = inject(Store);
+  protected readonly app = inject(AppStore);
+  protected readonly requests = inject(Requests);
+  protected readonly layout = inject(LayoutStore);
   private readonly notifications = inject(Notifications);
   readonly tasks = computed(() =>
-    this.store
+    this.app
       .tasks()
       .filter((t) => t.repos.length && t.status !== 'DONE')
-      .sort((a, b) => Number(b.id === this.store.selectedTaskId()) - Number(a.id === this.store.selectedTaskId())),
+      .sort((a, b) => Number(b.id === this.layout.focused()) - Number(a.id === this.layout.focused())),
   );
   readonly changes = signal<Record<string, RepoChangesDto[]>>({});
   /** One single-repo list per task and repo, so each repo block can show its files in the chosen layout. Kept stable between refreshes. */
@@ -150,7 +157,7 @@ export class Reviews {
       for (const c of list) out[taskId + '|' + c.repoId] = [c];
     return out;
   });
-  readonly repoName = (id: string) => this.store.workspace()?.repos.find((r) => r.id === id)?.name ?? id;
+  readonly repoName = (id: string) => this.app.workspace()?.repos.find((r) => r.id === id)?.name ?? id;
   readonly msgs = signal<Record<string, string>>({});
   readonly squash = signal<Record<string, boolean>>({});
   readonly notes = signal<Record<string, { text: string; bad: boolean }>>({});
@@ -186,7 +193,7 @@ export class Reviews {
   private readonly order = new ReplyOrder();
   async load(id: string) {
     const isNewest = this.order.ask(id);
-    const c = await this.store.run('getChanges', { taskId: id });
+    const c = await this.requests.run('getChanges', { taskId: id });
     if (c && isNewest()) this.changes.update((m) => ({ ...m, [id]: c }));
   }
   readonly STATUS = STATUS_NAME;
@@ -249,12 +256,12 @@ export class Reviews {
     this.notes.update((m) => ({ ...m, [taskId + repoId]: { text, bad } }));
   }
   openDiff(taskId: string, repoId: string, path: string) {
-    this.store.tell('openDiff', { taskId, repoId, path });
+    this.requests.tell('openDiff', { taskId, repoId, path });
   }
 
   async push(t: TaskDto) {
     this.setBusy(t.id, true);
-    const r = await this.store.run('reviewPush', {
+    const r = await this.requests.run('reviewPush', {
       taskId: t.id,
       message: this.message(t),
       squash: !!this.squash()[t.id],
@@ -279,13 +286,13 @@ export class Reviews {
   }
   async check(t: TaskDto) {
     this.setBusy(t.id, true);
-    const r = await this.store.run('reviewCheck', { taskId: t.id });
+    const r = await this.requests.run('reviewCheck', { taskId: t.id });
     this.setBusy(t.id, false);
     // A failed check says so itself; "Not merged yet" would replace that with a guess.
     if (r) this.notifications.info(r.done ? 'Everything has merged. Task done.' : 'Not merged yet.');
   }
   async update(t: TaskDto, r: TaskRepoDto) {
-    const x = await this.store.run('reviewUpdate', {
+    const x = await this.requests.run('reviewUpdate', {
       taskId: t.id,
       repoId: r.repoId,
     });
@@ -305,6 +312,6 @@ export class Reviews {
       return;
     }
     this.sure.set('');
-    await this.store.run('reviewMarkMerged', { taskId: t.id, repoId: r.repoId });
+    await this.requests.run('reviewMarkMerged', { taskId: t.id, repoId: r.repoId });
   }
 }

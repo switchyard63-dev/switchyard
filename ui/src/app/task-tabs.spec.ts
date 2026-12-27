@@ -4,14 +4,15 @@ import { FakeBridge, settle } from '../testing/fake-bridge';
 import { aTask, anAppState } from '../testing/fixtures';
 import { App } from './app';
 import { Bridge } from './bridge';
-import { Store } from './store';
+import { LayoutStore } from './core/state/layout-store';
+import { Navigation } from './core/state/navigation';
 
 describe('Task tabs', () => {
   const a = aTask({ id: 't1', ticket: 'TB-1' });
   const b = aTask({ id: 't2', ticket: 'TB-2' });
   let fixture: ComponentFixture<App>;
   let page: HTMLElement;
-  let store: Store;
+  let navigation: Navigation;
 
   beforeEach(async () => {
     const bridge = new FakeBridge()
@@ -29,13 +30,13 @@ describe('Task tabs', () => {
       .answer('chatGet', null)
       .answer('chatOpen', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
-    store = TestBed.inject(Store);
+    navigation = TestBed.inject(Navigation);
     fixture = TestBed.createComponent(App);
     page = fixture.nativeElement as HTMLElement;
     document.body.append(page);
     await settle(fixture);
-    store.open(a);
-    store.open(b);
+    navigation.openTask(a.id);
+    navigation.openTask(b.id);
     await settle(fixture);
   });
   afterEach(() => page.remove());
@@ -58,7 +59,7 @@ describe('Task tabs', () => {
   it('have one Tab stop, and it stays when a page without a tab is open', async () => {
     const stops = () => ['Board', 'TB-1', 'TB-2'].filter((name) => tab(name).tabIndex === 0);
     expect(stops()).toEqual(['TB-2']);
-    store.view.set('stats');
+    navigation.goTo('stats');
     await settle(fixture);
     expect(tab('TB-2').getAttribute('aria-selected')).toBe('false');
     expect(stops()).toEqual(['Board']);
@@ -74,7 +75,7 @@ describe('Task tabs', () => {
     expect(document.activeElement).toBe(tab('TB-2'));
     await press('Home');
     expect(document.activeElement).toBe(tab('Board'));
-    expect(store.selectedTaskId()).toBe('t2');
+    expect(TestBed.inject(LayoutStore).focused()).toBe('t2');
   });
 
   it('close with a real button beside them, and with Delete, and hand focus on', async () => {

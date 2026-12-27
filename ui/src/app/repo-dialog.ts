@@ -1,7 +1,10 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DialogShell } from './dialog-shell';
 import { Choice, Segmented } from './shared/ui/segmented';
-import { Store } from './store';
+import { AppStore } from './core/state/app-store';
+import { Requests } from './core/state/requests';
+import { Bridge } from './bridge';
+import { Dialogs } from './core/state/dialogs';
 import { FolderInfoDto } from './types';
 
 @Component({
@@ -110,7 +113,10 @@ import { FolderInfoDto } from './types';
   </sy-dialog-shell>`,
 })
 export class RepoDialog {
-  private store = inject(Store);
+  private readonly app = inject(AppStore);
+  private readonly requests = inject(Requests);
+  private readonly bridge = inject(Bridge);
+  private readonly dialogs = inject(Dialogs);
   protected readonly modes: readonly Choice<'add' | 'new'>[] = [
     { id: 'add', label: 'Existing folder' },
     { id: 'new', label: 'New project' },
@@ -138,7 +144,7 @@ export class RepoDialog {
   );
   private readonly shell = viewChild.required(DialogShell);
   closed() {
-    this.store.dialog.set(null);
+    this.dialogs.close();
   }
   setMode(m: 'add' | 'new') {
     this.mode.set(m);
@@ -150,7 +156,7 @@ export class RepoDialog {
     this.error.set('');
   }
   async browse() {
-    const r = await this.store.run('pickFolder', {});
+    const r = await this.requests.run('pickFolder', {});
     if (r) {
       this.path.set(r.path);
       this.pending.set(null);
@@ -158,7 +164,7 @@ export class RepoDialog {
     }
   }
   async browseParent() {
-    const r = await this.store.run('pickFolder', {});
+    const r = await this.requests.run('pickFolder', {});
     if (r) this.parent.set(r.path);
   }
   canGo() {
@@ -176,9 +182,9 @@ export class RepoDialog {
     this.error.set('');
     this.busy.set(true);
     try {
-      const ws = this.store.workspace()!.id;
+      const ws = this.app.workspace()!.id;
       if (this.mode() === 'new') {
-        await this.store.bridge.call('createProject', {
+        await this.bridge.call('createProject', {
           workspaceId: ws,
           parent: this.parent().trim(),
           name: this.projectName().trim(),
@@ -187,7 +193,7 @@ export class RepoDialog {
         return;
       }
       if (!this.pending()) {
-        const info = await this.store.bridge.call('inspectFolder', {
+        const info = await this.bridge.call('inspectFolder', {
           workspaceId: ws,
           path: this.path().trim(),
         });
@@ -206,7 +212,7 @@ export class RepoDialog {
         }
       }
       const p = this.pending();
-      await this.store.bridge.call('addRepo', {
+      await this.bridge.call('addRepo', {
         workspaceId: ws,
         path: this.path().trim(),
         name: this.name(),

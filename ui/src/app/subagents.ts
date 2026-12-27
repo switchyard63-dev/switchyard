@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Clock } from './core/state/clock';
 import { DurationPipe } from './shared/format/duration';
-import { Store } from './store';
+import { ChatStore } from './core/state/chat-store';
 import { ChatDto, ChatItemDto, TaskDto } from './types';
 
 @Component({
@@ -92,11 +92,11 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
 })
 export class Subagents {
   readonly task = input.required<TaskDto>();
-  readonly store = inject(Store);
+  private readonly chats = inject(ChatStore);
   readonly open = signal<string | null>(null);
   readonly now = inject(Clock).everySecond(() => this.running() > 0);
 
-  readonly chat = (): ChatDto | undefined => this.store.chats()[this.task().id];
+  readonly chat = (): ChatDto | undefined => this.chats.of(this.task().id);
   readonly agents = computed(() => {
     const items = this.chat()?.items ?? [];
     return items

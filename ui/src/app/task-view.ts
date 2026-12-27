@@ -12,7 +12,13 @@ import { ReplyOrder } from './reply-order';
 import { DurationPipe } from './shared/format/duration';
 import { Stats } from './stats';
 import { Subagents } from './subagents';
-import { Store } from './store';
+import { LayoutStore } from './core/state/layout-store';
+import { Navigation } from './core/state/navigation';
+import { AppStore } from './core/state/app-store';
+import { Requests } from './core/state/requests';
+import { ChatStore } from './core/state/chat-store';
+import { Dialogs } from './core/state/dialogs';
+import { TaskStatuses } from './core/state/task-statuses';
 import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } from './types';
 
 const SIDE_TABS = ['progress', 'changes', 'review', 'repos', 'docs', 'run', 'models', 'agents', 'stats'] as const;
@@ -42,12 +48,12 @@ type SideTab = (typeof SIDE_TABS)[number];
         [style.padding]="compact() ? '8px 12px' : '12px 28px 10px'"
         style="flex-wrap:wrap;border-bottom:1px solid var(--bd)"
       >
-        <span [class]="'dot ' + store.dot(task())"></span>
+        <span [class]="'dot ' + statuses.dot(task())"></span>
         <h1 style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%">
           {{ task().ticket }} {{ task().title }}
         </h1>
         <span class="badge">{{ task().agentLabel }}</span>
-        <span class="mu" style="white-space:nowrap">{{ store.label(task()) }} · via {{ via() }}</span>
+        <span class="mu" style="white-space:nowrap">{{ statuses.label(task()) }} · via {{ via() }}</span>
         <span class="sp"></span>
         @if (task().status !== 'DONE') {
           @if (runRepo(); as rr) {
@@ -95,7 +101,7 @@ type SideTab = (typeof SIDE_TABS)[number];
           <button
             class="pri"
             title="Review the changes and push them for a merge request"
-            (click)="store.view.set('reviews')"
+            (click)="navigation.goTo('reviews')"
           >
             Review and push
           </button>
@@ -410,7 +416,7 @@ type SideTab = (typeof SIDE_TABS)[number];
                       <button
                         class="ghost"
                         title="Standing instructions for this repo"
-                        (click)="store.openInstructions(r.repoId)"
+                        (click)="dialogs.openInstructions(r.repoId)"
                       >
                         {{ hasInstr(r.repoId) ? 'Instructions ●' : 'Instructions' }}
                       </button>
@@ -510,7 +516,13 @@ type SideTab = (typeof SIDE_TABS)[number];
     }`,
 })
 export class TaskView {
-  readonly store = inject(Store);
+  private readonly app = inject(AppStore);
+  private readonly requests = inject(Requests);
+  private readonly chats = inject(ChatStore);
+  protected readonly dialogs = inject(Dialogs);
+  protected readonly statuses = inject(TaskStatuses);
+  private readonly layout = inject(LayoutStore);
+  protected readonly navigation = inject(Navigation);
   private readonly notifications = inject(Notifications);
   private readonly preferences = inject(Preferences);
   readonly task = input.required<TaskDto>();
@@ -518,7 +530,7 @@ export class TaskView {
   readonly compact = input(false);
   readonly side = signal(false);
   showSide() {
-    return this.compact() ? this.side() : this.store.sidebar();
+    return this.compact() ? this.side() : this.layout.sidePanel();
   }
   private readonly taskId = computed(() => this.task().id);
   // Emptied when the Task changes, so one Task's data never stands in for another's while that loads.
@@ -533,13 +545,13 @@ export class TaskView {
   }
   /** Whether a step is being timed. The time left only shrinks while one is. */
   private readonly stepRunning = computed(() =>
-    (this.store.chats()[this.task().id]?.items ?? []).some(
+    (this.chats.of(this.task().id)?.items ?? []).some(
       (i) => i.kind === 'plan' && i.entries.some((e) => e.status === 'in_progress' && e.startedAt),
     ),
   );
   private readonly now = inject(Clock).everySecond(this.stepRunning);
   readonly prog = computed(() => {
-    const chat = this.store.chats()[this.task().id];
+    const chat = this.chats.of(this.task().id);
     const plan = (chat?.items ?? []).find((i: ChatItemDto) => i.kind === 'plan');
     if (!plan || !plan.entries.length) {
       const f = this.fileProg();
@@ -613,7 +625,7 @@ export class TaskView {
   readonly fileProg = linkedSignal<string, FileProgressDto | null>({ source: this.taskId, computation: () => null });
   private fpTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly planKey = computed(() => {
-    const c = this.store.chats()[this.task().id];
+    const c = this.chats.of(this.task().id);
     return (
       this.task().id +
       ':' +
@@ -626,16 +638,16 @@ export class TaskView {
   });
   private async loadFileProg() {
     const id = this.task().id;
-    if ((this.store.chats()[id]?.items ?? []).some((i) => i.kind === 'plan' && i.entries.length)) {
+    if ((this.chats.of(id)?.items ?? []).some((i) => i.kind === 'plan' && i.entries.length)) {
       this.fileProg.set(null);
       return;
     }
     const isNewest = this.order.ask('progress ' + id);
-    const r = await this.store.run('fileProgress', { taskId: id });
+    const r = await this.requests.run('fileProgress', { taskId: id });
     if (this.task().id === id && isNewest()) this.fileProg.set(r ?? null);
   }
   openStep(s: { path: string; line: number }) {
-    this.store.tell('openFile', { taskId: this.task().id, path: s.path, line: s.line || 1 });
+    this.requests.tell('openFile', { taskId: this.task().id, path: s.path, line: s.line || 1 });
   }
 
   constructor() {
@@ -647,10 +659,10 @@ export class TaskView {
       this.fpTimer = setTimeout(() => void this.loadFileProg(), 350); // shows its own error
     });
     effect(() => {
-      const r = this.store.sideTab();
+      const r = this.layout.sideTabRequest();
       if (r && r.taskId === this.task().id) {
         this.tab.set(r.tab);
-        this.store.sideTab.set(null);
+        this.layout.sideTabDone();
       }
     });
     effect(() => {
@@ -662,7 +674,7 @@ export class TaskView {
     });
   }
   agentsRunning() {
-    return (this.store.chats()[this.task().id]?.items ?? []).filter(
+    return (this.chats.of(this.task().id)?.items ?? []).filter(
       (i) => i.kind === 'tool' && i.subagent && i.status !== 'completed' && i.status !== 'failed',
     ).length;
   }
@@ -699,7 +711,7 @@ export class TaskView {
   }
   private readonly runDrafts = signal<Record<string, string>>({});
   private repoCfg(id: string) {
-    return this.store.workspace()?.repos.find((r) => r.id === id);
+    return this.app.workspace()?.repos.find((r) => r.id === id);
   }
   cmd(id: string) {
     return this.repoCfg(id)?.runCommand?.trim() ?? '';
@@ -721,9 +733,9 @@ export class TaskView {
     this.runDrafts.update((d) => ({ ...d, [id + k]: v }));
   }
   async saveRun(id: string) {
-    const ws = this.store.workspace();
+    const ws = this.app.workspace();
     if (!ws) return;
-    const r = await this.store.run(
+    const r = await this.requests.run(
       'setRepoRun',
       {
         workspaceId: ws.id,
@@ -779,7 +791,7 @@ export class TaskView {
     const key = this.task().id + '/' + id;
     if (this.asked.has(key) || this.cmd(id)) return;
     this.asked.add(key);
-    const g = await this.store.run('detectRun', {
+    const g = await this.requests.run('detectRun', {
       taskId: this.task().id,
       repoId: id,
     });
@@ -791,24 +803,24 @@ export class TaskView {
     }));
   }
   openFolder(id: string, which: 'worktree' | 'repo') {
-    this.store.tell('openFolder', { taskId: this.task().id, repoId: id, which });
+    this.requests.tell('openFolder', { taskId: this.task().id, repoId: id, which });
   }
   restart(id: string) {
-    this.store.tell('restartRun', { taskId: this.task().id, repoId: id });
+    this.requests.tell('restartRun', { taskId: this.task().id, repoId: id });
   }
   openUrl(id: string) {
-    this.store.tell('openRunUrl', { taskId: this.task().id, repoId: id });
+    this.requests.tell('openRunUrl', { taskId: this.task().id, repoId: id });
   }
   async run(id: string, redoSetup = false) {
     const taskId = this.task().id;
     if (this.dirty(id)) await this.saveRun(id);
-    await this.store.run('runRepo', { taskId, repoId: id, redoSetup });
+    await this.requests.run('runRepo', { taskId, repoId: id, redoSetup });
   }
   stopRun(id: string) {
-    this.store.tell('stopRun', { taskId: this.task().id, repoId: id });
+    this.requests.tell('stopRun', { taskId: this.task().id, repoId: id });
   }
   hasInstr(id: string) {
-    return !!this.store
+    return !!this.app
       .workspace()
       ?.repos.find((r) => r.id === id)
       ?.instructions?.trim();
@@ -820,11 +832,11 @@ export class TaskView {
   async load() {
     const id = this.task().id;
     const newestChanges = this.order.ask('changes ' + id);
-    const changes = await this.store.run('getChanges', { taskId: id });
+    const changes = await this.requests.run('getChanges', { taskId: id });
     if (this.task().id !== id) return;
     if (newestChanges()) this.changes.set(changes ?? []);
     const newestComments = this.order.ask('comments ' + id);
-    const comments = await this.store.run('getComments', { taskId: id });
+    const comments = await this.requests.run('getComments', { taskId: id });
     if (this.task().id === id && newestComments()) this.comments.set(comments ?? []);
   }
   via() {
@@ -832,32 +844,32 @@ export class TaskView {
   }
   async setDesign() {
     const taskId = this.task().id;
-    const r = await this.store.run('pickFolder', {});
+    const r = await this.requests.run('pickFolder', {});
     if (r)
-      await this.store.run(
+      await this.requests.run(
         'setDesignDir',
         { taskId, path: r.path },
         'Design folder attached. Restart the agent to apply it.',
       );
   }
   clearDesign() {
-    this.store.tell('setDesignDir', { taskId: this.task().id, path: '' }, 'Design folder removed.');
+    this.requests.tell('setDesignDir', { taskId: this.task().id, path: '' }, 'Design folder removed.');
   }
   backToChat() {
-    this.store.tell('chatOpen', { taskId: this.task().id, fresh: false });
+    this.requests.tell('chatOpen', { taskId: this.task().id, fresh: false });
   }
   terminal() {
-    this.store.tell('openTask', { taskId: this.task().id, mode: 'auto' });
+    this.requests.tell('openTask', { taskId: this.task().id, mode: 'auto' });
   }
   diff(repoId: string, path: string) {
-    this.store.tell('openDiff', { taskId: this.task().id, repoId, path });
+    this.requests.tell('openDiff', { taskId: this.task().id, repoId, path });
   }
   async remove(c: CommentDto) {
-    await this.store.run('removeComment', { id: c.id });
+    await this.requests.run('removeComment', { id: c.id });
     await this.load();
   }
   async send() {
-    const r = await this.store.run('sendReview', { taskId: this.task().id });
+    const r = await this.requests.run('sendReview', { taskId: this.task().id });
     if (r)
       this.notifications.info(
         r.via === 'chat'
@@ -868,7 +880,7 @@ export class TaskView {
   }
   design() {
     if (!this.designUrl()) return this.designUrl.set('http://localhost:4200');
-    this.store.tell('designOpen', { taskId: this.task().id, url: this.designUrl() });
+    this.requests.tell('designOpen', { taskId: this.task().id, url: this.designUrl() });
     this.designUrl.set('');
   }
   async discard(ask: DialogShell) {
@@ -877,9 +889,9 @@ export class TaskView {
     ask.close();
     this.confirmDiscard.set(false);
     this.discarding.set(taskId);
-    const r = await this.store.run('discardTask', { taskId });
+    const r = await this.requests.run('discardTask', { taskId });
     this.discarding.update((id) => (id === taskId ? null : id));
     // undefined means it failed: run() has shown the error, and the Task is still there.
-    if (r !== undefined && this.task().id === taskId) this.store.view.set('board');
+    if (r !== undefined && this.task().id === taskId) this.navigation.goTo('board');
   }
 }

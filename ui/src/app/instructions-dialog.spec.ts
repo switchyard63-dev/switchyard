@@ -4,11 +4,13 @@ import { FakeBridge, settle } from '../testing/fake-bridge';
 import { anAppState, aRepo } from '../testing/fixtures';
 import { Bridge } from './bridge';
 import { InstructionsDialog } from './instructions-dialog';
-import { Store } from './store';
+import { AppStore } from './core/state/app-store';
+import { Dialogs } from './core/state/dialogs';
+import { Notifications } from './core/state/notifications';
 
 describe('InstructionsDialog', () => {
   let bridge: FakeBridge;
-  let store: Store;
+  let dialogs: Dialogs;
   let fixture: ComponentFixture<InstructionsDialog>;
   let page: HTMLElement;
 
@@ -21,9 +23,9 @@ describe('InstructionsDialog', () => {
     });
     bridge = new FakeBridge().answer('getState', state).answer('setRepoInstructions', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
-    store = TestBed.inject(Store);
-    store.setState(state);
-    store.openInstructions();
+    dialogs = TestBed.inject(Dialogs);
+    TestBed.inject(AppStore).receive(state);
+    dialogs.openInstructions();
     fixture = TestBed.createComponent(InstructionsDialog);
     page = fixture.nativeElement;
     await settle(fixture);
@@ -59,8 +61,8 @@ describe('InstructionsDialog', () => {
       { workspaceId: 'w1', repoId: 'r1', text: 'Be terse.' },
       { workspaceId: 'w1', repoId: 'r2', text: 'Use signals.' },
     ]);
-    expect(store.toast()).toBe('Instructions saved.');
-    expect(store.dialog()).toBeNull();
+    expect(TestBed.inject(Notifications).current()?.text).toBe('Instructions saved.');
+    expect(dialogs.current()).toBeNull();
   });
 
   it('shows why a save failed, stays open and keeps the text', async () => {
@@ -68,8 +70,8 @@ describe('InstructionsDialog', () => {
     await write('api', 'Be terse.');
     await save();
     expect(getByRole(page, 'alert').textContent).toContain('Could not save api: Disk is full');
-    expect(store.dialog()).toBe('instructions');
-    expect(store.toast()).toBe('');
+    expect(dialogs.current()).toBe('instructions');
+    expect(TestBed.inject(Notifications).current()).toBeNull();
     expect(box().value).toBe('Be terse.');
     expect(saveButton().disabled).toBe(false);
   });
@@ -95,8 +97,8 @@ describe('InstructionsDialog', () => {
     await save();
     expect(sentTo()).toEqual(['r1', 'r2', bad]);
     expect(queryByRole(page, 'alert')).toBeNull();
-    expect(store.toast()).toBe('Instructions saved.');
-    expect(store.dialog()).toBeNull();
+    expect(TestBed.inject(Notifications).current()?.text).toBe('Instructions saved.');
+    expect(dialogs.current()).toBeNull();
   });
 
   it('cannot be saved again or edited while saving', async () => {
@@ -110,7 +112,7 @@ describe('InstructionsDialog', () => {
     expect(sentTo()).toEqual(['r1']);
     finish();
     await settle(fixture);
-    expect(store.dialog()).toBeNull();
+    expect(dialogs.current()).toBeNull();
   });
 
   it('reports a failure in a message, and leaves other dialogs alone, when closed while saving', async () => {
@@ -123,10 +125,10 @@ describe('InstructionsDialog', () => {
     await save();
     getByRole(page, 'button', { name: 'Cancel' }).click();
     fixture.destroy();
-    store.dialog.set('settings');
+    dialogs.open('settings');
     fail();
     await new Promise((done) => setTimeout(done));
-    expect(store.toast()).toBe('Could not save api: Disk is full');
-    expect(store.dialog()).toBe('settings');
+    expect(TestBed.inject(Notifications).current()?.text).toBe('Could not save api: Disk is full');
+    expect(dialogs.current()).toBe('settings');
   });
 });

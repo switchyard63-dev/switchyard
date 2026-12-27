@@ -107,7 +107,24 @@ with sync_playwright() as p:
     check('dragging a task to a pane edge shows a drop hint and splits', hint == 1 and pg.locator('[data-pane]').count() == 2, (hint, pg.locator('[data-pane]').count()))
     h0 = pg.locator('.phead').nth(0).bounding_box(); p1 = pg.locator('[data-pane]').nth(1).bounding_box()
     check('dragging a pane header shows a drop hint', drag(pg, {'x': h0['x'] + 60, 'y': h0['y'] + 8}, p1['x'] + p1['width'] - 20, p1['y'] + 300) == 1)
-    pg.close()
+    # The divider moves with the pointer, but is saved only when it is let go. The layout then comes back after a reload.
+    ratio = lambda: pg.evaluate("JSON.parse(localStorage.getItem('switchyard.tree')).ratio")
+    width = lambda: pg.locator('[data-pane]').first.bounding_box()['width']
+    d = pg.locator('.tdiv').bounding_box(); w0 = width(); before = ratio()
+    pg.mouse.move(d['x'] + d['width'] / 2, d['y'] + 200); pg.mouse.down(); pg.mouse.move(d['x'] - 150, d['y'] + 200, steps=5); pg.wait_for_timeout(100)
+    check('dragging the divider resizes the panes without saving yet', width() < w0 - 100 and ratio() == before, (w0, width(), ratio()))
+    pg.mouse.up(); pg.wait_for_timeout(100); moved = width()
+    check('the divider is saved when it is let go', ratio() != before, ratio())
+    pg.mouse.move(d['x'] + 200, d['y'] + 200); pg.wait_for_timeout(100)
+    check('the divider stays where it was let go', width() == moved, (moved, width()))
+    pg.reload(); pg.wait_for_timeout(3500); pg.locator('[role=tab]', has_text='TB-').first.click(); pg.wait_for_timeout(1000)
+    check('the split and its sizes come back after a reload', pg.locator('[data-pane]').count() == 2 and abs(width() - moved) < 2, (pg.locator('[data-pane]').count(), moved, width()))
+    # A drag that the system takes away must not leave the page looking as if it is still being dragged.
+    h0 = pg.locator('.phead').nth(0).bounding_box(); pg.mouse.move(h0['x'] + 60, h0['y'] + 8); pg.mouse.down(); pg.mouse.move(h0['x'] + 120, h0['y'] + 100, steps=4)
+    styled = lambda: pg.evaluate("document.body.classList.contains('dragging-any')"); during = styled()
+    pg.evaluate("window.dispatchEvent(new PointerEvent('pointercancel'))"); pg.wait_for_timeout(100)
+    check('a cancelled drag leaves nothing behind', during and not styled() and pg.locator('.dragghost, .snapprev').count() == 0)
+    pg.mouse.up(); pg.close()
 
     # Chat: a long paste becomes a chip instead of filling the box.
     pg = fresh(b); open_task(pg)

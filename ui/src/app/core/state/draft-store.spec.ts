@@ -13,8 +13,9 @@ import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { aChatItem, anAppState, aTask } from '../../../testing/fixtures';
 import { Bridge } from '../../bridge';
 import { Chat } from '../../chat';
-import { Store } from '../../store';
 import { ChatDto, ChatSubject, GhostDto } from '../../types';
+import { GhostStore } from './ghost-store';
+import { Preferences } from './preferences';
 
 // One chat component is reused for every Task, so these tests switch the Task under it, as clicking another tab does.
 describe('Unsent messages', () => {
@@ -56,7 +57,7 @@ describe('Unsent messages', () => {
       .answer('chatSend', null)
       .answer('sideAsk', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
-    TestBed.inject(Store).setToolView('classic');
+    TestBed.inject(Preferences).setToolView('classic');
     await show(a);
   });
 
@@ -136,7 +137,7 @@ describe('Unsent messages', () => {
   });
 
   it('stay with the ghost chat they were written in', async () => {
-    const [one, two] = ghosts.map((g) => TestBed.inject(Store).ghostChat(g));
+    const [one, two] = ghosts.map((g) => TestBed.inject(GhostStore).chatOf(g));
     await switchTo(one);
     await fillBox();
     await switchTo(two);

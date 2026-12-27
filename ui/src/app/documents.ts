@@ -3,7 +3,7 @@ import { Clock } from './core/state/clock';
 import { ReplyOrder } from './reply-order';
 import { FileSizePipe } from './shared/format/file-size';
 import { RelativeTimePipe } from './shared/format/relative-time';
-import { Store } from './store';
+import { Requests } from './core/state/requests';
 import { AgentDocDto, AttachmentDto, TaskDto } from './types';
 
 type Doc = AgentDocDto | (AttachmentDto & { source: 'you'; repoId?: undefined });
@@ -48,7 +48,7 @@ type Doc = AgentDocDto | (AttachmentDto & { source: 'you'; repoId?: undefined })
 })
 export class Documents {
   readonly task = input.required<TaskDto>();
-  private readonly store = inject(Store);
+  private readonly requests = inject(Requests);
   private readonly taskId = computed(() => this.task().id);
   // Emptied when the Task changes, so one Task's files never stand in for another's while those load.
   readonly docs = linkedSignal<string, Doc[]>({ source: this.taskId, computation: () => [] });
@@ -61,8 +61,8 @@ export class Documents {
       const id = this.task().id,
         isNewest = this.order.ask(id);
       const [mine, theirs] = await Promise.all([
-        this.store.run('attachments', { taskId: id }),
-        this.store.run('agentDocs', { taskId: id }),
+        this.requests.run('attachments', { taskId: id }),
+        this.requests.run('agentDocs', { taskId: id }),
       ]);
       if (!mine && !theirs) return;
       if (this.task().id !== id || !isNewest()) return;
@@ -72,7 +72,7 @@ export class Documents {
       this.docs.set(list);
       for (const d of list)
         if (d.source === 'you' && d.kind === 'image' && !this.thumbs()[d.file]) {
-          const url = await this.store.run('attachmentData', { taskId: id, name: d.name, file: d.file });
+          const url = await this.requests.run('attachmentData', { taskId: id, name: d.name, file: d.file });
           if (this.task().id !== id) return;
           if (url) this.thumbs.update((m) => ({ ...m, [d.file]: url }));
         }
@@ -87,7 +87,7 @@ export class Documents {
 
   open(d: Doc, mode: 'ide' | 'system' | 'folder') {
     if (d.source === 'agent')
-      this.store.tell('fileOpen', { taskId: this.task().id, repoId: d.repoId, path: d.path, mode });
-    else this.store.tell('attachmentOpen', { taskId: this.task().id, file: d.file, mode });
+      this.requests.tell('fileOpen', { taskId: this.task().id, repoId: d.repoId, path: d.path, mode });
+    else this.requests.tell('attachmentOpen', { taskId: this.task().id, file: d.file, mode });
   }
 }

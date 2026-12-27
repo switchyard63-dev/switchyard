@@ -60,6 +60,7 @@ export function setRatioAt(n: TreeNode, path: string, ratio: number): TreeNode {
     : { ...n, b: setRatioAt(n.b, path.slice(1), ratio) };
 }
 
+/** The tree without the leaves that [keep] refuses, or the same tree when it keeps them all. */
 export function prune(n: TreeNode | null, keep: (id: string) => boolean): TreeNode | null {
   if (!n) return null;
   if (n.t === 'leaf') return keep(n.id) ? n : null;
@@ -67,7 +68,7 @@ export function prune(n: TreeNode | null, keep: (id: string) => boolean): TreeNo
     b = prune(n.b, keep);
   if (!a) return b;
   if (!b) return a;
-  return { ...n, a, b };
+  return a === n.a && b === n.b ? n : { ...n, a, b };
 }
 
 /** Where in a pane the pointer is. Near an edge splits that pane that way; the middle replaces or swaps. */

@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
-import { Store } from './store';
+import { Requests } from './core/state/requests';
 import { Inline, parseMd } from './md';
 
 /** Renders an agent reply: headings, lists, task checkboxes, tables, quotes, code, and links that open in the browser. Links share one bundled icon: fetching a site's own would tell others which hosts a chat mentions. */
@@ -110,7 +110,7 @@ import { Inline, parseMd } from './md';
   `,
 })
 export class MdView {
-  private readonly store = inject(Store);
+  private readonly requests = inject(Requests);
   readonly text = input.required<string>();
   readonly blocks = computed(() => parseMd(this.text()));
   /** Short cells (a number, an id, "01, 02") must not wrap, or they break mid-word in a narrow column. */
@@ -119,7 +119,7 @@ export class MdView {
   }
   open(e: Event, href: string) {
     e.preventDefault();
-    this.store.tell('openLink', { url: href });
+    this.requests.tell('openLink', { url: href });
   }
 }
 

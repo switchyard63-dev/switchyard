@@ -15,7 +15,14 @@ import {
 import { Clock } from './core/state/clock';
 import { Notifications } from './core/state/notifications';
 import { RelativeTimePipe } from './shared/format/relative-time';
-import { Store } from './store';
+import { GhostStore } from './core/state/ghost-store';
+import { LayoutStore } from './core/state/layout-store';
+import { Navigation } from './core/state/navigation';
+import { DraggableTask, TaskDrag } from './task-drag';
+import { AppStore } from './core/state/app-store';
+import { Requests } from './core/state/requests';
+import { Dialogs } from './core/state/dialogs';
+import { TaskStatuses } from './core/state/task-statuses';
 import { PaneNode } from './pane-tree';
 import { Chat } from './chat';
 import { OptionPicker } from './shared/ui/option-picker';
@@ -33,6 +40,7 @@ import { WorkspaceDialog } from './workspace-dialog';
   selector: 'sy-root',
   imports: [
     Chat,
+    DraggableTask,
     Dashboard,
     ProjectStats,
     Reviews,
@@ -50,23 +58,23 @@ import { WorkspaceDialog } from './workspace-dialog';
     RelativeTimePipe,
   ],
   template: `
-    @if (store.bridge.status() === 'unavailable') {
+    @if (app.connection() === 'unavailable') {
       <sy-unreachable />
-    } @else if (!store.state()) {
+    } @else if (!app.state()) {
       <sy-starting />
     } @else {
       <div class="shell">
         <div class="app">
           <nav class="rail">
             <div class="mark"></div>
-            <button [class.on]="store.view() === 'board'" title="Board" (click)="store.view.set('board')">
+            <button [class.on]="navigation.page() === 'board'" title="Board" (click)="navigation.goTo('board')">
               <svg class="ic" viewBox="0 0 24 24">
                 <rect x="3" y="4" width="5" height="16" rx="1" />
                 <rect x="10" y="4" width="5" height="10" rx="1" />
                 <rect x="17" y="4" width="4" height="13" rx="1" />
               </svg>
             </button>
-            <button [class.on]="store.view() === 'stats'" title="Project stats" (click)="store.view.set('stats')">
+            <button [class.on]="navigation.page() === 'stats'" title="Project stats" (click)="navigation.goTo('stats')">
               <svg class="ic" viewBox="0 0 24 24">
                 <path d="M4 20V10" />
                 <path d="M10 20V4" />
@@ -75,9 +83,9 @@ import { WorkspaceDialog } from './workspace-dialog';
               </svg>
             </button>
             <button
-              [class.on]="store.view() === 'reviews'"
+              [class.on]="navigation.page() === 'reviews'"
               title="Reviews: push tasks for merge requests"
-              (click)="store.view.set('reviews')"
+              (click)="navigation.goTo('reviews')"
             >
               <svg class="ic" viewBox="0 0 24 24">
                 <circle cx="6" cy="6" r="2.5" />
@@ -89,9 +97,9 @@ import { WorkspaceDialog } from './workspace-dialog';
               </svg>
             </button>
             <button
-              [class.on]="store.view() === 'dash'"
+              [class.on]="navigation.page() === 'dash'"
               title="Dashboard: all ongoing tasks"
-              (click)="store.view.set('dash')"
+              (click)="navigation.goTo('dash')"
             >
               <svg class="ic" viewBox="0 0 24 24">
                 <rect x="3" y="3" width="8" height="8" rx="1.5" />
@@ -101,7 +109,7 @@ import { WorkspaceDialog } from './workspace-dialog';
               </svg>
             </button>
             <span class="sp"></span>
-            <button title="Settings" (click)="store.dialog.set('settings')">
+            <button title="Settings" (click)="dialogs.open('settings')">
               <svg class="ic" viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="3" />
                 <path
@@ -121,11 +129,11 @@ import { WorkspaceDialog } from './workspace-dialog';
                   title="Switch Workspace"
                   fallback="No Workspace"
                   empty="No Workspaces yet"
-                  [options]="store.state()?.workspaces ?? []"
-                  [value]="store.workspace()?.id"
+                  [options]="app.state()?.workspaces ?? []"
+                  [value]="app.workspace()?.id"
                   (picked)="switchWorkspace($event.id)"
                 />
-                <button class="ghost" title="New Workspace" (click)="store.dialog.set('workspace')">+</button>
+                <button class="ghost" title="New Workspace" (click)="dialogs.open('workspace')">+</button>
               </div>
               <label class="srch"
                 ><svg class="ic" viewBox="0 0 24 24">
@@ -135,14 +143,12 @@ import { WorkspaceDialog } from './workspace-dialog';
                 <input #search placeholder="Search tasks" [value]="query()" (input)="query.set(search.value)"
               /></label>
               <div class="sbrow">
-                <button class="pri" [disabled]="!store.workspace()" (click)="store.dialog.set('newTask')">
-                  New task
-                </button>
+                <button class="pri" [disabled]="!app.workspace()" (click)="dialogs.open('newTask')">New task</button>
                 <button
                   class="out"
-                  [disabled]="!store.workspace()"
+                  [disabled]="!app.workspace()"
                   title="Add a repo to this Workspace"
-                  (click)="store.dialog.set('repo')"
+                  (click)="dialogs.open('repo')"
                 >
                   Add repo
                 </button>
@@ -151,7 +157,7 @@ import { WorkspaceDialog } from './workspace-dialog';
                 <button
                   class="out"
                   title="A throwaway chat for quick general questions. No repos, no context, gone when the IDE closes."
-                  (click)="store.newGhost()"
+                  (click)="navigation.newGhost()"
                 >
                   👻 Ghost chat
                 </button>
@@ -159,23 +165,22 @@ import { WorkspaceDialog } from './workspace-dialog';
                   class="seg"
                   label="Agent for ghost chats"
                   [options]="ghostAgents"
-                  [value]="store.ghostAgent()"
-                  (valueChange)="store.setGhostAgent($event)"
+                  [value]="ghosts.agent()"
+                  (valueChange)="ghosts.useAgent($event)"
                 />
               </div>
-              @for (g of store.ghosts(); track g.id) {
+              @for (g of ghosts.ghosts(); track g.id) {
                 <div
                   class="grow"
-                  [class.on]="store.view() === 'ghost' && store.ghostId() === g.id"
-                  (click)="store.openGhost(g.id)"
+                  [class.on]="navigation.page() === 'ghost' && ghosts.currentId() === g.id"
+                  (click)="navigation.openGhost(g.id)"
                 >
-                  <span class="gn" [title]="store.ghostTitle(g) + ' · ' + g.agentLabel"
-                    >👻 {{ store.ghostTitle(g) }}</span
+                  <span class="gn" [title]="ghosts.title(g) + ' · ' + g.agentLabel">👻 {{ ghosts.title(g) }}</span
                   ><span class="mu gl">{{ g.agent === 'claude' ? 'Claude' : 'Copilot' }}</span
                   ><button
                     class="x"
                     title="Close and delete this ghost chat"
-                    (click)="$event.stopPropagation(); store.closeGhost(g.id)"
+                    (click)="$event.stopPropagation(); navigation.closeGhost(g.id)"
                   >
                     ✕
                   </button>
@@ -183,17 +188,17 @@ import { WorkspaceDialog } from './workspace-dialog';
               }
               <button
                 class="instr-link"
-                [disabled]="!store.workspace()?.repos?.length"
+                [disabled]="!app.workspace()?.repos?.length"
                 title="Standing instructions the agent gets for each repo"
-                (click)="store.openInstructions()"
+                (click)="dialogs.openInstructions()"
               >
                 Repo instructions
               </button>
             </div>
             <div class="tree">
-              @if (!store.workspace()) {
+              @if (!app.workspace()) {
                 <div class="empty">Create a Workspace to group your repos.</div>
-              } @else if (!store.workspace()!.repos.length) {
+              } @else if (!app.workspace()!.repos.length) {
                 <div class="empty">Add the front end, APIs and databases this Workspace covers.</div>
               }
               @for (g of groups(); track g.name) {
@@ -204,12 +209,12 @@ import { WorkspaceDialog } from './workspace-dialog';
                   @for (t of g.items; track t.id) {
                     <div
                       class="trow"
-                      [class.on]="store.selectedTaskId() === t.id && store.view() === 'task'"
+                      [class.on]="layout.focused() === t.id && navigation.page() === 'task'"
                       [class.unread]="t.status === 'WAITING'"
-                      (pointerdown)="store.press($event, t.id)"
-                      (click)="store.open(t)"
+                      [syDraggableTask]="t.id"
+                      (click)="navigation.openTask(t.id)"
                     >
-                      <span class="g"><span [class]="'dot ' + store.dot(t)"></span></span>
+                      <span class="g"><span [class]="'dot ' + statuses.dot(t)"></span></span>
                       <span class="t">{{ t.ticket }} {{ t.title }}</span>
                       <span class="tm">{{ t.createdAt | relativeTime: now() : 'short' }}</span>
                       <span class="b"
@@ -247,18 +252,18 @@ import { WorkspaceDialog } from './workspace-dialog';
                   [attr.aria-selected]="tabShown() === 'tab-board'"
                   [attr.aria-controls]="tabShown() === 'tab-board' ? 'tab-page' : null"
                   [tabindex]="tabStop() === 'tab-board' ? 0 : -1"
-                  (click)="store.view.set('board')"
+                  (click)="navigation.goTo('board')"
                 >
                   Board
                 </button>
               </div>
-              @for (t of store.openTasks(); track t.id) {
+              @for (t of layout.openTasks(); track t.id) {
                 <div
                   class="tab"
                   [attr.data-tab]="t.id"
-                  [class.over]="store.tabOver() === t.id && store.dragging() !== t.id"
-                  (auxclick)="$event.button === 1 && store.closeTab(t.id)"
-                  (pointerdown)="store.press($event, t.id)"
+                  [class.over]="drag.overTab() === t.id && drag.taskId() !== t.id"
+                  (auxclick)="$event.button === 1 && navigation.closeTab(t.id)"
+                  [syDraggableTask]="t.id"
                 >
                   <button
                     class="tab-b"
@@ -267,10 +272,10 @@ import { WorkspaceDialog } from './workspace-dialog';
                     [attr.aria-selected]="tabShown() === 'tab-' + t.id"
                     [attr.aria-controls]="tabShown() === 'tab-' + t.id ? 'tab-page' : null"
                     [tabindex]="tabStop() === 'tab-' + t.id ? 0 : -1"
-                    (click)="store.open(t)"
+                    (click)="navigation.openTask(t.id)"
                     (keydown.delete)="closeTab(t.id, strip)"
                   >
-                    <span [class]="'dot ' + store.dot(t)"></span><span class="tl">{{ t.ticket }}</span>
+                    <span [class]="'dot ' + statuses.dot(t)"></span><span class="tl">{{ t.ticket }}</span>
                   </button>
                   <button
                     class="x"
@@ -283,10 +288,8 @@ import { WorkspaceDialog } from './workspace-dialog';
                 </div>
               }
               <span class="sp"></span>
-              @if (store.view() === 'task' && store.layout() === 1) {
-                <button class="ghost" title="Toggle side panel" (click)="store.sidebar.set(!store.sidebar())">
-                  Panel
-                </button>
+              @if (navigation.page() === 'task' && layout.paneCount() === 1) {
+                <button class="ghost" title="Toggle side panel" (click)="layout.toggleSidePanel()">Panel</button>
               }
             </div>
             <div
@@ -295,30 +298,30 @@ import { WorkspaceDialog } from './workspace-dialog';
               [attr.role]="tabShown() ? 'tabpanel' : null"
               [attr.aria-labelledby]="tabShown()"
             >
-              @if (store.view() === 'task' && store.root(); as root) {
-                <sy-node [node]="root" [multi]="store.layout() > 1" />
-              } @else if (store.view() === 'ghost' && store.ghostCurrent(); as gt) {
+              @if (navigation.page() === 'task' && layout.tree(); as root) {
+                <sy-node [node]="root" [multi]="layout.paneCount() > 1" />
+              } @else if (navigation.page() === 'ghost' && ghosts.current(); as gt) {
                 <div class="ghostview">
                   <div class="ghosthd">
                     <b>👻 {{ gt.title }}</b
                     ><span class="mu">Not tied to any repo or Task. Disappears when you close it or close the IDE.</span
                     ><span class="sp"></span
-                    ><button class="out" (click)="store.closeGhost(gt.id)">Close ghost chat</button>
+                    ><button class="out" (click)="navigation.closeGhost(gt.id)">Close ghost chat</button>
                   </div>
                   <sy-chat [task]="gt" />
                 </div>
-              } @else if (store.view() === 'dash') {
+              } @else if (navigation.page() === 'dash') {
                 <sy-dashboard />
-              } @else if (store.view() === 'reviews') {
+              } @else if (navigation.page() === 'reviews') {
                 <sy-reviews />
-              } @else if (store.view() === 'stats') {
+              } @else if (navigation.page() === 'stats') {
                 <sy-project-stats />
               } @else {
                 <div class="page">
                   <div class="pg wide">
                     <div class="pgh">
-                      <h1>{{ store.workspace()?.name ?? 'Switchyard' }}</h1>
-                      @for (r of store.workspace()?.repos ?? []; track r.id) {
+                      <h1>{{ app.workspace()?.name ?? 'Switchyard' }}</h1>
+                      @for (r of app.workspace()?.repos ?? []; track r.id) {
                         <span class="chip">{{ r.name }} · {{ r.defaultBranch }}</span>
                       }
                     </div>
@@ -327,7 +330,7 @@ import { WorkspaceDialog } from './workspace-dialog';
                         <div class="col">
                           <h3>{{ g.name }} · {{ g.items.length }}</h3>
                           @for (t of g.items; track t.id) {
-                            <div class="kc" (click)="store.open(t)">
+                            <div class="kc" (click)="navigation.openTask(t.id)">
                               <div class="t">{{ t.ticket }} {{ t.title }}</div>
                               <div class="m">
                                 <span class="chip">{{ t.branch }}</span>
@@ -343,33 +346,33 @@ import { WorkspaceDialog } from './workspace-dialog';
                   </div>
                 </div>
               }
-              @if (store.dragging() && !store.dropHint()?.leaf) {
+              @if (drag.taskId() && !drag.dropHint()?.leaf) {
                 <div class="snapprev" style="left:3px;top:3px;right:3px;bottom:3px"></div>
               }
             </div>
           </main>
-          @if (store.dragging(); as d) {
-            <div class="dragghost" [style.left.px]="store.cursor().x + 12" [style.top.px]="store.cursor().y + 12">
+          @if (drag.taskId(); as d) {
+            <div class="dragghost" [style.left.px]="drag.pointer().x + 12" [style.top.px]="drag.pointer().y + 12">
               {{ ghostLabel(d) }}
             </div>
           }
         </div>
         <footer class="status">
-          <span>{{ store.state()?.ide }}</span>
-          <span>{{ store.tasks().length }} tasks</span>
+          <span>{{ app.state()?.ide }}</span>
+          <span>{{ app.tasks().length }} tasks</span>
           <span
             >Status via
             {{
-              store.selected()
-                ? { CHAT: 'chat', HOOKS: 'hooks', POLLING: 'polling' }[store.selected()!.source]
-                : store.state()?.hooks?.installed
+              layout.focusedTask()
+                ? { CHAT: 'chat', HOOKS: 'hooks', POLLING: 'polling' }[layout.focusedTask()!.source]
+                : app.state()?.hooks?.installed
                   ? 'hooks'
                   : 'polling'
             }}</span
           >
         </footer>
       </div>
-      @switch (store.dialog()) {
+      @switch (dialogs.current()) {
         @case ('newTask') {
           <sy-new-task />
         }
@@ -393,10 +396,17 @@ import { WorkspaceDialog } from './workspace-dialog';
   `,
 })
 export class App {
-  readonly store = inject(Store);
+  protected readonly app = inject(AppStore);
+  private readonly requests = inject(Requests);
+  protected readonly dialogs = inject(Dialogs);
+  protected readonly statuses = inject(TaskStatuses);
+  protected readonly layout = inject(LayoutStore);
+  protected readonly navigation = inject(Navigation);
+  protected readonly ghosts = inject(GhostStore);
+  protected readonly drag = inject(TaskDrag);
   readonly query = signal('');
   readonly notifications = inject(Notifications);
-  readonly now = inject(Clock).forAges(() => this.store.tasks().length > 0);
+  readonly now = inject(Clock).forAges(() => this.app.tasks().length > 0);
 
   private readonly toastBox = viewChild<ElementRef<HTMLElement>>('toast');
 
@@ -411,7 +421,7 @@ export class App {
   }
 
   ghostLabel(id: string) {
-    return this.store.tasks().find((t) => t.id === id)?.ticket ?? '';
+    return this.app.tasks().find((t) => t.id === id)?.ticket ?? '';
   }
   private match(t: { ticket: string; title: string; branch: string }) {
     const q = this.query().trim().toLowerCase();
@@ -419,14 +429,14 @@ export class App {
   }
   groups() {
     return [
-      { name: 'Needs you', items: this.store.needsYou().filter((t) => this.match(t)) },
-      { name: 'Ready for you', items: this.store.ready().filter((t) => this.match(t)) },
-      { name: 'In progress', items: this.store.inProgress().filter((t) => this.match(t)) },
-      { name: 'Done', items: this.store.done().filter((t) => this.match(t)) },
+      { name: 'Needs you', items: this.statuses.needsYou().filter((t) => this.match(t)) },
+      { name: 'Ready for you', items: this.statuses.ready().filter((t) => this.match(t)) },
+      { name: 'In progress', items: this.statuses.inProgress().filter((t) => this.match(t)) },
+      { name: 'Done', items: this.statuses.done().filter((t) => this.match(t)) },
     ];
   }
   protected switchWorkspace(id: string): void {
-    this.store.tell('setActiveWorkspace', { id });
+    this.requests.tell('setActiveWorkspace', { id });
   }
   protected readonly ghostAgents: readonly Choice<'copilot' | 'claude'>[] = [
     { id: 'copilot', label: 'Copilot' },
@@ -435,21 +445,21 @@ export class App {
 
   /** The id of the tab whose page is showing. Pages opened from the rail, and ghost chats, have no tab. */
   protected readonly tabShown = computed(() => {
-    const view = this.store.view();
-    if (view === 'board') return 'tab-board';
-    const id = this.store.selectedTaskId();
-    return view === 'task' && this.store.openTasks().some((t) => t.id === id) ? 'tab-' + id : null;
+    const page = this.navigation.page();
+    if (page === 'board') return 'tab-board';
+    const id = this.layout.focused();
+    return page === 'task' && this.layout.openTasks().some((t) => t.id === id) ? 'tab-' + id : null;
   });
   /** The one tab the Tab key stops at; the arrow keys reach the rest. */
   protected readonly tabStop = computed(() => this.tabShown() ?? 'tab-board');
   protected readonly tabIds = computed(() =>
-    ['tab-board', ...this.store.openTasks().map((t) => 'tab-' + t.id)].join(' '),
+    ['tab-board', ...this.layout.openTasks().map((t) => 'tab-' + t.id)].join(' '),
   );
   private readonly injector = inject(Injector);
   /** Closing removes the focused button, so focus moves to the tab that takes its place instead of being lost. */
   protected closeTab(id: string, strip: HTMLElement): void {
-    const at = this.store.openTasks().findIndex((t) => t.id === id);
-    this.store.closeTab(id);
+    const at = this.layout.openTasks().findIndex((t) => t.id === id);
+    this.navigation.closeTab(id);
     afterNextRender(
       () => {
         const tabs = strip.querySelectorAll<HTMLElement>('[role=tab]');
