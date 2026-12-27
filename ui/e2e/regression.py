@@ -166,6 +166,21 @@ with sync_playwright() as p:
     pg.locator('.thumbs .th').first.click(); pg.wait_for_timeout(300); pg.mouse.click(5, 5); pg.wait_for_timeout(200); check('clicking outside closes the image preview', pg.locator('.zoomv').count() == 0)
     pg.close()
 
+    # The conversation follows new content, unless the reader has scrolled up in this very chat.
+    pg = fresh(b, 1400, 700); open_task(pg, 'Order export'); pg.wait_for_timeout(1200)
+    feed = pg.get_by_role('log', name='Conversation')
+    gap = lambda: feed.evaluate('e => e.scrollHeight - e.scrollTop - e.clientHeight')
+    more = lambda: (pg.evaluate("() => { const m = window.__mock, c = m.chatFor('t2'); c.items.push({ ...c.items[0], id: 'm' + c.items.length, kind: 'agent', text: 'More words.\\n\\n'.repeat(12) }); m.emit('chat', { taskId: 't2', chat: c }); }"), pg.wait_for_timeout(200))
+    check('a chat opens at its newest message', gap() < 2, gap())
+    more(); check('it follows what the agent adds', gap() < 2, gap())
+    feed.hover(); pg.mouse.wheel(0, -400); pg.wait_for_timeout(300); at = feed.evaluate('e => e.scrollTop')
+    more(); check('it stays put once the reader has scrolled up', feed.evaluate('e => e.scrollTop') == at and gap() > 300, gap())
+    pg.locator('.trow', has_text='Add login').click(); pg.wait_for_timeout(800)
+    check('another chat still opens at its newest message', gap() < 2, gap())
+    pg.locator('.trow', has_text='Order export').click(); pg.wait_for_timeout(500)
+    check('the first chat is still where the reader left it', feed.evaluate('e => e.scrollTop') == at, (feed.evaluate('e => e.scrollTop'), at))
+    pg.close()
+
     # Side threads: branch off an agent message, ask twice, pin an answer, and it goes back to the main chat with the next message.
     pg = fresh(b); open_task(pg, 'Order export'); pg.get_by_text('Allow once').first.click(); pg.wait_for_timeout(2500)
     msg = pg.locator('.amsg').first

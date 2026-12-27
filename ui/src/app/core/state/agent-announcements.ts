@@ -1,6 +1,6 @@
 import { DestroyRef, Service, effect, inject } from '@angular/core';
 import { Bridge } from '../backend/bridge';
-import { ChatDto, ChatState } from '../models/chat';
+import { ChatDto, ChatItemDto, ChatState, isInterruption } from '../models/chat';
 import { Status, TaskDto } from '../models/task';
 import { Announcer } from './announcer';
 import { AppStore } from './app-store';
@@ -16,7 +16,7 @@ interface Seen {
 
 const BUSY: readonly ChatState[] = ['WORKING', 'WAITING'];
 
-/** Tells screen readers when an agent, in any chat, finishes a reply, needs an answer or fails. The rest of what an agent sends says nothing. */
+/** Tells screen readers when an agent, in any chat, finishes a reply, is stopped, needs an answer or fails. The rest of what an agent sends says nothing. */
 @Service()
 export class AgentAnnouncements {
   private readonly app = inject(AppStore);
@@ -39,7 +39,8 @@ export class AgentAnnouncements {
     const wasBusy = before ? BUSY.includes(before.state) : this.statuses.get(id) === 'WORKING';
     // Pushes can be so far apart that a short reply starts and ends between two of them.
     const newTurn = !!before && now.turnStartedAt !== before.turnStartedAt && now.turnStartedAt > 0;
-    if (now.state === 'READY' && (wasBusy || newTurn)) this.say(`${name}: the agent has finished its reply.`);
+    if (now.state === 'READY' && (wasBusy || newTurn))
+      this.say(`${name}: the agent ${wasStopped(chat.items) ? 'stopped' : 'has finished its reply'}.`);
 
     if (now.state === 'WAITING') {
       const isNew = before?.state !== 'WAITING' || [...now.asked].some((request) => !before.asked.has(request));
@@ -77,6 +78,15 @@ export class AgentAnnouncements {
   private fail(text: string, why: string | null): void {
     this.announcer.say(why ? `${text} ${why}` : text, 'alert');
   }
+}
+
+/** Whether the user stopped the last turn. Some agents still add a few words after that, so it is not always the last line. */
+function wasStopped(items: readonly ChatItemDto[]): boolean {
+  for (const item of [...items].reverse()) {
+    if (isInterruption(item.text)) return true;
+    if (item.kind === 'user') return false;
+  }
+  return false;
 }
 
 function seenIn(chat: ChatDto): Seen {

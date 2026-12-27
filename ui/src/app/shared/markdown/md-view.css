@@ -1,0 +1,70 @@
+:host {
+  display: block;
+}
+p {
+  margin: 0 0 var(--md-gap, 8px);
+}
+.md-h {
+  font-weight: 650;
+  font-size: 13px;
+  margin: 12px 0 4px;
+}
+.md-h1 {
+  font-size: 17px;
+}
+.md-h2 {
+  font-size: 15px;
+}
+.md-hr {
+  border: 0;
+  border-top: 1px solid var(--bd);
+  margin: 12px 0;
+}
+.md-q {
+  margin: 6px 0 8px;
+  padding: 2px 12px;
+  border-left: 3px solid var(--bd2);
+  color: var(--mfg);
+}
+.md-list {
+  margin: 0 0 8px;
+}
+.md-tw {
+  overflow-x: auto;
+  margin: 6px 0 10px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+}
+.md-t {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12.5px;
+}
+.md-t th {
+  background: var(--mut);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.md-t td.nw {
+  white-space: nowrap;
+}
+.md-t th,
+.md-t td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--bd);
+  text-align: left;
+}
+.md-t tr:last-child td {
+  border-bottom: 0;
+}
+.md-code {
+  position: relative;
+  margin: 6px 0 10px;
+}
+.md-lang {
+  position: absolute;
+  right: 8px;
+  top: 4px;
+  font-size: 10px;
+  color: var(--mfg);
+}

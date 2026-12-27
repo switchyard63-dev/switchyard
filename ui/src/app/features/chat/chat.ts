@@ -12,7 +12,6 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Clock } from '../../core/state/clock';
 import { ChatDraft, DraftStore } from '../../core/state/draft-store';
 import { Notifications } from '../../core/state/notifications';
 import { Preferences } from '../../core/state/preferences';
@@ -21,14 +20,15 @@ import { Requests } from '../../core/state/requests';
 import { ChatStore } from '../../core/state/chat-store';
 import { MessageQueue } from '../../core/state/message-queue';
 import { PinStore } from '../../core/state/pin-store';
-import { ImagePreview } from '../../shared/ui/image-preview';
 import { MdView } from '../../shared/markdown/md-view';
 import { OptionPicker } from '../../shared/ui/option-picker';
-import { ElapsedPipe } from '../../shared/format/duration';
 import { MoneyPipe, money } from '../../shared/format/money';
 import { TokensPipe, tokens } from '../../shared/format/tokens';
-import { ICON, LABEL, ChipKind, Run, Row, counts, failedCount, groupRows, needsYou, summarise } from './tool-rows';
-import { ChatItemDto, ChatSubject, PermissionOption, SideDto } from '../../core/models/chat';
+import { ChatFeed } from './chat-feed';
+import { firstWords } from './first-words';
+import { Thought } from './thought';
+import { ICON, LABEL, ChipKind, Run, counts, failedCount, needsYou, summarise } from './tool-rows';
+import { ChatItemDto, ChatSubject, PermissionOption, SideDto, isBusy } from '../../core/models/chat';
 import { ModelOpt } from '../../core/models/model-catalog';
 
 interface SlashCmd {
@@ -51,13 +51,6 @@ const LOCAL_COMMANDS: SlashCmd[] = [
   },
 ];
 
-/** The same set with [key] added, or taken out if it was there. */
-function flip(set: ReadonlySet<string>, key: string): Set<string> {
-  const n = new Set(set);
-  if (!n.delete(key)) n.add(key);
-  return n;
-}
-
 @Component({
   selector: 'sy-chat',
   host: {
@@ -67,87 +60,14 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
     '(drop)': 'drop($event)',
   },
   template: `
-    <div class="feed" #feed [class.tv-classic]="toolView() === 'classic'" (scroll)="onScroll()">
-      @if (task().inTerminal) {
-        <div class="idle">
-          <h2>The agent is running in the IDE terminal</h2>
-          <div class="mu">
-            Chat is paused while the terminal tab is open, so two agents don't edit the same worktree.
-          </div>
-          <div class="bar" style="margin-top:12px;justify-content:center">
-            <button class="pri" (click)="start(false)">Back to chat</button>
-          </div>
-        </div>
-      } @else if (!chat() || (chat()!.state === 'STOPPED' && !chat()!.items.length)) {
-        <div class="idle">
-          <h2>Agent is not running</h2>
-          <div class="mu">
-            @if (task().ghost) {
-              This ghost chat has ended. Close it and start a new one.
-            } @else {
-              {{ task().agentLabel }} starts in the primary repo and works on the other worktrees too. Your earlier
-              session is picked up if the agent can resume it.
-            }
-          </div>
-          @if (task().status !== 'DONE') {
-            <div class="bar" style="margin-top:12px;justify-content:center">
-              @if (!task().ghost) {
-                <button class="pri" (click)="start(false)">Start agent</button>
-              }
-              @if (!task().ghost) {
-                <button class="out" (click)="start(true)">New session</button>
-              }
-            </div>
-          }
-        </div>
-      }
-      @for (row of rows(); track row.key) {
-        @if (row.run; as run) {
-          <ng-container [ngTemplateOutlet]="runTpl" [ngTemplateOutletContext]="{ run: run, last: row.last }" />
-        } @else {
-          <ng-container [ngTemplateOutlet]="itemTpl" [ngTemplateOutletContext]="{ it: row.it }" />
-        }
-      }
-      @for (p of pins.pins()[task().id] ?? []; track p.id) {
-        <div class="sctx" [class.sent]="p.sent">
-          <div>
-            <b>⑂ Context from a side thread</b
-            ><span class="mu"> · {{ p.sent ? 'sent with your last message' : 'goes with your next message' }}</span>
-          </div>
-          <div class="mu">Q: {{ p.q }}</div>
-          <div>{{ headOf(p.a) }}</div>
-          @if (!p.sent) {
-            <button class="ghost" (click)="pins.unpin(task().id, p.id)">Remove</button>
-          }
-        </div>
-      }
-      @if (chat()?.state === 'WORKING' || chat()?.state === 'STARTING') {
-        <div class="working">
-          <span class="spin"></span
-          >{{
-            chat()!.state === 'STARTING'
-              ? 'Starting ' + task().agentLabel + '…'
-              : 'Working for ' + (chat()!.turnStartedAt | elapsed: now())
-          }}
-        </div>
-      }
-      @if (chat()?.state === 'ERROR') {
-        <!-- White space shows here, so Prettier must not add any around the text. -->
-        <!-- display: inline -->
-        <div class="errbox"
-          >{{ chat()!.error }}
-          @if (!task().ghost) {
-            <div class="bar" style="margin-top:8px">
-              <button class="out" (click)="start(false)">Restart agent</button>
-            </div>
-          }
-        </div>
-      }
-    </div>
-
-    @if (zoom(); as z) {
-      <sy-image-preview [url]="z" (closed)="zoom.set(null)" />
-    }
+    <sy-chat-feed
+      [task]="task()"
+      [thread]="thread"
+      [toolTpl]="toolTpl"
+      [runTpl]="runTpl"
+      (started)="start($event.fresh)"
+      (threadAsked)="openThread($event)"
+    />
     @if (dragging()) {
       <div class="dropzone">Drop images or text files to add them to your message</div>
     }
@@ -325,116 +245,6 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
       </div>
     </div>
 
-    <ng-template #itemTpl let-it="it">
-      @switch (it.kind) {
-        @case ('user') {
-          @if (stopped(it.text)) {
-            <div class="intr"><span class="ic">■</span>Stopped by you</div>
-          } @else {
-            @let m = parts(it.text);
-            <div class="umsg">
-              <div>
-                @if (m.thumbs.length) {
-                  <div class="thumbs">
-                    @for (t of m.thumbs; track $index) {
-                      @if (t.url) {
-                        <button type="button" class="th" [title]="t.name" (click)="zoom.set(t.url)">
-                          <img [src]="t.url" [alt]="t.name" />
-                        </button>
-                      } @else {
-                        <a class="th nf" [title]="'Open ' + t.name" (click)="openAtt(t.name)"
-                          >{{ icon(t.name) }} {{ t.name }}</a
-                        >
-                      }
-                    }
-                  </div>
-                }
-                @if (m.text) {
-                  <div>{{ m.text }}</div>
-                }
-                @for (b of m.blocks; track b.key) {
-                  <div class="pst in">
-                    <div class="ph">
-                      <span>📋</span><b>{{ b.name }}</b
-                      ><span class="mu">{{ b.lines }} lines</span><span class="sp"></span>
-                      <!-- White space shows here, so Prettier must not add any around the text. -->
-                      <!-- display: inline -->
-                      <button class="ghost" (click)="toggleBlock(it.id + b.key)">{{
-                        opened().has(it.id + b.key) ? 'Collapse' : 'Expand'
-                      }}</button>
-                    </div>
-                    @if (opened().has(it.id + b.key)) {
-                      <pre class="pbody">{{ b.body }}</pre>
-                    }
-                  </div>
-                }
-              </div>
-            </div>
-          }
-        }
-        @case ('agent') {
-          <div class="amsg" [class.sel]="thOpen().has(it.id)">
-            @if (canBranch()) {
-              <div class="act">
-                <button
-                  class="ghost thbtn"
-                  title="Ask in thread: ask about this message without touching the main chat"
-                  aria-label="Ask in thread"
-                  (click)="openThread(it.id)"
-                >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="4" cy="3.5" r="1.6" />
-                    <circle cx="4" cy="12.5" r="1.6" />
-                    <circle cx="12" cy="6.5" r="1.6" />
-                    <path d="M4 5.1v5.8M12 8.1c0 2.4-2.4 2.9-8 3.6" />
-                  </svg>
-                  @if (side(it.id)) {
-                    <span class="thn">{{ qCount(side(it.id)!) }}</span>
-                  }
-                </button>
-              </div>
-            }
-            <sy-md [text]="it.text" (linkClicked)="openLink($event)" />
-          </div>
-          <ng-container [ngTemplateOutlet]="thread" [ngTemplateOutletContext]="{ it: it, sd: side(it.id) }" />
-        }
-        @case ('thought') {
-          <button class="thought" (click)="toggle(it.id)">
-            {{ open().has(it.id) ? it.text : 'Thinking… ' + preview(it.text) }}
-          </button>
-        }
-        @case ('plan') {
-          <div class="plan">
-            @for (e of it.entries; track $index) {
-              <div class="pl-row" [class.done]="e.status === 'completed'">
-                <span class="box">{{ e.status === 'completed' ? '✓' : e.status === 'in_progress' ? '…' : '' }}</span>{{
-                  e.content
-                }}
-              </div>
-            }
-          </div>
-        }
-        @case ('notice') {
-          @if (stopped(it.text)) {
-            <div class="intr"><span class="ic">■</span>Stopped by you</div>
-          } @else {
-            <div class="notice">{{ it.text }}</div>
-          }
-        }
-        @case ('tool') {
-          <ng-container [ngTemplateOutlet]="toolTpl" [ngTemplateOutletContext]="{ it: it }" />
-        }
-      }
-    </ng-template>
     <ng-template #toolTpl let-it="it">
       <div class="tool" [class.asks]="!!it.permission">
         <button class="trow2" (click)="toggle(it.id)" [disabled]="!it.output && !it.diffs.length">
@@ -515,17 +325,12 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
         }
       </div>
     </ng-template>
-    <ng-template #thoughtTpl let-it="it">
-      <button class="thought" (click)="toggle(it.id)">
-        {{ open().has(it.id) ? it.text : 'Thinking… ' + preview(it.text) }}
-      </button>
-    </ng-template>
     <ng-template #partsTpl let-run="run">
       @for (p of run.parts; track $index) {
         @if (p.step) {
           <ng-container [ngTemplateOutlet]="stepTpl" [ngTemplateOutletContext]="{ s: p.step }" />
         } @else {
-          <ng-container [ngTemplateOutlet]="thoughtTpl" [ngTemplateOutletContext]="{ it: p.thought }" />
+          <sy-thought [chatId]="task().id" [thoughtId]="p.thought.id" [text]="p.thought.text" />
         }
       }
     </ng-template>
@@ -561,7 +366,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                   @if (p.step && p.step.k === sel) {
                     <ng-container [ngTemplateOutlet]="stepTpl" [ngTemplateOutletContext]="{ s: p.step }" />
                   } @else if (p.thought && sel === 'think') {
-                    <ng-container [ngTemplateOutlet]="thoughtTpl" [ngTemplateOutletContext]="{ it: p.thought }" />
+                    <sy-thought [chatId]="task().id" [thoughtId]="p.thought.id" [text]="p.thought.text" />
                   }
                 }
               </div>
@@ -673,13 +478,13 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
       } @else if (sd) {
         <div class="sum" (click)="openThread(it.id)">
           <span class="br">⑂ {{ qCount(sd) }} question{{ qCount(sd) > 1 ? 's' : '' }}</span
-          ><span class="mu">Last: {{ headOf(lastAnswer(sd)) }}</span
+          ><span class="mu">Last: {{ firstWords(lastAnswer(sd)) }}</span
           ><span class="br">Expand</span>
         </div>
       }
     </ng-template>
   `,
-  imports: [NgTemplateOutlet, OptionPicker, MdView, ImagePreview, ElapsedPipe, MoneyPipe, TokensPipe],
+  imports: [NgTemplateOutlet, ChatFeed, OptionPicker, MdView, MoneyPipe, Thought, TokensPipe],
 })
 export class Chat {
   private readonly requests = inject(Requests);
@@ -700,17 +505,10 @@ export class Chat {
   }
   readonly draft = computed(() => this.mine().text);
   readonly open = computed(() => this.mine().open);
-  readonly now = inject(Clock).everySecond(() => this.chat()?.state === 'WORKING');
-  private readonly feed = viewChild<ElementRef<HTMLElement>>('feed');
-  private stick = true;
+  private readonly feed = viewChild.required(ChatFeed);
 
   /** How runs of tool calls are drawn. Chosen in Settings. */
   readonly toolView = inject(Preferences).toolView;
-  readonly rows = computed<Row[]>(() =>
-    this.toolView() === 'classic'
-      ? this.items().map((it, i, a) => ({ key: it.id, it, last: i === a.length - 1 }))
-      : groupRows(this.items()),
-  );
   readonly counts = counts;
   readonly summarise = summarise;
   readonly failed = failedCount;
@@ -727,21 +525,16 @@ export class Chat {
     return auto !== this.flipped().has(run.key);
   }
   flipRun(key: string) {
-    this.keep({ flipped: flip(this.flipped(), key) });
+    this.drafts.toggle(this.task().id, 'flipped', key);
   }
   readonly chipSel = computed(() => this.mine().chips);
   pickChip(key: string, k: string) {
     this.keep({ chips: { ...this.chipSel(), [key]: this.chipSel()[key] === k ? '' : k } });
   }
 
-  readonly chat = () => this.chats.of(this.task().id);
+  readonly chat = computed(() => this.chats.of(this.task().id));
 
   constructor() {
-    effect(() => {
-      const id = this.task().id;
-      for (const it of this.items())
-        if (it.kind === 'user') for (const n of this.attNames(it.text)) void this.chats.wantThumb(id, n); // shows its own error
-    });
     effect(() => {
       const id = this.task().id;
       if (!this.chats.of(id)) void this.chats.load(id); // shows its own error
@@ -756,11 +549,6 @@ export class Chat {
         void this.start(false); // shows its own error
       }
     });
-    effect(() => {
-      const c = this.chat();
-      // follow new content unless the reader scrolled up
-      if (c && this.stick) setTimeout(() => this.scrollDown());
-    });
     // Keeps the box the right height whenever the text changes, also when it is cleared after sending (it used to stay tall until the next keystroke).
     afterRenderEffect(() => {
       this.draft();
@@ -770,16 +558,7 @@ export class Chat {
   }
 
   busy() {
-    const s = this.chat()?.state;
-    return s === 'WORKING' || s === 'WAITING' || s === 'STARTING';
-  }
-  /** Items worth drawing: empty thoughts, empty messages and tool calls with nothing to show only add blank gaps. */
-  items(): ChatItemDto[] {
-    return (this.chat()?.items ?? []).filter((it) => {
-      if (it.kind === 'thought' || it.kind === 'agent') return it.text.trim().length > 0;
-      if (it.kind === 'tool') return !!(it.title || it.toolKind || it.diffs.length || it.output || it.permission);
-      return true;
-    });
+    return isBusy(this.chat()?.state);
   }
   readonly files = computed(() => this.mine().files);
   readonly dragging = signal(false);
@@ -1009,9 +788,6 @@ export class Chat {
           ? 'Waiting for your answer above. You can queue a message too'
           : 'Start the agent to chat';
   }
-  preview(t: string) {
-    return t.length > 80 ? t.slice(0, 80) + '…' : t;
-  }
   isAllow(o: PermissionOption) {
     return o.kind.startsWith('allow');
   }
@@ -1020,15 +796,7 @@ export class Chat {
   }
 
   toggle(id: string) {
-    this.keep({ open: flip(this.open(), id) });
-  }
-  onScroll() {
-    const el = this.feed()?.nativeElement;
-    if (el) this.stick = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-  }
-  private scrollDown() {
-    const el = this.feed()?.nativeElement;
-    if (el) el.scrollTop = el.scrollHeight;
+    this.drafts.toggle(this.task().id, 'open', id);
   }
   grow(el: HTMLTextAreaElement) {
     el.style.height = 'auto';
@@ -1072,19 +840,8 @@ export class Chat {
     await this.chats.start(taskId, fresh);
   }
   private readonly autoStarted = new Set<string>();
-  readonly zoom = linkedSignal<string, string | null>({ source: this.taskId, computation: () => null });
-  icon(n: string) {
-    return /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(n) ? '🖼' : '📄';
-  }
-  openAtt(name: string) {
-    this.requests.tell('openAttachment', { taskId: this.task().id, name });
-  }
   readonly pastes = computed(() => this.mine().pastes);
   readonly peek = computed(() => this.mine().peek);
-  readonly opened = computed(() => this.mine().blocks);
-  toggleBlock(k: string) {
-    this.keep({ blocks: flip(this.opened(), k) });
-  }
   removePaste(id: number) {
     this.keep({ pastes: this.pastes().filter((p) => p.id !== id) });
   }
@@ -1123,49 +880,6 @@ export class Chat {
     }
     await this.messages.send(this.task().id, text, []);
   }
-  stopped(t: string) {
-    return /^\s*\[Request interrupted[^\]]*\]\s*$/i.test(t);
-  }
-  /** Splits the "📎 name" lines Switchyard appends to a message into thumbnails of the images sent from this window. */
-  private static readonly ATT = /\n*Attached (?:image )?files \(saved on disk\):\n((?:- .+(?:\n|$))+)/;
-  /** Names of attachments in a message: the 📎 lines of a live message, or the saved paths an agent echoes back when a session is resumed. */
-  attNames(t: string): string[] {
-    const out: string[] = [];
-    for (const m of t.matchAll(/^📎 (.+)$/gm)) out.push(m[1]);
-    const a = Chat.ATT.exec(t);
-    if (a)
-      for (const l of a[1].split('\n')) {
-        const p = /^- (.+)$/.exec(l)?.[1];
-        if (p) {
-          const base = p.split(/[\\/]/).pop()!;
-          out.push(base.replace(/^\d+-/, ''));
-        }
-      }
-    return [...new Set(out)];
-  }
-  parts(t0: string) {
-    const t = t0
-      .replace(Chat.ATT, '')
-      .replace(/^Please look at the attached (?:image|file)s?\.$/, '')
-      .trim();
-    const names = this.attNames(t0);
-    const lines = t.split('\n'),
-      rest: string[] = [];
-    const thumbs = names.map((n) => ({ name: n, url: this.chats.thumb(this.task().id, n) }));
-    for (const l of lines) if (!/^📎 (.+)$/.test(l)) rest.push(l);
-    const blocks: { key: string; name: string; lines: number; body: string }[] = [];
-    const text = rest
-      .join('\n')
-      .replace(
-        /(?:^|\n)(Pasted text|File [^\n]+?) \((\d+) lines\):\n(```|~~~~)\n([\s\S]*?)\n\3(?=\n|$)/g,
-        (_m, name: string, n: string, _f: string, body: string) => {
-          blocks.push({ key: '#' + blocks.length, name, lines: +n, body });
-          return '';
-        },
-      )
-      .trim();
-    return { thumbs, text, blocks };
-  }
   async send() {
     if (!this.canSend()) return;
     const typed = this.draft().trim();
@@ -1184,7 +898,7 @@ export class Chat {
     for (const f of this.files()) if (f.mime.startsWith('image/')) this.chats.setThumb(this.task().id, f.name, f.url);
     const images = this.files().map((f) => ({ name: f.name, mime: f.mime, data: f.url.slice(f.url.indexOf(',') + 1) }));
     this.drafts.messageSent(this.task().id);
-    this.stick = true;
+    this.feed().follow();
     if (this.chat()?.state !== 'READY') {
       this.messages.enqueue(this.task().id, text, images);
       return;
@@ -1194,6 +908,7 @@ export class Chat {
   // ---- side threads (inline): a read-only agent session answers questions about one message ----
   readonly thOpen = computed(() => this.mine().threads);
   readonly thDraft = computed(() => this.mine().questions);
+  protected readonly firstWords = firstWords;
   readonly thMenu = computed(() => this.mine().threadMenu);
   hasAnswer(sd: SideDto | null) {
     return !!sd && sd.items.some((i) => i.kind === 'agent');
@@ -1215,22 +930,11 @@ export class Chat {
     });
     this.keep({ threadMenu: null });
   }
-  canBranch() {
-    const s = this.chat()?.state;
-    return !this.task().ghost && !this.task().inTerminal && !!s && s !== 'STOPPED' && s !== 'ERROR';
-  }
-  side(id: string) {
-    return this.chat()?.sides?.[id] ?? null;
-  }
   qCount(sd: SideDto) {
     return sd.items.filter((i) => i.kind === 'user').length;
   }
   lastAnswer(sd: SideDto) {
     return [...sd.items].reverse().find((i) => i.kind === 'agent')?.text ?? '…';
-  }
-  headOf(t: string) {
-    const s = t.replace(/\s+/g, ' ').trim();
-    return s.length > 90 ? s.slice(0, 90) + '…' : s;
   }
   setTh(id: string, v: string, chatId = this.task().id) {
     this.drafts.change(chatId, (d) => ({ questions: { ...d.questions, [id]: v } }));

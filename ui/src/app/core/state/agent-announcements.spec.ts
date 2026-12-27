@@ -52,6 +52,22 @@ describe('Agent announcements', () => {
     expect(said()).toEqual(['TB-1: the agent has finished its reply.']);
   });
 
+  it('say that the agent stopped when it was stopped, and not that it finished', () => {
+    const asked = aChatItem({ id: 'u1', kind: 'user', text: 'Go' });
+    const stopped = aChatItem({ id: 'n1', kind: 'notice', text: '[Request interrupted by user]' });
+    const late = aChatItem({ id: 'a1', text: 'One last word' });
+    push({ state: 'WORKING', turnStartedAt: 5, items: [asked] });
+    push({ state: 'WORKING', turnStartedAt: 5, items: [asked, stopped] });
+    expect(said()).toEqual([]);
+    push({ state: 'READY', turnStartedAt: 5, items: [asked, stopped, late] });
+    expect(said()).toEqual(['TB-1: the agent stopped.']);
+
+    const again = aChatItem({ id: 'u2', kind: 'user', text: 'Go on' });
+    push({ state: 'WORKING', turnStartedAt: 9, items: [asked, stopped, late, again] });
+    push({ state: 'READY', turnStartedAt: 9, items: [asked, stopped, late, again] });
+    expect(said()).toEqual(['TB-1: the agent has finished its reply.']);
+  });
+
   it('do not call an agent that has just started finished', () => {
     push({ state: 'STARTING' });
     push({ state: 'READY' });
