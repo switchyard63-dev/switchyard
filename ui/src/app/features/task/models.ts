@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, OnChanges, computed, inject, input, signal } from '@angular/core';
 import { ModelOpt } from '../../core/models/model-catalog';
 import { TaskDto } from '../../core/models/task';
 import { ChatStore } from '../../core/state/chat-store';
@@ -25,7 +25,7 @@ const ORDERS: Choice<ModelOrder>[] = [
   templateUrl: './models.html',
   styleUrls: ['./section.css', './models.css'],
 })
-export class Models {
+export class Models implements OnChanges {
   readonly task = input.required<TaskDto>();
 
   private readonly requests = inject(Requests);
@@ -47,13 +47,12 @@ export class Models {
   protected readonly models = computed(() => sortModels(this.facts(), this.order()));
 
   constructor() {
-    effect(() => {
-      if (!this.modelCatalog.catalog()) void this.modelCatalog.load(); // shows its own error
-    });
-    effect(() => {
-      const id = this.task().id;
-      if (!this.chats.of(id)) void this.chats.load(id); // shows its own error
-    });
+    void this.modelCatalog.load(); // shows its own error
+  }
+
+  /** Another Task, or a newer version of the same one, so that a chat that could not be loaded is asked for again. */
+  ngOnChanges(): void {
+    void this.chats.want(this.task().id); // shows its own error
   }
 
   protected async pick({ id, name }: ModelOpt): Promise<void> {

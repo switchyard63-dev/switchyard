@@ -57,6 +57,8 @@ export class Composer {
   readonly task = input.required<ChatSubject>();
   /** A message was sent or queued. */
   readonly sent = output<void>();
+  /** The Models tab is wanted, by a command that was typed. */
+  readonly modelsAsked = output<void>();
 
   /** The ID on its own: a state push replaces the Task object many times a second, and per-Task state must not reset with it. */
   protected readonly chatId = computed(() => this.task().id);
@@ -135,7 +137,7 @@ export class Composer {
     if (!at) return;
     if (command.own) {
       this.write('');
-      this.ownCommands.run(command.name, this.task());
+      this.ownCommands.run(command.name, this.task(), this.showModels);
       return;
     }
     const { text, cursor } = complete(this.text(), at, command);
@@ -179,7 +181,7 @@ export class Composer {
     const name = /^\/(\S+)$/.exec(text.trim())?.[1].toLowerCase();
     if (!name || files.length || pastes.length) return false;
     if (this.chat()?.commands?.some((c) => c.name.toLowerCase() === name)) return false;
-    if (!this.ownCommands.run(name, this.task())) return false;
+    if (!this.ownCommands.run(name, this.task(), this.showModels)) return false;
     this.write('');
     return true;
   }
@@ -192,6 +194,8 @@ export class Composer {
   protected focusBox(): void {
     this.box().nativeElement.focus();
   }
+
+  private readonly showModels = (): void => this.modelsAsked.emit();
 
   private write(text: string): void {
     this.drafts.change(this.chatId(), () => ({ text }));

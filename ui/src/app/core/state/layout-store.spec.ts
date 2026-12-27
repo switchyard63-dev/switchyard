@@ -295,14 +295,10 @@ describe('Tabs and panes', () => {
     expect(layout.tasksNotShown().map((t) => t.id)).toEqual(['b']);
   });
 
-  it('show the side panel until told otherwise, and hold a request for one of its tabs', () => {
+  it('show the side panel until told otherwise', () => {
     start();
     expect(layout.sidePanel()).toBe(true);
     layout.toggleSidePanel();
     expect(layout.sidePanel()).toBe(false);
-    layout.requestSideTab('a', 'models');
-    expect(layout.sideTabRequest()).toEqual({ taskId: 'a', tab: 'models' });
-    layout.sideTabDone();
-    expect(layout.sideTabRequest()).toBeNull();
   });
 });

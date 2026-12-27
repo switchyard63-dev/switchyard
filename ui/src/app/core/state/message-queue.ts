@@ -1,4 +1,4 @@
-import { DestroyRef, Service, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Service, inject, signal } from '@angular/core';
 import { Bridge } from '../backend/bridge';
 import { ChatStore } from './chat-store';
 import { Notifications } from './notifications';
@@ -33,23 +33,24 @@ export class MessageQueue {
   private readonly held = new Set<string>();
 
   constructor() {
-    // Listens to the event itself: an effect would miss a chat that turns busy and ready again between two runs.
     inject(DestroyRef).onDestroy(
-      this.bridge.on('chat', (m) => {
-        if (m.chat.state !== 'READY') this.held.delete(m.taskId);
+      this.chats.onReceive((id, chat) => {
+        if (chat.state !== 'READY') this.held.delete(id);
+        this.sendNext(id);
       }),
     );
-    effect(() => {
-      const chats = this.chats.chats();
-      for (const [id, list] of Object.entries(this.queue()))
-        if (list?.length && chats[id]?.state === 'READY' && !this.flushing.has(id) && !this.held.has(id))
-          untracked(() => void this.flush(id)); // shows its own error
-    });
+  }
+
+  /** Sends the next message of a chat if there is one and the agent can take it. */
+  private sendNext(chatId: string): void {
+    const canGo = this.chats.of(chatId)?.state === 'READY' && !this.flushing.has(chatId) && !this.held.has(chatId);
+    if (canGo && this.queue()[chatId]?.length) void this.flush(chatId); // shows its own error
   }
 
   enqueue(chatId: string, text: string, images: QueuedMsg['images']): void {
     const msg = { id: ++this.seq, text, images };
     this.change(chatId, (list) => [...list, msg]);
+    this.sendNext(chatId);
   }
 
   unqueue(chatId: string, id: number): void {
@@ -60,7 +61,7 @@ export class MessageQueue {
   async sendNow(chatId: string, id: number): Promise<void> {
     this.held.delete(chatId);
     this.change(chatId, (list) => [...list.filter((m) => m.id === id), ...list.filter((m) => m.id !== id)]);
-    if (this.chats.of(chatId)?.state === 'READY') return; // nothing running: the flush picks it up
+    if (this.chats.of(chatId)?.state === 'READY') return this.sendNext(chatId); // nothing running
     await this.requests.run('chatCancel', { taskId: chatId });
   }
 
@@ -95,7 +96,7 @@ export class MessageQueue {
     if (this.isOwnClear(chatId, msg)) {
       await this.chats.start(chatId, true);
       this.flushing.delete(chatId);
-      return;
+      return this.sendNext(chatId);
     }
     try {
       await this.deliver(chatId, msg.text, msg.images);
@@ -106,9 +107,9 @@ export class MessageQueue {
       this.notifications.error('Could not send the queued message: ' + (e as Error).message);
     }
     if (!this.flushing.has(chatId)) return;
-    await this.chats.load(chatId); // so the effect sees the agent as busy before it looks again
-    if (this.chats.of(chatId)?.state !== 'READY') this.held.delete(chatId);
+    await this.chats.load(chatId); // so that the agent is known to be busy before the next one is looked at
     this.flushing.delete(chatId);
+    this.sendNext(chatId);
   }
 
   /** A queued /clear (or /new) is Switchyard's own command: it starts a fresh conversation instead of being sent as text. An agent that has its own /clear gets it as text. */

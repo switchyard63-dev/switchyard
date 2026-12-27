@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, OnChanges, inject, input, output, signal } from '@angular/core';
 import { ChatSubject } from '../../core/models/chat';
 import { ChatStore } from '../../core/state/chat-store';
 import { Attachments } from './attachments';
@@ -19,7 +19,7 @@ import { Composer } from './composer';
     @if (dragging()) {
       <div class="dropzone">Drop images or text files to add them to your message</div>
     }
-    <sy-composer [task]="task()" (sent)="feed.follow()" />
+    <sy-composer [task]="task()" (sent)="feed.follow()" (modelsAsked)="modelsAsked.emit()" />
   `,
   styles: `
     :host {
@@ -54,37 +54,45 @@ import { Composer } from './composer';
     }
   `,
 })
-export class Chat {
+export class Chat implements OnChanges {
   private readonly attachments = inject(Attachments);
   private readonly chats = inject(ChatStore);
 
   readonly task = input.required<ChatSubject>();
 
-  private readonly chatId = computed(() => this.task().id);
-  private readonly chat = computed(() => this.chats.of(this.chatId()));
+  /** The Models tab is wanted, by a command that was typed. */
+  readonly modelsAsked = output<void>();
+
   protected readonly dragging = signal(false);
   private readonly autoStarted = new Set<string>();
+  private left = false;
 
   constructor() {
-    effect(() => {
-      const { id } = this.task(); // the whole Task, so that a load that failed is tried again at the next state push
-      if (!this.chats.of(id)) void this.chats.load(id); // shows its own error
-    });
-    // Open task, start its agent: the model and effort pickers only exist once the agent has reported them.
-    effect(() => {
-      const task = this.task(),
-        chat = this.chat();
-      if (!chat || task.ghost || task.status === 'DONE' || task.inTerminal || this.autoStarted.has(task.id)) return;
-      if (chat.state === 'STOPPED' && !chat.items.length) {
-        this.autoStarted.add(task.id);
-        this.start(false);
-      }
-    });
+    inject(DestroyRef).onDestroy(() => (this.left = true));
+  }
+
+  /** Another Task, or a newer version of the same one, so that a chat that could not be loaded is asked for again. */
+  ngOnChanges(): void {
+    void this.show(); // shows its own error
+  }
+
+  /** Loads the chat, and starts the agent of a Task that has none yet: the model and effort pickers only exist once it has reported them. */
+  private async show(): Promise<void> {
+    const { id } = this.task();
+    await this.chats.want(id);
+    const task = this.task();
+    if (this.left || task.id !== id) return; // someone else is on screen by now
+    const chat = this.chats.of(id);
+    if (!chat || task.ghost || task.status === 'DONE' || task.inTerminal || this.autoStarted.has(id)) return;
+    if (chat.state === 'STOPPED' && !chat.items.length) {
+      this.autoStarted.add(id);
+      this.start(false);
+    }
   }
 
   protected start(fresh: boolean): void {
     if (this.task().ghost) return; // a ghost chat that has ended is closed, not restarted
-    void this.chats.start(this.chatId(), fresh); // shows its own error
+    void this.chats.start(this.task().id, fresh); // shows its own error
   }
 
   protected over(e: DragEvent): void {
@@ -99,6 +107,6 @@ export class Chat {
   protected drop(e: DragEvent): void {
     e.preventDefault();
     this.dragging.set(false);
-    this.attachments.add(this.chatId(), [...(e.dataTransfer?.files ?? [])]);
+    this.attachments.add(this.task().id, [...(e.dataTransfer?.files ?? [])]);
   }
 }

@@ -1,6 +1,7 @@
 import { DestroyRef, Service, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Bridge } from '../backend/bridge';
 import { AppState } from '../models/app-state';
+import { Listeners } from './listeners';
 
 /** What the plugin last said about Workspaces, Tasks and ghost chats. */
 @Service()
@@ -23,20 +24,32 @@ export class AppStore {
   /** Why the first state could not be loaded, or '' while it is on its way. It no longer matters once there is a state. */
   readonly loadError = this.loadFailure.asReadonly();
 
+  private readonly received = new Listeners<[AppState]>();
+
   private markLoaded!: () => void;
   /** Settles when the first state has arrived. */
   readonly loaded = new Promise<void>((done) => (this.markLoaded = done));
 
   constructor() {
     inject(DestroyRef).onDestroy(this.bridge.on('state', (s) => this.receive(s)));
-    // Runs when the IDE connects, however late that is.
+    // The IDE connects by itself, however late, and its status is a signal: only an effect hears of it. This sends a request.
     effect(() => {
-      if (this.connection() === 'ready') untracked(() => void this.load()); // keeps its own error
+      if (this.connection() === 'ready') untracked(() => void this.fetch()); // keeps its own error
     });
   }
 
+  /** Asks for the state again. */
   async load(): Promise<void> {
     this.loadFailure.set('');
+    await this.fetch();
+  }
+
+  /** Tells of every state that arrives, pushed or asked for, once it is here. Returns a function that stops it. */
+  onReceive(listener: (s: AppState) => void): () => void {
+    return this.received.add(listener);
+  }
+
+  private async fetch(): Promise<void> {
     try {
       this.receive(await this.bridge.state());
     } catch (e) {
@@ -47,5 +60,6 @@ export class AppStore {
   receive(s: AppState): void {
     this.current.set(s);
     this.markLoaded();
+    this.received.tell(s);
   }
 }

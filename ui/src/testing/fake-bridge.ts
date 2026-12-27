@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { ComponentFixture } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Bridge, BridgeStatus } from '../app/core/backend/bridge';
 import { CommandName, EventName, Events, Req, Res } from '../app/core/backend/commands';
 import { anAppState } from './fixtures';
@@ -58,4 +58,15 @@ export async function settle(fixture: ComponentFixture<unknown>): Promise<void> 
   await fixture.whenStable();
   await new Promise((done) => setTimeout(done));
   await fixture.whenStable();
+}
+
+/**
+ * The same for a test that holds back the reply to a resource. Angular counts a resource that is loading as work to wait for,
+ * so with settle() the test would wait for the reply that it is itself about to give.
+ */
+export async function settleHeld(): Promise<void> {
+  for (let i = 0; i < 3; i++) {
+    await new Promise((done) => setTimeout(done));
+    TestBed.tick();
+  }
 }

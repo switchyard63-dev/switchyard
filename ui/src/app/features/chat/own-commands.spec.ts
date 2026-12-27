@@ -4,7 +4,6 @@ import { aChat, aTask, anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
 import { ChatDto, ChatSubject } from '../../core/models/chat';
 import { ChatStore } from '../../core/state/chat-store';
-import { LayoutStore } from '../../core/state/layout-store';
 import { MessageQueue } from '../../core/state/message-queue';
 import { Notifications } from '../../core/state/notifications';
 import { OwnCommands } from './own-commands';
@@ -22,19 +21,20 @@ describe("Switchyard's own command", () => {
       .answer('openTask', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     await TestBed.inject(ChatStore).load(subject.id);
-    return TestBed.inject(OwnCommands).run(name, subject);
+    return TestBed.inject(OwnCommands).run(name, subject, showModels);
   }
   const said = () => TestBed.inject(Notifications).messages().at(-1)?.text;
-  const sideTab = () => TestBed.inject(LayoutStore).sideTabRequest();
+  const showModels = vi.fn();
+  beforeEach(() => showModels.mockClear());
 
   it.each(['model', 'effort'])('/%s opens the Models tab', async (name) => {
     expect(await run(name)).toBe(true);
-    expect(sideTab()).toEqual({ taskId: 't1', tab: 'models' });
+    expect(showModels).toHaveBeenCalledOnce();
   });
 
   it('/model points to the pickers in a ghost chat, which has no Models tab', async () => {
     expect(await run('model', {}, ghost)).toBe(true);
-    expect(sideTab()).toBeNull();
+    expect(showModels).not.toHaveBeenCalled();
     expect(said()).toContain('pickers under the message box');
   });
 

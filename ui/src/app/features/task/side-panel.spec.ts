@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getAllByRole, getByRole, getByText, queryByRole, queryByText } from '@testing-library/dom';
-import { FakeBridge, settle } from '../../../testing/fake-bridge';
-import { aChat, aChatItem, aRepo, aTask, aTaskRepo, anAppState } from '../../../testing/fixtures';
+import { FakeBridge, settle, settleHeld } from '../../../testing/fake-bridge';
+import { aChat, aChatItem, aFile, aRepo, aTask, aTaskRepo, anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
+import { ChatDto } from '../../core/models/chat';
 import { TaskDto } from '../../core/models/task';
 import { Dialogs } from '../../core/state/dialogs';
 import { LayoutStore } from '../../core/state/layout-store';
@@ -63,7 +64,7 @@ describe('The side panel', () => {
     getByRole(page, 'button', { name }).click();
     await settle(fixture);
   }
-  /** The files are only searched once the chat has been quiet for a moment. */
+  /** The files are searched once the chat is here, as it can hold a plan. */
   const searched = (times: number) =>
     vi.waitFor(async () => {
       expect(bridge.callsTo('fileProgress')).toHaveLength(times);
@@ -96,7 +97,8 @@ describe('The side panel', () => {
       bridge.answer('fileProgress', files);
       await show();
       await openTab(/^Progress/);
-      await searched(1);
+      await searched(2); // and again as the tab opens
+
       expect(getByRole(page, 'tab', { name: /^Progress\s+1\/2$/ })).toBeTruthy();
       expect(getByText(page, /^Read from the ticket files in/).textContent).toContain('.scratch/footer');
       expect(queryByText(page, /^Time estimate/)).toBeNull();
@@ -113,10 +115,15 @@ describe('The side panel', () => {
     it('never shows the files of the Task that was here before', async () => {
       const held: ((reply: unknown) => void)[] = [];
       bridge.answer('fileProgress', ({ taskId }) => (taskId === 't1' ? new Promise((r) => held.push(r)) : null));
-      await show();
-      await openTab('Progress');
-      await searched(1);
-      await select(aTask({ id: 't2' }));
+      fixture = TestBed.createComponent(TaskView);
+      page = fixture.nativeElement as HTMLElement;
+      fixture.componentRef.setInput('task', task);
+      await settleHeld();
+      getByRole(page, 'tab', { name: 'Progress' }).click();
+      await settleHeld();
+      expect(held).toHaveLength(1);
+      fixture.componentRef.setInput('task', aTask({ id: 't2' }));
+      await settleHeld();
       held[0](files);
       await settle(fixture);
       expect(queryByText(page, 'Fix the links')).toBeNull();
@@ -188,6 +195,57 @@ describe('The side panel', () => {
     });
   });
 
+  describe('Changes', () => {
+    const edited = (added: number) => [{ repoId: 'r1', merged: false, files: [aFile('src/app.ts', { added })] }];
+    const push = async (chat: Partial<ChatDto>) => {
+      bridge.send('chat', { taskId: 't1', chat: aChat(chat) });
+      await settle(fixture);
+    };
+    const edit = (id: string) => aChatItem({ id, kind: 'tool', toolKind: 'edit', status: 'completed' });
+
+    it('follow the agent as it goes on editing the same file, which changes no count', async () => {
+      bridge.answer('getChanges', edited(4)).answer('chatGet', aChat({ state: 'WORKING' }));
+      await show();
+      const row = () => getByRole(page, 'button', { name: /app\.ts/ }).textContent;
+      expect(row()).toContain('+4');
+      bridge.answer('getChanges', edited(9));
+      await push({ state: 'WORKING', items: [edit('e1')] });
+      expect(row()).toContain('+9');
+      bridge.answer('getChanges', edited(12));
+      await push({ state: 'READY', items: [edit('e1')] });
+      expect(row()).toContain('+12');
+    });
+
+    it('are not asked for by a push that says nothing new', async () => {
+      await show();
+      const before = bridge.callsTo('getChanges').length;
+      for (let i = 0; i < 3; i++) await push({});
+      await select({ ...task });
+      expect(bridge.callsTo('getChanges')).toHaveLength(before);
+      expect(bridge.callsTo('getComments')).toHaveLength(1);
+    });
+
+    it('stay when a refresh fails', async () => {
+      bridge.answer('getChanges', edited(4));
+      await show();
+      bridge.refuse('getChanges', 'git is busy');
+      await press('Refresh');
+      expect(getByRole(page, 'button', { name: /app\.ts/ })).toBeTruthy();
+      expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('git is busy');
+    });
+
+    it('say that they could not be read, not that there are none, and can be asked for again', async () => {
+      bridge.refuse('getChanges', 'git is busy');
+      await show();
+      expect(getByText(page, 'Could not load the changes.')).toBeTruthy();
+      expect(queryByText(page, /No changes/)).toBeNull();
+      bridge.answer('getChanges', edited(4));
+      await press('Try again');
+      expect(getByRole(page, 'button', { name: /app\.ts/ })).toBeTruthy();
+      expect(queryByText(page, 'Could not load the changes.')).toBeNull();
+    });
+  });
+
   it('shows what the Task is made of under Repos', async () => {
     await show({
       ...task,
@@ -203,19 +261,19 @@ describe('The side panel', () => {
     expect(TestBed.inject(Dialogs).instructionsRepo()).toBe('r1');
   });
 
-  it('opens on the tab that is asked for elsewhere, also when it is hidden', async () => {
+  it('opens on Models when the chat asks for it, also when it is hidden', async () => {
     const layout = TestBed.inject(LayoutStore);
     layout.toggleSidePanel();
+    bridge.answer('modelCatalog', { models: [], arena: { boards: {} } }).answer('getSettings', {});
     await show();
     expect(queryByRole(page, 'complementary')).toBeNull();
-    layout.requestSideTab('t2', 'repos'); // another Task's
+    const box = getByRole<HTMLTextAreaElement>(page, 'combobox', { name: /^Message to/ });
+    box.value = '/model';
+    box.dispatchEvent(new Event('input'));
     await settle(fixture);
-    expect(queryByRole(page, 'complementary')).toBeNull();
-    layout.requestSideTab('t1', 'repos');
-    await settle(fixture);
+    await press('Send');
     expect(getByRole(page, 'complementary', { name: 'Details of TB-1' })).toBeTruthy();
-    expect(getByRole(page, 'tab', { name: 'Repos' }).getAttribute('aria-selected')).toBe('true');
-    expect(layout.sideTabRequest()).toBeNull();
+    expect(getByRole(page, 'tab', { name: 'Models' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('forgets the page address for Design Mode when another Task is selected', async () => {

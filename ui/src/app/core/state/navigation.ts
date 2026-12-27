@@ -1,4 +1,4 @@
-import { Service, computed, effect, inject, untracked } from '@angular/core';
+import { DestroyRef, Service, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { Zone, leaves } from '../models/layout-node';
@@ -57,21 +57,30 @@ export class Navigation {
   constructor() {
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationStart && this.router.currentNavigation()?.extras.info !== BY_ITSELF) this.moves++;
-      // Back and a reload change the address alone, and the panes have to show the Task it names.
-      const id = event instanceof NavigationEnd && untracked(this.page) === 'task' && untracked(this.id);
-      if (id && id !== untracked(this.layout.focused)) this.layout.open(id);
+      if (event instanceof NavigationEnd) this.arrive();
     });
-    // The Task or ghost chat on screen can go by a pushed state, which is no action of the person. The router holds the address, so this cannot be a computed.
-    effect(() => {
-      if (!this.app.state() || this.router.currentNavigation()) return;
-      const page = this.page();
-      const taskGone = page === 'task' && !this.app.tasks().some((t) => t.id === this.id());
-      if (taskGone || (page === 'ghost' && !this.ghost())) {
-        const next = taskGone ? this.layout.focusedTask() : null;
-        const to = next ? [PATHS.task, next.id] : [PATHS.board];
-        untracked(() => void this.router.navigate(['/', ...to], { replaceUrl: true, info: BY_ITSELF }));
-      }
-    });
+    inject(DestroyRef).onDestroy(
+      // On the way elsewhere it is looked at on arrival.
+      this.app.onReceive(() => this.router.currentNavigation() || this.leaveWhatIsGone()),
+    );
+  }
+
+  /** Back and a reload change the address alone, and the panes have to show the Task it names. */
+  private arrive(): void {
+    const id = this.id();
+    if (this.page() === 'task' && id !== null && id !== this.layout.focused()) this.layout.open(id);
+    this.leaveWhatIsGone();
+  }
+
+  /** The Task or ghost chat on screen can go by a pushed state, which is no action of the person. */
+  private leaveWhatIsGone(): void {
+    if (!this.app.state()) return;
+    const page = this.page();
+    const taskGone = page === 'task' && !this.app.tasks().some((t) => t.id === this.id());
+    if (!taskGone && !(page === 'ghost' && !this.ghost())) return;
+    const next = taskGone ? this.layout.focusedTask() : null;
+    const to = next ? [PATHS.task, next.id] : [PATHS.board];
+    void this.router.navigate(['/', ...to], { replaceUrl: true, info: BY_ITSELF }); // its errors are shown
   }
 
   goTo(page: Exclude<Page, 'task' | 'ghost'>): void {

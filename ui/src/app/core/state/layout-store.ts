@@ -15,8 +15,6 @@ import { TaskDto } from '../models/task';
 import { AppStore } from './app-store';
 import { Preferences } from './preferences';
 
-export type SideTab = 'models' | 'repos';
-
 /**
  * Which Tasks have a tab, how their panes are arranged, and which pane has focus. Preferences keeps the tabs and the panes, so both survive a restart.
  * It does not know about pages: where a change also means going to another page, Navigation makes it.
@@ -65,9 +63,6 @@ export class LayoutStore {
   private readonly sidePanelShown = signal(true);
   /** Whether a Task that has the whole page shows its side panel. */
   readonly sidePanel = this.sidePanelShown.asReadonly();
-  private readonly wantedSideTab = signal<{ taskId: string; tab: SideTab } | null>(null);
-  /** A Task's side panel being asked to show a tab, until that Task's view has done it. */
-  readonly sideTabRequest = this.wantedSideTab.asReadonly();
 
   /** Gives a Task a tab and shows it: in its own pane if it has one, otherwise in the focused one. */
   open(id: string): void {
@@ -171,14 +166,6 @@ export class LayoutStore {
 
   toggleSidePanel(): void {
     this.sidePanelShown.update((shown) => !shown);
-  }
-
-  requestSideTab(taskId: string, tab: SideTab): void {
-    this.wantedSideTab.set({ taskId, tab });
-  }
-
-  sideTabDone(): void {
-    this.wantedSideTab.set(null);
   }
 
   private isElsewhere(id: string): boolean {

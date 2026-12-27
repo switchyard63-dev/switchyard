@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getAllByRole, getByText } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
-import { aFile, anAppState, aTask, aTaskRepo } from '../../../testing/fixtures';
+import { aChat, aFile, anAppState, aTask, aTaskRepo } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
 import { Reviews } from './reviews';
 import { Notifications } from '../../core/state/notifications';
+import { ChatDto } from '../../core/models/chat';
 import { AppState } from '../../core/models/app-state';
 import { TaskRepoDto } from '../../core/models/task';
 
@@ -59,6 +60,19 @@ describe('Reviews', () => {
     await push(state(moved));
     expect(bridge.callsTo('getChanges').slice(opened)).toEqual([{ taskId: 't2' }]);
     expect(getByText(fixture.nativeElement, /^2 files ·/)).toBeTruthy();
+  });
+
+  it('refreshes the figures of a Task whose agent stops working, although no count has moved', async () => {
+    const send = async (chat: ChatDto) => {
+      bridge.send('chat', { taskId: 't2', chat });
+      await settle(fixture);
+    };
+    await send(aChat({ state: 'WORKING', turnStartedAt: 5 }));
+    const opened = bridge.callsTo('getChanges').length;
+    bridge.answer('getChanges', [{ repoId: 'r1', merged: false, files: [aFile('src/a.ts', { added: 31 })] }]);
+    await send(aChat({ state: 'READY', turnStartedAt: 5 }));
+    expect(bridge.callsTo('getChanges').slice(opened)).toEqual([{ taskId: 't2' }]);
+    expect(getByText(fixture.nativeElement, /^1 file · \+31/)).toBeTruthy();
   });
 
   it("asks for a new Task's changes when it appears", async () => {

@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { AppStore } from '../../core/state/app-store';
 import { Clock } from '../../core/state/clock';
 import { Requests } from '../../core/state/requests';
+import { TaskNews } from '../../core/state/task-news';
 import { UsageStore } from '../../core/state/usage-store';
 import { Chart } from '../../shared/chart/chart';
 import { DurationPipe } from '../../shared/format/duration';
@@ -64,13 +65,13 @@ export class ProjectStats {
 
   constructor() {
     const requests = inject(Requests).repeating();
+    // The plugin has these figures at hand, so a read is over long before the next can come.
     const load = () => {
       // Each shows its own error.
       void this.usageStore.loadByTask(requests);
       void this.usageStore.loadDaily(requests);
     };
     load();
-    const timer = setInterval(load, 10_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    inject(DestroyRef).onDestroy(inject(TaskNews).on('usage', load));
   }
 }

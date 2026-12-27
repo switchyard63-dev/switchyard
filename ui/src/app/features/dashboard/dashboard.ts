@@ -2,7 +2,6 @@ import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { AppStore } from '../../core/state/app-store';
 import { ChatStore } from '../../core/state/chat-store';
 import { Clock } from '../../core/state/clock';
-import { Requests } from '../../core/state/requests';
 import { UsageStore } from '../../core/state/usage-store';
 import { MoneyPipe } from '../../shared/format/money';
 import { TokensPipe } from '../../shared/format/tokens';
@@ -132,12 +131,16 @@ export class Dashboard {
   });
 
   constructor() {
-    const requests = inject(Requests).repeating();
+    // Once for each Task: from then on the plugin pushes what changes. A Task can also come later, by a push or with another Workspace.
+    const asked = new Set<string>();
     const load = () => {
-      for (const t of this.active()) void this.chats.load(t.id, requests); // shows its own error
+      for (const { id } of this.active())
+        if (!asked.has(id)) {
+          asked.add(id);
+          void this.chats.want(id); // shows its own error
+        }
     };
     load();
-    const timer = setInterval(load, 5000);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    inject(DestroyRef).onDestroy(this.app.onReceive(load));
   }
 }

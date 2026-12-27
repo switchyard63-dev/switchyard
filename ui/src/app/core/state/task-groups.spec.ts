@@ -17,7 +17,9 @@ describe('TaskGroups', () => {
   ];
 
   beforeEach(async () => {
-    const bridge = new FakeBridge().answer('chatGet', aChat({ state: 'READY' }));
+    const bridge = new FakeBridge().answer('chatGet', ({ taskId }) =>
+      aChat({ state: taskId === 'asks' ? 'WAITING' : 'READY' }),
+    );
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     TestBed.inject(AppStore).receive(
       anAppState({ activeWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'Shop', repos: [] }], tasks }),

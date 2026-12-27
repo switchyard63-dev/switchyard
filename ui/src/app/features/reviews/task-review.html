@@ -16,6 +16,9 @@
     </div>
     <sy-state-pill [state]="state()" />
   </div>
+  @if (loaded.failed()) {
+    <sy-not-loaded what="the changes" (retry)="loaded.refresh()" />
+  }
   @for (r of repos(); track r.repo.repoId) {
     <sy-repo-review class="rvw-r" [task]="t" [repo]="r.repo" [changes]="r.changes" />
   }

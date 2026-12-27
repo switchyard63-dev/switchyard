@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { TaskDto } from '../../core/models/task';
 import { LayoutStore } from '../../core/state/layout-store';
 import { Chat } from '../chat/chat';
@@ -20,7 +20,7 @@ import { TaskHeader } from './task-header';
         (panelToggled)="ownPanel.set(!ownPanel())"
         (runSetUp)="showTab('run')"
       />
-      <sy-chat [task]="task()" />
+      <sy-chat [task]="task()" (modelsAsked)="showTab('models')" />
     </section>
     <sy-side-panel [task]="task()" [open]="panelOpen()" [(tab)]="tab" />
   `,
@@ -50,16 +50,6 @@ export class TaskView {
   /** Whether the panel is open in a split pane. A Task that has the whole page shares that choice with all others. */
   protected readonly ownPanel = signal(false);
   protected readonly panelOpen = computed(() => (this.compact() ? this.ownPanel() : this.layout.sidePanel()));
-
-  constructor() {
-    // Another part of the app asks for a tab here, such as a slash command.
-    effect(() => {
-      const wanted = this.layout.sideTabRequest();
-      if (wanted?.taskId !== this.task().id) return;
-      untracked(() => this.showTab(wanted.tab));
-      this.layout.sideTabDone();
-    });
-  }
 
   protected showTab(tab: SidePanelTab): void {
     this.tab.set(tab);

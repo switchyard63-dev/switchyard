@@ -2,7 +2,6 @@ import { Service, inject } from '@angular/core';
 import { ChatSubject, isBusy } from '../../core/models/chat';
 import { contextPercent, reportedUsage } from '../../core/models/usage';
 import { ChatStore } from '../../core/state/chat-store';
-import { LayoutStore } from '../../core/state/layout-store';
 import { MessageQueue } from '../../core/state/message-queue';
 import { Notifications } from '../../core/state/notifications';
 import { Requests } from '../../core/state/requests';
@@ -13,18 +12,17 @@ import { tokens } from '../../shared/format/tokens';
 @Service()
 export class OwnCommands {
   private readonly chats = inject(ChatStore);
-  private readonly layout = inject(LayoutStore);
   private readonly messages = inject(MessageQueue);
   private readonly notifications = inject(Notifications);
   private readonly requests = inject(Requests);
 
-  /** Returns false when Switchyard has no command with this name. */
-  run(name: string, chat: ChatSubject): boolean {
+  /** Returns false when Switchyard has no command with this name. [showModels] opens the Models tab beside the chat, which only a Task has. */
+  run(name: string, chat: ChatSubject, showModels: () => void): boolean {
     switch (name) {
       case 'model':
       case 'effort':
         if (chat.ghost) this.notifications.info('Use the model and effort pickers under the message box.');
-        else this.layout.requestSideTab(chat.id, 'models');
+        else showModels();
         return true;
       case 'clear':
       case 'new':
