@@ -233,8 +233,6 @@ export class TaskView {
     return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
   }
   readonly designUrl = signal('');
-  /** A computed, so that what resets per Task does so when the ID changes and not each time the plugin sends fresh state for the same Task. */
-  private readonly taskId = computed(() => this.task().id);
   /** Whether the discard confirmation is open. This view is reused when another Task is selected, and that must close it. */
   readonly confirmDiscard = linkedSignal({ source: this.taskId, computation: () => false });
   readonly discardHeading = computed(() => 'Discard ' + (this.task().ticket + ' ' + this.task().title).trim() + '?');
