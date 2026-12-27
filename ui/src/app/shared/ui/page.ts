@@ -21,6 +21,7 @@ import { Component, booleanAttribute, input } from '@angular/core';
     .page {
       flex: 1;
       overflow: auto;
+      scroll-padding: 8px; /* room for the focus ring of a control at the edge */
       min-width: 0;
     }
     .pg {
