@@ -7,9 +7,11 @@
   border: 1px solid var(--bd2);
   border-radius: 10px;
   padding: 4px;
-  max-height: 240px;
-  overflow: auto;
   z-index: 5;
+}
+[role='listbox'] {
+  max-height: 180px;
+  overflow: auto;
 }
 .cmd {
   display: flex;

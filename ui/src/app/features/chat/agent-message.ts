@@ -14,7 +14,7 @@ import { MdView } from '../../shared/markdown/md-view';
           #threadButton
           class="ghost thbtn"
           title="Ask in thread: ask about this message without touching the main chat"
-          aria-label="Ask in thread"
+          [attr.aria-label]="questions() === null ? 'Ask in thread' : 'Ask in thread, ' + questions() + ' so far'"
           (click)="threadAsked.emit()"
         >
           <svg

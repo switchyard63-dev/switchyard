@@ -236,6 +236,31 @@ const more: Screen[] = [
     },
   },
   {
+    name: 'new task, filled in with problems',
+    open: async (page) => {
+      await refuse(page, 'planTask', 'The branch name is taken');
+      await page.getByRole('button', { name: 'New task', exact: true }).first().click();
+      const dialog = page.getByRole('dialog', { name: 'New task' });
+      await dialog.getByRole('switch', { name: 'Database access' }).click();
+      await dialog.getByLabel('Ticket id or short name').fill('TB-9');
+      await dialog.getByRole('radio', { name: 'Edit', exact: true }).first().click();
+      await expect(dialog.getByText('The branch name is taken')).toBeVisible();
+      await dialog.getByLabel('Ticket id or short name').fill('');
+      await dialog.getByRole('button', { name: /^Create and start/ }).click();
+      await expect(dialog.getByText('Enter a ticket id or a short name.')).toBeVisible();
+    },
+  },
+  {
+    name: 'run settings with a problem',
+    open: async (page) => {
+      await openTask(page);
+      await page.getByRole('tab', { name: /^Run/ }).click();
+      await page.getByLabel('Browser address').first().fill('localhost');
+      await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+      await expect(page.getByText('The address must start with http:// or https://.')).toBeVisible();
+    },
+  },
+  {
     name: 'errors on screen',
     open: async (page) => {
       await refuse(page, 'pickFolder', 'The folder picker could not open');

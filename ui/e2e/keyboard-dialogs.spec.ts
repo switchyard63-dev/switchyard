@@ -209,6 +209,52 @@ test('Enter in Settings saves the command it is pressed in', async ({ page }) =>
   await expect(page.getByRole('group', { name: 'Messages' })).toHaveText('Saved.');
 });
 
+test('a new Task is planned while typing, and Enter creates it once it is complete', async ({ page }) => {
+  await page.goto('/');
+  await refuse(page, 'createTask', 'The branch already exists');
+  await page.getByRole('button', { name: 'New task', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'New task' });
+  const ticket = dialog.getByLabel('Ticket id or short name');
+  await ticket.fill('TB-9');
+  await ticket.press('Enter');
+  await expect(dialog.getByRole('group', { name: 'Repos' })).toHaveAccessibleDescription(
+    'Choose Edit for at least one repo.',
+  );
+  const use = dialog.getByRole('radiogroup').nth(1);
+  await expect(use.getByRole('radio', { name: 'Skip' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(use.getByRole('radio', { name: 'Edit' })).toBeChecked();
+  await dialog.getByLabel('Title (becomes the branch name)').pressSequentially('Add export');
+  await expect(dialog.locator('pre')).toContainText('Add-export');
+
+  await dialog.getByRole('switch', { name: 'Database access' }).press('Space');
+  await dialog.getByLabel('Data source name in WebStorm (optional)').press('Enter');
+  await expect(dialog.getByRole('alert').filter({ hasText: 'The branch already exists' })).toBeVisible();
+});
+
+test('Enter pushes for review, but in a box with several lines starts a new one', async ({ page }) => {
+  await page.goto('/');
+  await openTask(page);
+  await page.getByRole('tab', { name: /^Run/ }).click();
+  const commands = page.getByLabel('Run every time').first();
+  await commands.fill('npm start');
+  await commands.press('End');
+  await commands.press('Enter');
+  await expect(commands).toHaveValue('npm start\n');
+  await page.getByLabel('Browser address').first().press('Enter');
+  await expect(page.getByRole('group', { name: 'Messages' })).toHaveText('Run settings saved.');
+
+  await page.getByRole('button', { name: 'Reviews' }).first().click();
+  const task = page.getByRole('article').filter({ hasText: 'Add login' });
+  const message = task.getByLabel('Commit message and merge request title');
+  await message.fill('');
+  await message.press('Enter');
+  await expect(message).toHaveAccessibleDescription('Write a commit message.');
+  await message.fill('Sign in');
+  await message.press('Enter');
+  await expect(task.getByRole('button', { name: 'Push again' })).toBeVisible();
+});
+
 test('Enter in Repo instructions starts a new line', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Repo instructions', exact: true }).first().click();

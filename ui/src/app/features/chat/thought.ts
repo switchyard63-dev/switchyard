@@ -15,6 +15,7 @@ const PREVIEW = 80;
     .thought {
       display: block;
       flex-shrink: 0;
+      min-height: 24px;
       text-align: left;
       color: var(--mfg);
       font-style: italic;
