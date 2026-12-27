@@ -1,0 +1,114 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { getByRole, queryByRole } from '@testing-library/dom';
+import { FakeBridge, settle } from '../testing/fake-bridge';
+import { aTask } from '../testing/fixtures';
+import { Bridge } from './bridge';
+import { Store } from './store';
+import { TaskView } from './task-view';
+
+describe('Discarding a Task', () => {
+  const a = aTask({ id: 't1', ticket: 'TB-1', title: 'Add login' });
+  const b = aTask({ id: 't2', ticket: 'TB-2', title: 'Order export' });
+  let bridge: FakeBridge;
+  let fixture: ComponentFixture<TaskView>;
+  let page: HTMLElement;
+  let store: Store;
+
+  beforeEach(async () => {
+    bridge = new FakeBridge().answer('getChanges', []).answer('getComments', []).answer('fileProgress', null).answer('discardTask', null)
+      .answer('chatGet', null).answer('chatOpen', null);
+    TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
+    store = TestBed.inject(Store);
+    store.view.set('task');
+    fixture = TestBed.createComponent(TaskView);
+    page = fixture.nativeElement;
+    // Focus only moves inside a page, so the component has to be in one.
+    document.body.append(page);
+    await select(a);
+    getByRole(page, 'button', { name: 'Repos' }).click();
+    await settle(fixture);
+  });
+  afterEach(() => page.remove());
+
+  async function select(task: typeof a): Promise<void> {
+    fixture.componentRef.setInput('task', task);
+    await settle(fixture);
+  }
+  async function press(name: string): Promise<void> {
+    getByRole(page, 'button', { name }).click();
+    await settle(fixture);
+  }
+  const dialog = () => queryByRole(page, 'dialog');
+
+  it('asks first, naming the Task, with focus on Cancel', async () => {
+    await press('Discard task');
+    expect(getByRole(page, 'dialog', { name: 'Discard TB-1 Add login?' }).textContent).toContain('unmerged work will be lost');
+    expect(document.activeElement).toBe(getByRole(page, 'button', { name: 'Cancel' }));
+    expect(bridge.callsTo('discardTask')).toEqual([]);
+  });
+
+  it('leaves nothing armed on another Task after a cancel', async () => {
+    await press('Discard task');
+    await press('Cancel');
+    expect(dialog()).toBeNull();
+    await select(b);
+    await press('Discard task');
+    expect(getByRole(page, 'dialog', { name: 'Discard TB-2 Order export?' })).toBeTruthy();
+    expect(bridge.callsTo('discardTask')).toEqual([]);
+  });
+
+  it('closes when the selected Task changes, and does not come back', async () => {
+    await press('Discard task');
+    await select(b);
+    expect(dialog()).toBeNull();
+    expect(getByRole(page, 'button', { name: 'Discard task' })).toBeTruthy();
+    await select(a);
+    expect(dialog()).toBeNull();
+    expect(bridge.callsTo('discardTask')).toEqual([]);
+  });
+
+  it('stays open when the same Task only gets fresh state', async () => {
+    await press('Discard task');
+    await select({ ...a, statusLabel: 'Working' });
+    expect(dialog()).not.toBeNull();
+  });
+
+  it('sends one discard for the named Task, however often it is pressed, then shows the board', async () => {
+    let finish: () => void = () => {};
+    bridge.answer('discardTask', () => new Promise<null>((done) => (finish = () => done(null))));
+    await press('Discard task');
+    const confirm = getByRole(page, 'button', { name: 'Discard' });
+    confirm.click();
+    confirm.click();
+    await settle(fixture);
+    expect(dialog()).toBeNull();
+    // Git can take a while, so the button cannot start a second discard meanwhile.
+    expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discarding…' }).disabled).toBe(true);
+    expect(store.view()).toBe('task');
+    finish();
+    await settle(fixture);
+    expect(bridge.callsTo('discardTask')).toEqual([{ taskId: 't1' }]);
+    expect(store.view()).toBe('board');
+  });
+
+  it('shows why a discard failed and stays on the Task', async () => {
+    bridge.refuse('discardTask', 'The worktree is locked');
+    await press('Discard task');
+    await press('Discard');
+    expect(store.toast()).toBe('The worktree is locked');
+    expect(store.view()).toBe('task');
+    expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discard task' }).disabled).toBe(false);
+  });
+
+  it('does not leave the Task you moved to while a discard was running', async () => {
+    let finish: () => void = () => {};
+    bridge.answer('discardTask', () => new Promise<null>((done) => (finish = () => done(null))));
+    await press('Discard task');
+    await press('Discard');
+    await select(b);
+    expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discard task' }).disabled).toBe(false);
+    finish();
+    await settle(fixture);
+    expect(store.view()).toBe('task');
+  });
+});

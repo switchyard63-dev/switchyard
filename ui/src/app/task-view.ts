@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { Changes } from './changes';
 import { Chat } from './chat';
+import { DialogShell } from './dialog-shell';
 import { Documents } from './documents';
 import { Models } from './models';
 import { Stats } from './stats';
@@ -12,7 +13,7 @@ import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } fro
   selector: 'sy-task',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:flex;flex:1;min-width:0;min-height:0' },
-  imports: [Changes, Chat, Documents, Models, Stats, Subagents],
+  imports: [Changes, Chat, DialogShell, Documents, Models, Stats, Subagents],
   template: `
   <section class="agent" style="padding:0;gap:0;overflow:hidden">
     <div class="bar" [style.padding]="compact() ? '8px 12px' : '12px 28px 10px'" style="flex-wrap:wrap;border-bottom:1px solid var(--bd)">
@@ -164,11 +165,18 @@ import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } fro
           <div class="kv"><span class="k">Port offset</span><span class="v">{{ task().portOffset }}</span></div>
         </section>
         @if (task().status !== 'DONE') {
-          <div class="rc-x"><button class="dng out" (click)="discard()">{{ confirmDiscard() ? 'Click again: unmerged work is lost' : 'Discard task' }}</button></div>
+          <div class="rc-x"><button class="dng out" [disabled]="discarding() === task().id" (click)="confirmDiscard.set(true)">{{ discarding() === task().id ? 'Discarding…' : 'Discard task' }}</button></div>
         }
       }
     </div>
   </aside>
+  }
+  @if (confirmDiscard()) {
+    <sy-dialog-shell #ask [heading]="discardHeading()" (closed)="confirmDiscard.set(false)">
+      <div class="sub">Its unmerged work will be lost. This cannot be undone.</div>
+      <div class="bar" style="margin-top:14px"><span class="sp"></span><button autofocus (click)="ask.close()">Cancel</button>
+        <button class="dng out" (click)="discard(ask)">Discard</button></div>
+    </sy-dialog-shell>
   }`,
 })
 export class TaskView {
@@ -221,7 +229,13 @@ export class TaskView {
     return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
   }
   readonly designUrl = signal('');
-  readonly confirmDiscard = signal(false);
+  /** A computed, so that what resets per Task does so when the ID changes and not each time the plugin sends fresh state for the same Task. */
+  private readonly taskId = computed(() => this.task().id);
+  /** Whether the discard confirmation is open. This view is reused when another Task is selected, and that must close it. */
+  readonly confirmDiscard = linkedSignal({ source: this.taskId, computation: () => false });
+  readonly discardHeading = computed(() => 'Discard ' + (this.task().ticket + ' ' + this.task().title).trim() + '?');
+  /** The Task being discarded, from the confirmation until the plugin answers. */
+  readonly discarding = signal<string | null>(null);
 
   /** The plan read from ticket files or a spec in the worktree; only used while the agent has sent no plan. */
   readonly fileProg = signal<FileProgressDto | null>(null);
@@ -328,9 +342,15 @@ export class TaskView {
     this.store.run('designOpen', { taskId: this.task().id, url: this.designUrl() });
     this.designUrl.set('');
   }
-  async discard() {
-    if (!this.confirmDiscard()) return this.confirmDiscard.set(true);
-    await this.store.run('discardTask', { taskId: this.task().id });
-    this.store.view.set('board');
+  async discard(ask: DialogShell) {
+    if (!this.confirmDiscard()) return; // a second press before the dialog is gone
+    const taskId = this.task().id;
+    ask.close();
+    this.confirmDiscard.set(false);
+    this.discarding.set(taskId);
+    const r = await this.store.run('discardTask', { taskId });
+    this.discarding.update((id) => (id === taskId ? null : id));
+    // undefined means it failed: run() has shown the error, and the Task is still there.
+    if (r !== undefined && this.task().id === taskId) this.store.view.set('board');
   }
 }

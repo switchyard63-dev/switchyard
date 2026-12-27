@@ -1,2 +1,17 @@
 // Spec files can share one page, and the app remembers choices in localStorage, so nothing saved by one test may reach the next.
 beforeEach(() => localStorage.clear());
+
+// jsdom has the dialog element but not its methods. This is the part of the browser's behaviour the app relies on; the browser suite checks the real thing.
+const openers = new WeakMap<HTMLDialogElement, Element | null>();
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  openers.set(this, document.activeElement);
+  this.open = true;
+  this.querySelector<HTMLElement>('[autofocus]')?.focus();
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  if (!this.open) return;
+  this.open = false;
+  const opener = openers.get(this);
+  if (opener instanceof HTMLElement) opener.focus();
+  setTimeout(() => this.dispatchEvent(new Event('close')));
+};

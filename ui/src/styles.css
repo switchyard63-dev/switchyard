@@ -201,6 +201,7 @@ body.dragging-any *{cursor:grabbing!important}
 
 .instr-link{display:block;width:100%;margin-top:8px;padding:4px 2px;text-align:left;color:var(--mfg);font-size:12px;background:none;border:0}.instr-link:hover:not(:disabled){color:var(--fg)}
 .dlg.ins{width:700px}
+dialog.dlg{color:inherit;width:440px;overflow-wrap:anywhere}dialog.dlg::backdrop{background:rgba(0,0,0,.65)}
 .ins-body{display:flex;gap:14px;margin-top:6px}.ins-list{display:flex;flex-direction:column;gap:3px;width:170px;flex:none}
 .ins-list button{text-align:left;padding:6px 10px;border-radius:8px;color:var(--mfg);display:flex;align-items:center;justify-content:space-between}.ins-list button.on{background:var(--mut);color:var(--fg)}
 .ins-dot{width:6px;height:6px;border-radius:50%;background:var(--fg);opacity:.7}

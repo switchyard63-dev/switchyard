@@ -576,6 +576,29 @@ with sync_playwright() as p:
     check('Discard task is still offered', pg.get_by_role('button', name='Discard task').count() == 1)
     pg.close()
 
+    # Discarding: one view serves every task, so a discard begun on one task must never carry over to the next. The confirmation says which task it is for.
+    pg = fresh(b); open_task(pg, 'Add login')
+    pg.evaluate("() => { const h = __mock.handle.bind(__mock); window.__sent = []; __mock.handle = (t, p) => { if (t === 'discardTask') { __sent.push(p.taskId); if (window.__refuse) throw new Error(window.__refuse); } return h(t, p); }; }")
+    first, second = pg.evaluate("['Add login', 'Order export'].map((n) => __mock.s.tasks.find((t) => t.title.includes(n)))")
+    ask = lambda t: pg.get_by_role('dialog', name=f"Discard {t['ticket']} {t['title']}?", exact=True)
+    start = pg.get_by_role('button', name=re.compile('^(Discard task|Click again)'))
+    pg.locator('.rt').get_by_role('button', name='Repos').click(); start.click(); pg.wait_for_timeout(300)
+    check('discarding asks first and names the task', ask(first).count() == 1 and 'unmerged work will be lost' in ask(first).inner_text())
+    check('the discard confirmation starts on Cancel', pg.evaluate("document.activeElement.textContent.trim()") == 'Cancel')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    check('Escape cancels the discard and returns to its button', pg.get_by_role('dialog').count() == 0 and pg.evaluate("document.activeElement.textContent.trim()") == 'Discard task')
+    open_task(pg, 'Order export'); start.click(); pg.wait_for_timeout(300)
+    check('a discard begun on one task is not armed on the next', pg.evaluate('__sent') == [] and ask(second).count() == 1, str(pg.evaluate('__sent')))
+    if ask(second).count():
+        pg.evaluate("window.__refuse = 'The worktree is locked'")
+        ask(second).get_by_role('button', name='Discard', exact=True).click(); pg.wait_for_timeout(400)
+        check('a failed discard shows why and stays on the task', 'The worktree is locked' in pg.locator('.toast').inner_text() and start.count() == 1)
+        pg.evaluate("window.__refuse = ''; __sent.length = 0")
+        start.click(); ask(second).get_by_role('button', name='Discard', exact=True).dblclick(); pg.wait_for_timeout(400)
+        check('confirming sends one discard, for the named task', pg.evaluate('__sent') == [second['id']], str(pg.evaluate('__sent')))
+        check('after a discard the board is shown', pg.locator('.cols .col').count() == 4)
+    pg.close()
+
     # Themes: Spectrum Neon is the default, Classic is one click away, the choice is remembered and applied before first paint.
     pg = fresh(b)
     check('the app starts in Spectrum Neon', pg.evaluate("document.documentElement.getAttribute('data-theme')") == 'neon')
