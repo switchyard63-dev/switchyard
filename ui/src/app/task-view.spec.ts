@@ -30,7 +30,7 @@ describe('Discarding a Task', () => {
     // Focus only moves inside a page, so the component has to be in one.
     document.body.append(page);
     await select(a);
-    getByRole(page, 'button', { name: 'Repos' }).click();
+    getByRole(page, 'tab', { name: 'Repos' }).click();
     await settle(fixture);
   });
   afterEach(() => page.remove());
@@ -144,6 +144,7 @@ describe('TaskView', () => {
       fixture.destroy();
     }
 
-    expect(vi.getTimerCount()).toBe(before);
+    // jsdom makes its animation frames from a repeating timer, so the last frame has to pass. A timer of ours would never go.
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBe(before));
   });
 });

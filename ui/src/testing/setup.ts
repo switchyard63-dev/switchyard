@@ -15,3 +15,6 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   if (opener instanceof HTMLElement) opener.focus();
   setTimeout(() => this.dispatchEvent(new Event('close')));
 };
+
+// jsdom lays nothing out, so there is nothing to scroll.
+if (!('scrollIntoView' in Element.prototype)) Object.assign(Element.prototype, { scrollIntoView: () => {} });

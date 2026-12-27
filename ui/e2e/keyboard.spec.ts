@@ -1,0 +1,216 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './mock-app';
+
+// Real key presses in a real browser. The unit tests use jsdom, which has no arrow keys for radio buttons and no real focus order.
+
+const press = async (page: Page, ...keys: string[]) => {
+  for (const key of keys) await page.keyboard.press(key);
+};
+const openTask = async (page: Page, title: string) => {
+  await page.locator('.trow', { hasText: title }).click();
+  await expect(page.getByRole('tabpanel').first()).toBeVisible();
+};
+const taskTab = (page: Page, ticket: string) =>
+  page.locator('[data-tab]').getByRole('tab', { name: ticket, exact: true });
+
+test.beforeEach(({ page }) => page.goto('/'));
+
+test.describe('Workspace menu', () => {
+  test('opens, moves, picks and closes with the keys', async ({ page }) => {
+    const menu = page.getByRole('combobox', { name: 'Workspace' });
+    const active = () => page.locator('[role=option][data-active=true]');
+    await expect(menu).toHaveText('Shop');
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+
+    await menu.focus();
+    await press(page, 'ArrowDown');
+    await expect(page.getByRole('listbox', { name: 'Workspace' })).toBeVisible();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('option', { name: 'Shop' })).toHaveAttribute('aria-selected', 'true');
+    await expect(active()).toHaveText('Shop');
+
+    await press(page, 'End');
+    await expect(active()).toHaveText('Internal tools');
+    await expect(menu).toHaveAttribute('aria-activedescendant', (await active().getAttribute('id')) ?? '');
+    await press(page, 'Home');
+    await expect(active()).toHaveText('Shop');
+    await press(page, 'i');
+    await expect(active()).toHaveText('Internal tools');
+
+    await press(page, 'Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(menu).toBeFocused();
+    await expect(menu).toHaveText('Shop');
+
+    await press(page, 'Enter', 'ArrowDown', 'Enter');
+    await expect(menu).toHaveText('Internal tools');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(menu).toBeFocused();
+  });
+
+  test('Space opens it, Enter on the current choice only closes it, and Tab leaves it', async ({ page }) => {
+    const menu = page.getByRole('combobox', { name: 'Workspace' });
+    await menu.focus();
+    await press(page, 'Space');
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await press(page, 'Enter');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(menu).toHaveText('Shop');
+    await press(page, 'Space');
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await press(page, 'Tab');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(page.getByTitle('New Workspace')).toBeFocused();
+  });
+});
+
+test('the model and effort pickers in the chat footer work with the keys', async ({ page }) => {
+  await openTask(page, 'Order export');
+  await page.getByRole('button', { name: 'Allow once' }).first().click();
+  for (const name of ['Model', 'Effort']) {
+    const picker = page.getByRole('combobox', { name, exact: true });
+    await expect(picker).toBeEnabled({ timeout: 10_000 });
+    const before = await picker.innerText();
+    await picker.focus();
+    await press(page, 'Enter');
+    await expect(page.locator('[role=option][data-active=true]')).toContainText(before);
+    await press(page, 'ArrowDown');
+    const next = await page.locator('[role=option][data-active=true] .pk-n').innerText();
+    expect(next).not.toBe(before);
+    await press(page, 'Enter');
+    await expect(picker).toHaveText(next);
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  }
+});
+
+test('side-panel tabs follow the arrow keys, Home and End', async ({ page }) => {
+  await openTask(page, 'Order export');
+  const list = page.getByRole('tablist', { name: 'Task details' });
+  const tab = (name: string) => list.getByRole('tab', { name: new RegExp(`^${name}\\b`) });
+  await expect(tab('Changes')).toHaveAttribute('aria-selected', 'true');
+  await tab('Changes').focus();
+  await press(page, 'ArrowRight');
+  await expect(tab('Review')).toBeFocused();
+  await expect(tab('Review')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab('Changes')).toHaveAttribute('aria-selected', 'false');
+  await expect(page.getByRole('tabpanel', { name: /^Review/ })).toContainText('to agent');
+  await press(page, 'End');
+  await expect(tab('Stats')).toHaveAttribute('aria-selected', 'true');
+  await press(page, 'ArrowRight');
+  await expect(tab('Progress')).toHaveAttribute('aria-selected', 'true');
+  await press(page, 'ArrowLeft', 'Home');
+  await expect(tab('Progress')).toBeFocused();
+  await press(page, 'Tab');
+  await expect(page.getByTitle('Refresh')).toBeFocused();
+});
+
+test.describe('Task tabs', () => {
+  test.beforeEach(async ({ page }) => {
+    await openTask(page, 'Order export');
+    await openTask(page, 'Add login');
+  });
+  const tickets = (page: Page) => page.locator('[data-tab]').getByRole('tab').allInnerTexts();
+
+  test('arrow keys move between tabs, and Enter opens one', async ({ page }) => {
+    const [first, second] = await tickets(page);
+    const board = page.getByRole('tab', { name: 'Board' });
+    await expect(taskTab(page, second)).toHaveAttribute('aria-selected', 'true');
+    await taskTab(page, second).focus();
+    await press(page, 'ArrowLeft');
+    await expect(taskTab(page, first)).toBeFocused();
+    await expect(taskTab(page, second)).toHaveAttribute('aria-selected', 'true');
+    await press(page, 'Enter');
+    await expect(taskTab(page, first)).toHaveAttribute('aria-selected', 'true');
+    await press(page, 'Home');
+    await expect(board).toBeFocused();
+    await press(page, 'ArrowLeft');
+    await expect(taskTab(page, second)).toBeFocused();
+    await press(page, 'ArrowRight', 'Space');
+    await expect(board).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tabpanel', { name: 'Board' })).toBeVisible();
+  });
+
+  test('the close button is reached with Tab, and focus moves on when it is used', async ({ page }) => {
+    const [first, second] = await tickets(page);
+    await taskTab(page, first).focus();
+    await press(page, 'Tab');
+    const close = page.getByRole('button', { name: `Close ${first}` });
+    await expect(close).toBeFocused();
+    await expect(close).toHaveCSS('opacity', '1');
+    await press(page, 'Enter');
+    await expect(taskTab(page, first)).toHaveCount(0);
+    await expect(taskTab(page, second)).toBeFocused();
+    await press(page, 'Delete');
+    await expect(page.locator('[data-tab]')).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Board' })).toBeFocused();
+  });
+
+  test('a screen reader finds the tabs, and only tabs, in the tab list', async ({ page }) => {
+    const client = await page.context().newCDPSession(page);
+    const { nodes } = await client.send('Accessibility.getFullAXTree');
+    const list = nodes.find((n) => n.role?.value === 'tablist' && n.name?.value === 'Open Tasks');
+    const roles = (list?.childIds ?? []).map((id) => nodes.find((n) => n.nodeId === id)?.role?.value as unknown);
+    expect(roles).toEqual(['tab', 'tab', 'tab']);
+  });
+
+  test('a tab still drags to a new place, and dragging does not open it', async ({ page }) => {
+    const [first, second] = await tickets(page);
+    await taskTab(page, first).click();
+    const from = await taskTab(page, second).boundingBox();
+    const to = await taskTab(page, first).boundingBox();
+    if (!from || !to) throw new Error('The tabs are not on screen');
+    await page.mouse.move(from.x + 5, from.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + 6, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(() => tickets(page)).toEqual([second, first]);
+    await expect(taskTab(page, first)).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('a middle click closes a tab without opening it', async ({ page }) => {
+    const [first, second] = await tickets(page);
+    await taskTab(page, first).click({ button: 'middle' });
+    await expect(taskTab(page, first)).toHaveCount(0);
+    await expect(taskTab(page, second)).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+test('segmented controls are radio buttons with arrow keys', async ({ page }) => {
+  const agents = page.getByRole('radiogroup', { name: 'Agent for ghost chats' });
+  await agents.getByRole('radio', { name: 'Copilot' }).focus();
+  await press(page, 'ArrowRight');
+  await expect(agents.getByRole('radio', { name: 'Claude' })).toBeFocused();
+  await expect(agents.getByRole('radio', { name: 'Claude' })).toBeChecked();
+  await expect(agents.getByRole('radio', { name: 'Copilot' })).not.toBeChecked();
+
+  await openTask(page, 'Order export');
+  const layout = page.getByRole('radiogroup', { name: 'Changes layout' });
+  await layout.getByRole('radio', { checked: true }).focus();
+  await press(page, 'ArrowRight');
+  await expect(layout.getByRole('radio', { name: 'List' })).toBeChecked();
+  await press(page, 'ArrowRight');
+  await expect(layout.getByRole('radio', { name: 'Change' })).toBeChecked();
+});
+
+test('the theme is chosen with the arrow keys', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const themes = page.getByRole('radiogroup', { name: 'Theme' });
+  await themes.getByRole('radio', { name: 'Spectrum Neon' }).focus();
+  await press(page, 'ArrowLeft');
+  await expect(themes.getByRole('radio', { name: 'Classic' })).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic');
+});
+
+test('effort in the Models tab is chosen with the arrow keys', async ({ page }) => {
+  await openTask(page, 'Order export');
+  await page.getByRole('button', { name: 'Allow once' }).first().click();
+  await page.getByRole('tab', { name: 'Models' }).click();
+  const effort = page.getByRole('radiogroup', { name: 'Effort' });
+  const current = effort.getByRole('radio', { checked: true });
+  await expect(current).toBeEnabled({ timeout: 10_000 });
+  const before = await current.inputValue();
+  await current.focus();
+  await press(page, 'ArrowRight');
+  await expect.poll(() => current.inputValue()).not.toBe(before);
+  await expect(current).toBeFocused();
+});

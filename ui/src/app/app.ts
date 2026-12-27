@@ -1,10 +1,13 @@
 import { Dashboard } from './dashboard';
 import { ProjectStats } from './project-stats';
 import { Reviews } from './reviews';
-import { Component, inject, signal } from '@angular/core';
+import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { Store } from './store';
 import { PaneNode } from './pane-tree';
 import { Chat } from './chat';
+import { OptionPicker } from './shared/ui/option-picker';
+import { Choice, Segmented } from './shared/ui/segmented';
+import { TabStrip } from './shared/ui/tab-strip';
 import { Unreachable } from './unreachable';
 import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, WorkspaceDialog } from './dialogs';
 
@@ -22,6 +25,9 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
     SettingsDialog,
     InstructionsDialog,
     Unreachable,
+    OptionPicker,
+    Segmented,
+    TabStrip,
   ],
   template: `
     @if (store.bridge.status() === 'unavailable') {
@@ -85,64 +91,18 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
           <aside class="sb">
             <div class="sbh">
               <div class="wsb">
-                <div class="wsm">
-                  <button
-                    class="wsm-b"
-                    aria-haspopup="listbox"
-                    [attr.aria-expanded]="wsOpen()"
-                    title="Switch Workspace"
-                    (click)="wsOpen.set(!wsOpen())"
-                  >
-                    <span class="wsm-n">{{ store.workspace()?.name ?? 'No Workspace' }}</span>
-                    <svg
-                      class="wsm-c"
-                      width="12"
-                      height="12"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.6"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="m4 6 4 4 4-4" />
-                    </svg>
-                  </button>
-                  @if (wsOpen()) {
-                    <div class="wsm-x" (click)="wsOpen.set(false)"></div>
-                    <div class="wsm-l" role="listbox">
-                      @for (w of store.state()?.workspaces ?? []; track w.id) {
-                        <button
-                          class="wsm-i"
-                          role="option"
-                          [class.on]="w.id === store.workspace()?.id"
-                          [attr.aria-selected]="w.id === store.workspace()?.id"
-                          (click)="pick(w.id)"
-                        >
-                          <span class="wsm-t">{{ w.name }}</span>
-                          @if (w.id === store.workspace()?.id) {
-                            <svg
-                              width="12"
-                              height="12"
-                              viewBox="0 0 16 16"
-                              fill="none"
-                              stroke="currentColor"
-                              stroke-width="1.8"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              aria-hidden="true"
-                            >
-                              <path d="m3.5 8.5 3 3 6-7" />
-                            </svg>
-                          }
-                        </button>
-                      } @empty {
-                        <div class="wsm-e mu">No Workspaces yet</div>
-                      }
-                    </div>
-                  }
-                </div>
+                <sy-pick
+                  class="wsm"
+                  look="sidebar"
+                  dir="down"
+                  label="Workspace"
+                  title="Switch Workspace"
+                  fallback="No Workspace"
+                  empty="No Workspaces yet"
+                  [options]="store.state()?.workspaces ?? []"
+                  [value]="store.workspace()?.id"
+                  (picked)="switchWorkspace($event.id)"
+                />
                 <button class="ghost" title="New Workspace" (click)="store.dialog.set('workspace')">+</button>
               </div>
               <label class="srch"
@@ -173,13 +133,13 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
                 >
                   👻 Ghost chat
                 </button>
-                <span class="seg"
-                  ><button [class.on]="store.ghostAgent() === 'copilot'" (click)="store.ghostAgent.set('copilot')">
-                    Copilot</button
-                  ><button [class.on]="store.ghostAgent() === 'claude'" (click)="store.ghostAgent.set('claude')">
-                    Claude
-                  </button></span
-                >
+                <sy-segmented
+                  class="seg"
+                  label="Agent for ghost chats"
+                  [options]="ghostAgents"
+                  [value]="store.ghostAgent()"
+                  (valueChange)="store.ghostAgent.set($event)"
+                />
               </div>
               @for (g of store.ghosts(); track g.id) {
                 <div
@@ -255,27 +215,49 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
             </div>
           </aside>
           <main class="main">
-            <div class="tabs">
-              <button class="tab" [class.on]="store.view() === 'board'" (click)="store.view.set('board')">Board</button>
+            <div class="tabs" syTabStrip #strip>
+              <span role="tablist" aria-label="Open Tasks" [attr.aria-owns]="tabIds()"></span>
+              <div class="tab">
+                <button
+                  class="tab-b"
+                  role="tab"
+                  id="tab-board"
+                  [attr.aria-selected]="tabShown() === 'tab-board'"
+                  [attr.aria-controls]="tabShown() === 'tab-board' ? 'tab-page' : null"
+                  [tabindex]="tabStop() === 'tab-board' ? 0 : -1"
+                  (click)="store.view.set('board')"
+                >
+                  Board
+                </button>
+              </div>
               @for (t of store.openTasks(); track t.id) {
                 <div
                   class="tab"
-                  role="tab"
                   [attr.data-tab]="t.id"
-                  [class.on]="store.view() === 'task' && store.selectedTaskId() === t.id"
                   [class.over]="store.tabOver() === t.id && store.dragging() !== t.id"
-                  (click)="store.open(t)"
                   (auxclick)="$event.button === 1 && store.closeTab(t.id)"
                   (pointerdown)="store.press($event, t.id)"
                 >
-                  <span [class]="'dot ' + store.dot(t)"></span><span class="tl">{{ t.ticket }}</span>
-                  <span
-                    class="x"
-                    role="button"
-                    title="Close tab (the task keeps running)"
-                    (click)="$event.stopPropagation(); store.closeTab(t.id)"
-                    >×</span
+                  <button
+                    class="tab-b"
+                    role="tab"
+                    [id]="'tab-' + t.id"
+                    [attr.aria-selected]="tabShown() === 'tab-' + t.id"
+                    [attr.aria-controls]="tabShown() === 'tab-' + t.id ? 'tab-page' : null"
+                    [tabindex]="tabStop() === 'tab-' + t.id ? 0 : -1"
+                    (click)="store.open(t)"
+                    (keydown.delete)="closeTab(t.id, strip)"
                   >
+                    <span [class]="'dot ' + store.dot(t)"></span><span class="tl">{{ t.ticket }}</span>
+                  </button>
+                  <button
+                    class="x"
+                    title="Close tab (the task keeps running)"
+                    [attr.aria-label]="'Close ' + t.ticket"
+                    (click)="closeTab(t.id, strip)"
+                  >
+                    ×
+                  </button>
                 </div>
               }
               <span class="sp"></span>
@@ -285,7 +267,12 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
                 </button>
               }
             </div>
-            <div class="body">
+            <div
+              class="body"
+              id="tab-page"
+              [attr.role]="tabShown() ? 'tabpanel' : null"
+              [attr.aria-labelledby]="tabShown()"
+            >
               @if (store.view() === 'task' && store.root(); as root) {
                 <sy-node [node]="root" [multi]="store.layout() > 1" />
               } @else if (store.view() === 'ghost' && store.ghostCurrent(); as gt) {
@@ -406,9 +393,38 @@ export class App {
     const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
     return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd';
   }
-  readonly wsOpen = signal(false);
-  pick(id: string) {
-    this.wsOpen.set(false);
-    if (id !== this.store.workspace()?.id) this.store.run('setActiveWorkspace', { id });
+  protected switchWorkspace(id: string): void {
+    void this.store.run('setActiveWorkspace', { id });
+  }
+  protected readonly ghostAgents: readonly Choice<'copilot' | 'claude'>[] = [
+    { id: 'copilot', label: 'Copilot' },
+    { id: 'claude', label: 'Claude' },
+  ];
+
+  /** The id of the tab whose page is showing. Pages opened from the rail, and ghost chats, have no tab. */
+  protected readonly tabShown = computed(() => {
+    const view = this.store.view();
+    if (view === 'board') return 'tab-board';
+    const id = this.store.selectedTaskId();
+    return view === 'task' && this.store.openTasks().some((t) => t.id === id) ? 'tab-' + id : null;
+  });
+  /** The one tab the Tab key stops at; the arrow keys reach the rest. */
+  protected readonly tabStop = computed(() => this.tabShown() ?? 'tab-board');
+  protected readonly tabIds = computed(() =>
+    ['tab-board', ...this.store.openTasks().map((t) => 'tab-' + t.id)].join(' '),
+  );
+  private readonly injector = inject(Injector);
+  /** Closing removes the focused button, so focus moves to the tab that takes its place instead of being lost. */
+  protected closeTab(id: string, strip: HTMLElement): void {
+    const at = this.store.openTasks().findIndex((t) => t.id === id);
+    this.store.closeTab(id);
+    afterNextRender(
+      () => {
+        const tabs = strip.querySelectorAll<HTMLElement>('[role=tab]');
+        // Board comes first, so the Task that followed the closed one is now at + 1.
+        tabs[Math.min(at + 1, tabs.length - 1)].focus();
+      },
+      { injector: this.injector },
+    );
   }
 }

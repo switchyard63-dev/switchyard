@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Segmented } from './shared/ui/segmented';
 import { Store } from './store';
 import {
   Group,
@@ -24,14 +25,16 @@ import { ChangedFileDto, RepoChangesDto } from './types';
  */
 @Component({
   selector: 'sy-changes',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, Segmented],
   template: `
     <div class="chv-tools">
-      <span class="ps-seg" role="group" aria-label="Changes layout">
-        @for (v of views; track v.id) {
-          <button [class.on]="view() === v.id" [title]="v.tip" (click)="setView(v.id)">{{ v.label }}</button>
-        }
-      </span>
+      <sy-segmented
+        class="ps-seg"
+        label="Changes layout"
+        [options]="views"
+        [value]="view()"
+        (valueChange)="setView($event)"
+      />
       <input
         class="chv-q"
         placeholder="Filter files…"
