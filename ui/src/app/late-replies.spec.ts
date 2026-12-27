@@ -2,49 +2,30 @@ import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByRole, getByText, queryByRole, queryByText } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
-import { aChatItem, aFile, anAppState, aTask } from '../testing/fixtures';
+import { aChat, aChatItem, aFile, anAppState, aTask, aTaskRepo } from '../testing/fixtures';
 import { Bridge } from './bridge';
+import { CommandName } from './bridge-commands';
 import { Chat } from './chat';
 import { Documents } from './documents';
 import { Models } from './models';
 import { Reviews } from './reviews';
 import { TaskView } from './task-view';
-import { ChatDto, TaskDto, TaskRepoDto } from './types';
+import { TaskDto } from './types';
 
 /** Replies the test lets go of one at a time, in any order. `held[0]` is the first request made. */
 function hold(
   bridge: FakeBridge,
-  type: string,
+  type: CommandName,
   forTask?: string,
   otherwise: unknown = null,
 ): ((reply: unknown) => void)[] {
   const held: ((reply: unknown) => void)[] = [];
-  bridge.answer(type, (p) => (forTask && p['taskId'] !== forTask ? otherwise : new Promise((r) => held.push(r))));
+  bridge.answer(type, (p) =>
+    forTask && !('taskId' in p && p.taskId === forTask) ? otherwise : new Promise((r) => held.push(r)),
+  );
   return held;
 }
 
-const aRepo = (over: Partial<TaskRepoDto> = {}): TaskRepoDto => ({
-  repoId: 'r1',
-  name: 'web',
-  worktreePath: '/w/web',
-  baseBranch: 'develop',
-  isPrimary: true,
-  merged: false,
-  changed: 0,
-  ahead: 0,
-  uncommitted: false,
-  error: null,
-  ...over,
-});
-const aChat = (over: Partial<ChatDto> = {}): ChatDto => ({
-  state: 'READY',
-  sessionId: 's1',
-  turnStartedAt: 0,
-  error: null,
-  items: [],
-  commands: [],
-  ...over,
-});
 const changed = (path: string) => [{ repoId: 'r1', files: [aFile(path)] }];
 const comment = (taskId: string, text: string) => ({
   id: 'c-' + taskId,
@@ -58,8 +39,8 @@ const comment = (taskId: string, text: string) => ({
 
 // A slow reply must only ever reach the Task it was asked for, whichever Task is on screen by the time it lands.
 describe('Late replies', () => {
-  const a = aTask({ id: 'tA', ticket: 'TB-1', title: 'Alpha', repos: [aRepo()] });
-  const b = aTask({ id: 'tB', ticket: 'TB-2', title: 'Beta', repos: [aRepo()] });
+  const a = aTask({ id: 'tA', ticket: 'TB-1', title: 'Alpha', repos: [aTaskRepo()] });
+  const b = aTask({ id: 'tB', ticket: 'TB-2', title: 'Beta', repos: [aTaskRepo()] });
   let bridge: FakeBridge;
   let page: HTMLElement;
 
@@ -256,8 +237,8 @@ describe('Late replies', () => {
 
   describe('commands that finish after a switch', () => {
     const models = [
-      { id: 'm1', name: 'Swift' },
-      { id: 'm2', name: 'Deep' },
+      { id: 'm1', name: 'Swift', description: null },
+      { id: 'm2', name: 'Deep', description: null },
     ];
 
     for (const [what, component] of [
@@ -353,7 +334,7 @@ describe('Late replies', () => {
         anAppState({
           activeWorkspaceId: 'w1',
           workspaces: [{ id: 'w1', name: 'Shop', repos: [] }],
-          tasks: [{ ...a, repos: [aRepo({ changed: 1 })] }, b],
+          tasks: [{ ...a, repos: [aTaskRepo({ changed: 1 })] }, b],
         }),
       );
       await settle(fixture);

@@ -1,9 +1,10 @@
-import { Service, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Service, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Bridge } from './bridge';
+import { CommandName, Req, Res } from './bridge-commands';
 import { ToolView } from './tool-rows';
 import { DEFAULT_THEME, THEME_KEY, ThemeId, isTheme } from './themes';
 import { CHANGE_VIEW_KEY, ChangeView, isChangeView } from './change-groups';
-import { AppState, CatalogDto, ChatDto, GhostDto, TaskDto, TaskUsageDto } from './types';
+import { AppState, CatalogDto, ChatDto, DailyUsageDto, GhostChat, GhostDto, TaskDto, TaskUsageDto } from './types';
 import {
   MAX_PANES,
   zoneAt,
@@ -81,7 +82,7 @@ export class Store {
     const k = taskId + '/' + name;
     if (this.thumbs()[k] || this.thumbAsked.has(k)) return;
     this.thumbAsked.add(k);
-    const url = await this.run<string | null>('attachmentData', { taskId, name });
+    const url = await this.run('attachmentData', { taskId, name });
     if (url) this.setThumb(taskId, name, url);
   }
   readonly sideTab = signal<{ taskId: string; tab: 'models' | 'repos' } | null>(null);
@@ -149,7 +150,6 @@ export class Store {
   readonly ghostId = signal<string | null>(null);
   readonly ghostAgent = signal<'copilot' | 'claude'>('copilot');
   readonly ghosts = computed(() => this.state()?.ghosts ?? []);
-  /** A stand-in Task so the normal chat view can show a ghost; it has no repos and never leaves the chat. */
   /** A ghost chat is named after what it is about: the start of the first thing you asked. */
   ghostTitle(g: GhostDto): string {
     const first = this.chats()[g.id]?.items.find((i) => i.kind === 'user' && (i.text ?? '').trim());
@@ -163,36 +163,15 @@ export class Store {
       sp = cut.lastIndexOf(' ');
     return (sp > 18 ? cut.slice(0, sp) : cut).replace(/[\s,.;:\-]+$/, '') + '…';
   }
-  ghostTask(g: GhostDto): TaskDto {
-    return {
-      id: g.id,
-      workspaceId: '',
-      ticket: '',
-      title: this.ghostTitle(g),
-      slug: g.id,
-      branch: '',
-      primaryRepoId: '',
-      status: 'IDLE',
-      statusLabel: '',
-      agent: g.agent,
-      agentLabel: g.agentLabel,
-      inTerminal: false,
-      ideDatabase: false,
-      designDir: '',
-      databaseHint: '',
-      readOnlyRepos: [],
-      source: 'chat',
-      unsentComments: 0,
-      repos: [],
-      ghost: true,
-    } as unknown as TaskDto;
+  ghostChat(g: GhostDto): GhostChat {
+    return { ...g, title: this.ghostTitle(g), ghost: true };
   }
   readonly ghostCurrent = computed(() => {
     const g = this.ghosts().find((x) => x.id === this.ghostId());
-    return g ? this.ghostTask(g) : null;
+    return g ? this.ghostChat(g) : null;
   });
   async newGhost() {
-    const r = await this.run<{ id: string }>('ghostOpen', { agent: this.ghostAgent() });
+    const r = await this.run('ghostOpen', { agent: this.ghostAgent() });
     if (r) {
       await this.loadChat(r.id);
       this.ghostId.set(r.id);
@@ -215,14 +194,14 @@ export class Store {
     }
   }
   /** Usage per task (tokens, cost, time), recorded by the plugin across sessions and restarts. */
-  readonly projectDaily = signal<Record<string, Partial<TaskUsageDto>>>({});
+  readonly projectDaily = signal<Record<string, DailyUsageDto>>({});
   async loadProjectDaily() {
-    const u = await this.run<Record<string, Partial<TaskUsageDto>>>('dailyStats', {});
+    const u = await this.run('dailyStats', {});
     if (u) this.projectDaily.set(u);
   }
   readonly projectUsage = signal<Record<string, TaskUsageDto>>({});
   async loadProjectUsage() {
-    const u = await this.run<Record<string, TaskUsageDto>>('projectStats', {});
+    const u = await this.run('projectStats', {});
     if (u) this.projectUsage.set(u);
   }
   readonly sidebar = signal(true);
@@ -234,7 +213,7 @@ export class Store {
     if (this.catalogLoading() || (this.catalog() && !refresh)) return;
     this.catalogLoading.set(true);
     try {
-      const c = await this.run<CatalogDto>('modelCatalog', { refresh });
+      const c = await this.run('modelCatalog', { refresh });
       if (c) this.catalog.set(c);
     } finally {
       this.catalogLoading.set(false);
@@ -319,7 +298,7 @@ export class Store {
     const w = /^\/(clear|new)\s*$/i.exec(msg.text)?.[1]?.toLowerCase();
     if (w && !msg.images.length && !(this.chats()[taskId]?.commands ?? []).some((c) => c.name.toLowerCase() === w)) {
       try {
-        const c = await this.run<ChatDto>('chatOpen', { taskId, fresh: true });
+        const c = await this.run('chatOpen', { taskId, fresh: true });
         if (c) this.chats.update((m) => ({ ...m, [taskId]: c }));
       } finally {
         this.flushing.delete(taskId);
@@ -391,8 +370,9 @@ export class Store {
         if (list.length && chats[id]?.state === 'READY' && !this.flushing.has(id) && !this.held.has(id)) this.flush(id);
       }
     });
-    this.bridge.on('state', (s: AppState) => this.setState(s));
-    this.bridge.on('chat', (m: { taskId: string; chat: ChatDto }) => this.setChat(m.taskId, m.chat));
+    const gone = inject(DestroyRef);
+    gone.onDestroy(this.bridge.on('state', (s) => this.setState(s)));
+    gone.onDestroy(this.bridge.on('chat', (m) => this.setChat(m.taskId, m.chat)));
     // Runs when the IDE connects, however late that is.
     effect(() => {
       if (this.bridge.status() === 'ready') untracked(() => this.bridge.state().then((s) => this.setState(s)));
@@ -413,13 +393,14 @@ export class Store {
   }
 
   async loadChat(taskId: string) {
-    const chat = await this.run<ChatDto>('chatGet', { taskId });
+    const chat = await this.run('chatGet', { taskId });
     if (chat) this.setChat(taskId, chat);
   }
 
-  async run<T>(type: string, payload: Record<string, unknown> = {}, ok?: string): Promise<T | undefined> {
+  /** Sends a command and shows its error, or [ok] when it worked. Undefined means it failed. */
+  async run<K extends CommandName>(type: K, payload: Req<K>, ok?: string): Promise<Res<K> | undefined> {
     try {
-      const r = await this.bridge.call<T>(type, payload);
+      const r = await this.bridge.call(type, payload);
       if (ok) this.say(ok);
       return r;
     } catch (e) {
@@ -624,17 +605,19 @@ export class Store {
   }
 
   private static loadTree(): TreeNode | null {
-    const ok = (n: any, depth = 0): boolean =>
-      !!n &&
-      depth < 5 &&
-      ((n.t === 'leaf' && typeof n.id === 'string') ||
-        (n.t === 'split' &&
-          (n.dir === 'h' || n.dir === 'v') &&
-          typeof n.ratio === 'number' &&
-          ok(n.a, depth + 1) &&
-          ok(n.b, depth + 1)));
+    const ok = (v: unknown, depth = 0): v is TreeNode => {
+      if (typeof v !== 'object' || v === null || depth >= 5) return false;
+      const n: Partial<Record<string, unknown>> = { ...v };
+      return n['t'] === 'leaf'
+        ? typeof n['id'] === 'string'
+        : n['t'] === 'split' &&
+            (n['dir'] === 'h' || n['dir'] === 'v') &&
+            typeof n['ratio'] === 'number' &&
+            ok(n['a'], depth + 1) &&
+            ok(n['b'], depth + 1);
+    };
     try {
-      const v = JSON.parse(localStorage.getItem('switchyard.tree') ?? 'null');
+      const v: unknown = JSON.parse(localStorage.getItem('switchyard.tree') ?? 'null');
       return ok(v) && leaves(v).length <= MAX_PANES ? v : null;
     } catch {
       return null;
@@ -643,7 +626,7 @@ export class Store {
 
   private static loadTabs(): string[] {
     try {
-      const v = JSON.parse(localStorage.getItem('switchyard.tabs') ?? '[]');
+      const v: unknown = JSON.parse(localStorage.getItem('switchyard.tabs') ?? '[]');
       return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
     } catch {
       return [];

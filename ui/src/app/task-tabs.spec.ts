@@ -25,7 +25,6 @@ describe('Task tabs', () => {
       )
       .answer('getChanges', [])
       .answer('getComments', [])
-      .answer('listComments', [])
       .answer('fileProgress', null)
       .answer('chatGet', null)
       .answer('chatOpen', null);

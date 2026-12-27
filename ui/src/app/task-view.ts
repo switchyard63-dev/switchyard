@@ -6,6 +6,7 @@ import { DialogShell } from './dialog-shell';
 import { Documents } from './documents';
 import { Models } from './models';
 import { ReplyOrder } from './reply-order';
+import { DurationPipe } from './shared/format/duration';
 import { Stats } from './stats';
 import { Subagents } from './subagents';
 import { Store } from './store';
@@ -17,7 +18,21 @@ type SideTab = (typeof SIDE_TABS)[number];
 @Component({
   selector: 'sy-task',
   host: { style: 'display:flex;flex:1;min-width:0;min-height:0' },
-  imports: [Changes, Chat, DialogShell, Documents, Models, Stats, Subagents, Tab, TabContent, TabList, TabPanel, Tabs],
+  imports: [
+    Changes,
+    Chat,
+    DialogShell,
+    Documents,
+    Models,
+    Stats,
+    Subagents,
+    DurationPipe,
+    Tab,
+    TabContent,
+    TabList,
+    TabPanel,
+    Tabs,
+  ],
   template: ` <section class="agent" style="padding:0;gap:0;overflow:hidden">
       <div
         class="bar"
@@ -89,9 +104,10 @@ type SideTab = (typeof SIDE_TABS)[number];
       @if (designUrl()) {
         <div class="bar" style="padding:8px 28px">
           <input
+            #page
             style="flex:1"
             [value]="designUrl()"
-            (input)="designUrl.set($any($event.target).value)"
+            (input)="designUrl.set(page.value)"
             placeholder="Page URL"
           /><button class="ghost" title="Cancel" (click)="designUrl.set('')">Cancel</button>
         </div>
@@ -187,33 +203,36 @@ type SideTab = (typeof SIDE_TABS)[number];
                         >Set up once <span class="mu">runs the first time only, in this task's worktree</span></label
                       >
                       <textarea
+                        #setupBox
                         class="rn-ta"
                         [id]="'rs-' + r.repoId"
                         [rows]="rows(r.repoId, 's')"
                         placeholder="One command per line, for example&#10;pnpm install"
                         [value]="draft(r.repoId, 's')"
-                        (input)="setDraft(r.repoId, 's', $any($event.target).value)"
+                        (input)="setDraft(r.repoId, 's', setupBox.value)"
                       ></textarea>
                       <label class="rn-l" [for]="'rc-' + r.repoId"
                         >Run every time
                         <span class="mu">one command per line, in order; it stops if one fails</span></label
                       >
                       <textarea
+                        #commandBox
                         class="rn-ta"
                         [id]="'rc-' + r.repoId"
                         [rows]="rows(r.repoId, 'c')"
                         placeholder="One command per line, for example&#10;pnpm build&#10;pnpm run dev"
                         [value]="draft(r.repoId, 'c')"
-                        (input)="setDraft(r.repoId, 'c', $any($event.target).value)"
+                        (input)="setDraft(r.repoId, 'c', commandBox.value)"
                       ></textarea>
                       <label class="rn-l" [for]="'ru-' + r.repoId"
                         >Browser address <span class="mu">optional, opened once the app answers</span></label
                       >
                       <input
+                        #urlBox
                         [id]="'ru-' + r.repoId"
                         placeholder="for example http://localhost:4200"
                         [value]="draft(r.repoId, 'u') || (r.running ? (r.runUrl ?? '') : '')"
-                        (input)="setDraft(r.repoId, 'u', $any($event.target).value)"
+                        (input)="setDraft(r.repoId, 'u', urlBox.value)"
                       />
                       <div class="rn-b">
                         @if (r.running) {
@@ -284,7 +303,7 @@ type SideTab = (typeof SIDE_TABS)[number];
                   <div class="pg-bar"><i [style.width.%]="p.pct"></i></div>
                   @if (p.eta !== null && p.done < p.total) {
                     <div class="pg-eta">
-                      About {{ fmt(p.eta) }} left
+                      About {{ p.eta | duration }} left
                       <span class="mu"
                         >· rough, from the {{ p.sample }} finished {{ p.sample === 1 ? 'step' : 'steps' }}</span
                       >
@@ -310,7 +329,7 @@ type SideTab = (typeof SIDE_TABS)[number];
                         }}</span>
                         <span class="pg-tx">{{ s.text }}</span>
                         @if (s.ms !== null) {
-                          <span class="mu pg-t">{{ fmt(s.ms) }}</span>
+                          <span class="mu pg-t">{{ s.ms | duration }}</span>
                         }
                       </div>
                     }
@@ -572,12 +591,6 @@ export class TaskView {
       })),
     };
   });
-  fmt(ms: number) {
-    const s = Math.round(ms / 1000);
-    if (s < 60) return s + 's';
-    const m = Math.round(s / 60);
-    return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
-  }
   readonly designUrl = signal('');
   /** Whether the discard confirmation is open. This view is reused when another Task is selected, and that must close it. */
   readonly confirmDiscard = linkedSignal({ source: this.taskId, computation: () => false });
@@ -607,7 +620,7 @@ export class TaskView {
       return;
     }
     const isNewest = this.order.ask('progress ' + id);
-    const r = await this.store.run<FileProgressDto | null>('fileProgress', { taskId: id });
+    const r = await this.store.run('fileProgress', { taskId: id });
     if (this.task().id === id && isNewest()) this.fileProg.set(r ?? null);
   }
   openStep(s: { path: string; line: number }) {
@@ -767,7 +780,7 @@ export class TaskView {
     const key = this.task().id + '/' + id;
     if (this.asked.has(key) || this.cmd(id)) return;
     this.asked.add(key);
-    const g = await this.store.run<{ command: string; url: string; source: string } | null>('detectRun', {
+    const g = await this.store.run('detectRun', {
       taskId: this.task().id,
       repoId: id,
     });
@@ -808,11 +821,11 @@ export class TaskView {
   async load() {
     const id = this.task().id;
     const newestChanges = this.order.ask('changes ' + id);
-    const changes = await this.store.run<RepoChangesDto[]>('getChanges', { taskId: id });
+    const changes = await this.store.run('getChanges', { taskId: id });
     if (this.task().id !== id) return;
     if (newestChanges()) this.changes.set(changes ?? []);
     const newestComments = this.order.ask('comments ' + id);
-    const comments = await this.store.run<CommentDto[]>('getComments', { taskId: id });
+    const comments = await this.store.run('getComments', { taskId: id });
     if (this.task().id === id && newestComments()) this.comments.set(comments ?? []);
   }
   via() {
@@ -820,7 +833,7 @@ export class TaskView {
   }
   async setDesign() {
     const taskId = this.task().id;
-    const r = await this.store.run<{ path: string } | null>('pickFolder');
+    const r = await this.store.run('pickFolder', {});
     if (r)
       await this.store.run(
         'setDesignDir',
@@ -832,7 +845,7 @@ export class TaskView {
     this.store.run('setDesignDir', { taskId: this.task().id, path: '' }, 'Design folder removed.');
   }
   backToChat() {
-    this.store.run<unknown>('chatOpen', { taskId: this.task().id, fresh: false });
+    this.store.run('chatOpen', { taskId: this.task().id, fresh: false });
   }
   terminal() {
     this.store.run('openTask', { taskId: this.task().id, mode: 'auto' });
@@ -845,7 +858,7 @@ export class TaskView {
     this.load();
   }
   async send() {
-    const r = await this.store.run<{ via: string }>('sendReview', { taskId: this.task().id });
+    const r = await this.store.run('sendReview', { taskId: this.task().id });
     if (r)
       this.store.say(
         r.via === 'chat'

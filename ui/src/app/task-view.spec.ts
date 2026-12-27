@@ -129,7 +129,7 @@ describe('TaskView', () => {
     const bridge = new FakeBridge()
       .answer('chatGet', { state: 'READY', sessionId: 's1', turnStartedAt: 0, error: null, items: [], commands: [] })
       .answer('getChanges', [])
-      .answer('listComments', [])
+      .answer('getComments', [])
       .answer('fileProgress', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     const before = vi.getTimerCount();

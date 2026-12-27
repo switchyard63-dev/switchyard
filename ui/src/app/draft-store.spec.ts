@@ -14,7 +14,7 @@ import { aChatItem, anAppState, aTask } from '../testing/fixtures';
 import { Bridge } from './bridge';
 import { Chat } from './chat';
 import { Store } from './store';
-import { ChatDto, GhostDto, TaskDto } from './types';
+import { ChatDto, ChatSubject, GhostDto } from './types';
 
 // One chat component is reused for every Task, so these tests switch the Task under it, as clicking another tab does.
 describe('Unsent messages', () => {
@@ -33,6 +33,7 @@ describe('Unsent messages', () => {
     turnStartedAt: 0,
     error: null,
     commands: [],
+    sides: {},
     items: [
       aChatItem({ id: 'm1', text: 'I changed the form' }),
       aChatItem({
@@ -40,7 +41,7 @@ describe('Unsent messages', () => {
         kind: 'tool',
         title: 'npm test',
         output: '12 passed',
-        diffs: [{ path: 'src/form.ts', added: 1, removed: 0, isNew: false, lines: [{ t: '+', text: 'x' }] }],
+        diffs: [{ path: 'src/form.ts', line: 1, added: 1, removed: 0, isNew: false, lines: [{ t: '+', text: 'x' }] }],
       }),
     ],
   };
@@ -59,13 +60,13 @@ describe('Unsent messages', () => {
     await show(a);
   });
 
-  async function show(task: TaskDto): Promise<void> {
+  async function show(task: ChatSubject): Promise<void> {
     fixture = TestBed.createComponent(Chat);
     fixture.componentRef.setInput('task', task);
     page = fixture.nativeElement;
     await settle(fixture);
   }
-  async function switchTo(task: TaskDto): Promise<void> {
+  async function switchTo(task: ChatSubject): Promise<void> {
     fixture.componentRef.setInput('task', task);
     await settle(fixture);
   }
@@ -135,7 +136,7 @@ describe('Unsent messages', () => {
   });
 
   it('stay with the ghost chat they were written in', async () => {
-    const [one, two] = ghosts.map((g) => TestBed.inject(Store).ghostTask(g));
+    const [one, two] = ghosts.map((g) => TestBed.inject(Store).ghostChat(g));
     await switchTo(one);
     await fillBox();
     await switchTo(two);
@@ -220,7 +221,7 @@ describe('Unsent messages', () => {
     expect(comment()!.value).toBe('use a constant');
     await press('Send to agent');
     expect(bridge.callsTo('chatSend')).toMatchObject([
-      { taskId: 'a', text: 'Change request for src/form.ts:\nuse a constant' },
+      { taskId: 'a', text: 'Change request for src/form.ts (around line 1):\nuse a constant' },
     ]);
     expect(comment()).toBeNull();
   });
@@ -248,7 +249,7 @@ describe('Unsent messages', () => {
     ['its Task is discarded', a, anAppState({ tasks: [b], ghosts })],
     [
       'its ghost chat is closed',
-      { ...a, id: 'ghost-1', ghost: true },
+      { id: 'ghost-1', agentLabel: 'GitHub Copilot CLI', ghost: true },
       anAppState({ tasks: [a, b], ghosts: [ghosts[1]] }),
     ],
   ])('are dropped when %s, with any file still being read', async (_when, task, without) => {

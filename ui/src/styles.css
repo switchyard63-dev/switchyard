@@ -29,6 +29,14 @@
   --ok: #7fb592;
   --er: #c98383;
   --warn: #d9b866;
+  /* Task statuses. Every dot, bar and heading that stands for a status uses these; shared/format/status-colour.ts names them. */
+  --status-working: var(--blue2);
+  --status-waiting: var(--warn);
+  --status-ready: #a78bfa;
+  --status-done: var(--ok);
+  --status-error: var(--er);
+  --status-stopped: #6b6b6b;
+  --status-idle: #8a8a8a;
 }
 * {
   box-sizing: border-box;
@@ -406,7 +414,7 @@ code,
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--acc);
+  background: var(--status-stopped);
   display: block;
 }
 .dot.WORKING {
@@ -418,16 +426,16 @@ code,
   animation: spin 1s linear infinite;
 }
 .dot.WAITING {
-  background: var(--warn);
+  background: var(--status-waiting);
 }
 .dot.DONE {
-  background: var(--ok);
+  background: var(--status-done);
 }
 .dot.ERROR {
-  background: var(--er);
+  background: var(--status-error);
 }
 .dot.IDLE {
-  background: var(--mfg);
+  background: var(--status-idle);
 }
 @keyframes spin {
   to {
@@ -3218,7 +3226,7 @@ html {
   font-size: 11px;
 }
 .dot.READY {
-  background: #a78bfa;
+  background: var(--status-ready);
 }
 .doc .src {
   font-style: normal;
@@ -4530,28 +4538,28 @@ html[data-theme='neon'] {
 }
 :where(html[data-theme='neon']) .sec:has(+ .trow.unread),
 :where(html[data-theme='neon']) .sec:has(+ .trow.unread) .n {
-  color: #ffb020;
+  color: var(--status-waiting);
 }
 :where(html[data-theme='neon']) .sec:has(+ .trow .dot.WORKING),
 :where(html[data-theme='neon']) .sec:has(+ .trow .dot.WORKING) .n {
-  color: #3d8bff;
+  color: var(--status-working);
 }
 :where(html[data-theme='neon']) .sec:has(+ .trow .dot.DONE),
 :where(html[data-theme='neon']) .sec:has(+ .trow .dot.DONE) .n {
-  color: #19e68c;
+  color: var(--status-done);
 }
 :where(html[data-theme='neon']) .trow {
   border-left: 3px solid transparent;
 }
 :where(html[data-theme='neon']) .trow.unread {
-  border-left-color: #ffb020;
+  border-left-color: var(--status-waiting);
   background: rgba(255, 176, 32, 0.06);
 }
 :where(html[data-theme='neon']) .trow:has(.dot.WORKING) {
-  border-left-color: #3d8bff;
+  border-left-color: var(--status-working);
 }
 :where(html[data-theme='neon']) .trow:has(.dot.DONE) {
-  border-left-color: #19e68c;
+  border-left-color: var(--status-done);
 }
 :where(html[data-theme='neon']) .trow.on {
   background: rgba(61, 139, 255, 0.16) !important;
@@ -4562,12 +4570,6 @@ html[data-theme='neon'] {
 }
 :where(html[data-theme='neon']) .trow:hover {
   background: rgba(61, 139, 255, 0.08);
-}
-:where(html[data-theme='neon']) .dot.WAITING {
-  background: #ffb020;
-}
-:where(html[data-theme='neon']) .dot.DONE {
-  background: #19e68c;
 }
 :where(html[data-theme='neon']) .rail .mark {
   border-color: #3d8bff;

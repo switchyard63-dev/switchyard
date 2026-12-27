@@ -1,22 +1,21 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getAllByRole, getByRole, queryByRole } from '@testing-library/dom';
 import { settle } from '../../../testing/fake-bridge';
-import { ModelOpt } from '../../types';
-import { OptionPicker } from './option-picker';
+import { OptionPicker, PickerOption } from './option-picker';
 
-const models: ModelOpt[] = [
+const models: PickerOption[] = [
   { id: 'opus', name: 'Opus', description: 'Slow and careful' },
   { id: 'sonnet', name: 'Sonnet' },
   { id: 'haiku', name: 'Haiku' },
 ];
 
 describe('OptionPicker', () => {
-  let fixture: ComponentFixture<OptionPicker>;
+  let fixture: ComponentFixture<OptionPicker<PickerOption>>;
   let page: HTMLElement;
   let picked: string[];
 
   beforeEach(async () => {
-    fixture = TestBed.createComponent(OptionPicker);
+    fixture = TestBed.createComponent(OptionPicker<PickerOption>);
     page = fixture.nativeElement as HTMLElement;
     document.body.append(page);
     fixture.componentRef.setInput('label', 'Model');

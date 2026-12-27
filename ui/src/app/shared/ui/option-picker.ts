@@ -1,7 +1,12 @@
 import { Component, afterRenderEffect, computed, input, output, signal, viewChild } from '@angular/core';
 import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
 import { Listbox, Option } from '@angular/aria/listbox';
-import { ModelOpt } from '../../types';
+
+export interface PickerOption {
+  id: string;
+  name: string;
+  description?: string | null;
+}
 
 /**
  * A themed dropdown that follows the ARIA "select-only combobox" pattern. Focus stays on the button; the arrow keys, Home, End and typing
@@ -100,8 +105,8 @@ import { ModelOpt } from '../../types';
       </div>
     </ng-template>`,
 })
-export class OptionPicker {
-  readonly options = input.required<readonly ModelOpt[]>();
+export class OptionPicker<T extends PickerOption> {
+  readonly options = input.required<readonly T[]>();
   readonly value = input<string | null | undefined>(null);
   /** What is being picked, for screen readers: the button itself only shows the current choice. */
   readonly label = input.required<string>();
@@ -112,7 +117,7 @@ export class OptionPicker {
   readonly disabled = input(false);
   readonly dir = input<'up' | 'down'>('up');
   readonly look = input<'footer' | 'sidebar'>('footer');
-  readonly picked = output<ModelOpt>();
+  readonly picked = output<T>();
 
   protected readonly open = signal(false);
   /** The option the keys are on gets an outline, but only for people using the keys. */
