@@ -28,7 +28,7 @@
   }
   @for (row of rows(); track row.key) {
     @if (row.run; as run) {
-      <ng-container [ngTemplateOutlet]="runTpl()" [ngTemplateOutletContext]="{ run, last: row.last }" />
+      <sy-tool-run [chatId]="chatId()" [agentLabel]="task().agentLabel" [run]="run" [active]="row.last && busy()" />
     } @else if (row.it; as it) {
       @switch (it.kind) {
         @case ('user') {
@@ -79,7 +79,7 @@
           }
         }
         @case ('tool') {
-          <ng-container [ngTemplateOutlet]="toolTpl()" [ngTemplateOutletContext]="{ it }" />
+          <sy-tool-call [chatId]="chatId()" [agentLabel]="task().agentLabel" [call]="it" />
         }
       }
     }

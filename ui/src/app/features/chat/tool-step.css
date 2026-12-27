@@ -1,0 +1,107 @@
+/* --dot colours the timeline. It is the same in every theme. */
+:host {
+  display: block;
+  max-width: 880px;
+}
+:host(.k-read) {
+  --kind: var(--kind-read);
+  --dot: #7ea8ff;
+}
+:host(.k-find) {
+  --kind: var(--kind-find);
+  --dot: #e58fb3;
+}
+:host(.k-edit) {
+  --kind: var(--kind-edit);
+  --dot: #e0b25a;
+}
+:host(.k-new) {
+  --kind: var(--kind-new);
+  --dot: #7fcf94;
+}
+:host(.k-run) {
+  --kind: var(--kind-run);
+  --dot: #b79cf0;
+}
+:host(.k-web) {
+  --kind: var(--kind-web);
+  --dot: #5fc9e8;
+}
+:host(.fail) {
+  --dot: #e08a8a;
+}
+.stpb {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.stpb:hover {
+  background: var(--hov, #ffffff0a);
+}
+.ts {
+  align-self: center;
+}
+.sic {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  color: var(--kind, inherit);
+}
+.sv {
+  flex: none;
+  font-weight: 600;
+}
+.stg {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+:host(.fail) .stg {
+  color: #e08a8a;
+}
+.stpd {
+  padding: 2px 12px 8px 34px;
+}
+
+:host(.tl) .stpb {
+  padding: 3px 8px;
+  position: relative;
+}
+:host(.tl) .stpb::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 7px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--dot, var(--bd2));
+}
+:host(.tl:not(.k-other)) .stpb::before,
+:host(.tl.fail) .stpb::before {
+  background: color-mix(in srgb, var(--dot) 20%, transparent);
+}
+:host(.tl) .sic {
+  display: none;
+}
+/* The dot on the line shows the status here, so this one is only for screen readers. */
+:host(.tl) .ts {
+  position: absolute;
+  clip-path: inset(50%);
+}
+:host(.tl) .stpd {
+  padding-left: 20px;
+}

@@ -221,3 +221,59 @@ test('effort in the Models tab is chosen with the arrow keys', async ({ page }) 
   await expect.poll(() => current.inputValue()).not.toBe(before);
   await expect(current).toBeFocused();
 });
+
+test('a run, a step in it and a comment on a change are opened with the keys', async ({ page }) => {
+  await openTask(page, 'Order export');
+  const feed = page.getByRole('log', { name: 'Conversation' });
+  const run = feed.getByRole('button', { name: /^Explored/ });
+  await expect(run).toHaveAttribute('aria-expanded', 'true');
+  await run.focus();
+  await press(page, 'Enter');
+  await expect(run).toHaveAttribute('aria-expanded', 'false');
+  await press(page, 'Space');
+  await expect(run).toHaveAttribute('aria-expanded', 'true');
+
+  const step = feed.getByRole('button', { name: /^Edited orders\.ts/ });
+  await expect(step).toHaveAttribute('aria-expanded', 'false');
+  await step.focus();
+  await press(page, 'Enter');
+  await expect(step).toHaveAttribute('aria-expanded', 'true');
+  await expect(step).toBeFocused();
+
+  // The next stops are the call itself, "Open at line" and "Comment".
+  await press(page, 'Tab', 'Tab', 'Tab', 'Enter');
+  const box = page.getByRole('textbox', { name: 'What should the agent change in routes/orders.ts?' });
+  await expect(box).toBeVisible();
+  await press(page, 'Tab');
+  await expect(box).toBeFocused();
+  await page.keyboard.type('Use a constant');
+  await press(page, 'Control+Enter');
+  await expect(page.locator('.qm')).toContainText('Use a constant');
+});
+
+test('an attachment that is not a picture opens with the keys', async ({ page }) => {
+  await openTask(page, 'Order export');
+  await page.evaluate(() => {
+    interface Mock {
+      opened: unknown[];
+      chatFor(id: string): { items: Record<string, unknown>[] };
+      emit(event: string, payload: unknown): void;
+      handle(type: string, payload: unknown): Promise<unknown>;
+    }
+    const mock = (window as unknown as { __mock: Mock }).__mock;
+    mock.opened = [];
+    const handle = mock.handle.bind(mock);
+    mock.handle = (type, payload) => {
+      if (type === 'openAttachment') mock.opened.push(payload);
+      // The plugin sends no picture for a PDF; the mock would.
+      return type === 'attachmentData' ? Promise.resolve(null) : handle(type, payload);
+    };
+    const chat = mock.chatFor('t2');
+    chat.items.push({ ...chat.items[0], id: 'pdf', kind: 'user', text: 'See\n📎 plan.pdf' });
+    mock.emit('chat', { taskId: 't2', chat });
+  });
+  await page.getByRole('button', { name: /plan\.pdf/ }).focus();
+  await press(page, 'Enter');
+  const opened = () => page.evaluate(() => (window as unknown as { __mock: { opened: unknown[] } }).__mock.opened);
+  await expect.poll(opened).toEqual([{ taskId: 't2', name: 'plan.pdf' }]);
+});

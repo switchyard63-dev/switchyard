@@ -150,10 +150,17 @@ export function summarise(run: Run): string {
   return s[0].toUpperCase() + s.slice(1);
 }
 
+export const kindOf = (part: RunPart): ChipKind => (part.step ? part.step.k : 'think');
+
+/** A tool call's status in a word, for those who cannot see its dot. */
+export function statusName(status: string): string {
+  return status === 'failed' ? 'Failed' : status === 'completed' ? 'Done' : 'Running';
+}
+
 export function counts(run: Run): { k: ChipKind; n: number }[] {
   const c = new Map<ChipKind, number>();
   for (const p of run.parts) {
-    const k: ChipKind = p.step ? p.step.k : 'think';
+    const k = kindOf(p);
     c.set(k, (c.get(k) ?? 0) + 1);
   }
   return KIND_ORDER.filter((k) => c.has(k)).map((k) => ({ k, n: c.get(k)! }));

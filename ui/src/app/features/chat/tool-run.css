@@ -1,0 +1,139 @@
+:host {
+  display: block;
+}
+.trf {
+  flex: none;
+  color: #e08a8a;
+  font-size: 11.5px;
+}
+
+/* Summary: a card */
+.trun {
+  border: 1px solid var(--run-bd);
+  border-radius: 10px;
+  background: var(--card);
+  max-width: 880px;
+  margin: 6px 0;
+  overflow: hidden;
+  /* The rounded box cuts off what sticks out of it. */
+  --focus-offset: -2px;
+}
+.trh {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  text-align: left;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.trun.open .chev {
+  transform: rotate(90deg);
+}
+.trs {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trh .mu {
+  flex: none;
+}
+.trb {
+  border-top: 1px solid var(--bd);
+  padding: 4px 0;
+  --thought-pad: 3px 12px;
+}
+
+/* Timeline: a line with a dot per step */
+.ttl {
+  margin: 8px 0 8px 14px;
+  border-left: 2px solid var(--bd2);
+  padding-left: 6px;
+  max-width: 860px;
+  --thought-pad: 2px 8px;
+}
+
+/* Chips: a count per kind of step */
+.tch {
+  margin: 8px 0 8px 3px;
+  max-width: 880px;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.chip2 {
+  --kc: var(--mfg);
+  gap: 5px;
+  background: color-mix(in srgb, var(--kc) 14%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--kc) 38%, transparent);
+  border-radius: 999px;
+  padding: 3px 11px;
+  font-size: 12px;
+  color: var(--fg);
+}
+.chip2:hover {
+  background: color-mix(in srgb, var(--kc) 24%, var(--card));
+}
+.chip2[aria-expanded='true'] {
+  border-color: var(--kc);
+  background: color-mix(in srgb, var(--kc) 30%, var(--card));
+}
+:host-context(html[data-theme='neon']) .chip2 {
+  color: var(--kt, var(--fg));
+}
+.ci {
+  color: var(--kc);
+}
+.chip2 b {
+  font-weight: 600;
+}
+.k-read {
+  --kt: var(--kind-read);
+  --kc: var(--chip-read);
+}
+.k-find {
+  --kt: var(--kind-find);
+  --kc: var(--chip-find);
+}
+.k-edit {
+  --kt: var(--kind-edit);
+  --kc: var(--kind-edit);
+}
+.k-new {
+  --kt: var(--kind-new);
+  --kc: var(--kind-new);
+}
+.k-run {
+  --kt: var(--kind-run);
+  --kc: var(--chip-run);
+}
+.k-web {
+  --kt: var(--kind-web);
+  --kc: var(--kind-web);
+}
+.tcl {
+  margin-top: 6px;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 4px 0;
+}
+.tnow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--mfg);
+  font-size: 12px;
+  margin-top: 6px;
+  padding-left: 2px;
+}

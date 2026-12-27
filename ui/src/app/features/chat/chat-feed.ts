@@ -12,7 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { ChatItemDto, ChatSubject, SideDto, isInterruption } from '../../core/models/chat';
+import { ChatItemDto, ChatSubject, SideDto, isBusy, isInterruption } from '../../core/models/chat';
 import { ChatStore } from '../../core/state/chat-store';
 import { Clock } from '../../core/state/clock';
 import { DraftStore } from '../../core/state/draft-store';
@@ -23,7 +23,9 @@ import { ImagePreview } from '../../shared/ui/image-preview';
 import { AgentMessage } from './agent-message';
 import { firstWords } from './first-words';
 import { Thought } from './thought';
-import { Row, Run, groupRows } from './tool-rows';
+import { ToolCall } from './tool-call';
+import { Row, groupRows } from './tool-rows';
+import { ToolRun } from './tool-run';
 import { UserMessage } from './user-message';
 
 /** What the feed hands to the template that draws the side thread under an agent message. */
@@ -45,7 +47,7 @@ function isWorthShowing(it: ChatItemDto): boolean {
  */
 @Component({
   selector: 'sy-chat-feed',
-  imports: [NgTemplateOutlet, AgentMessage, ElapsedPipe, ImagePreview, Thought, UserMessage],
+  imports: [NgTemplateOutlet, AgentMessage, ElapsedPipe, ImagePreview, Thought, ToolCall, ToolRun, UserMessage],
   templateUrl: './chat-feed.html',
   styleUrl: './chat-feed.css',
 })
@@ -58,8 +60,6 @@ export class ChatFeed {
   readonly task = input.required<ChatSubject>();
   /** Draws the side thread of an agent message, or nothing when it has none. */
   readonly thread = input.required<TemplateRef<ThreadContext>>();
-  readonly toolTpl = input.required<TemplateRef<{ it: ChatItemDto }>>();
-  readonly runTpl = input.required<TemplateRef<{ run: Run; last: boolean }>>();
   /** The user wants the agent started, or with `fresh` a new conversation. */
   readonly started = output<{ fresh: boolean }>();
   /** The user wants to ask about the agent message with this ID. */
@@ -68,6 +68,7 @@ export class ChatFeed {
   protected readonly chatId = computed(() => this.task().id);
   protected readonly chat = computed(() => this.chats.of(this.chatId()));
   protected readonly now = inject(Clock).everySecond(() => this.chat()?.state === 'WORKING');
+  protected readonly busy = computed(() => isBusy(this.chat()?.state));
   protected readonly notRunning = computed(() => {
     const chat = this.chat();
     return !chat || (chat.state === 'STOPPED' && !chat.items.length);

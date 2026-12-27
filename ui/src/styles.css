@@ -47,6 +47,18 @@
   --status-idle: #8a8a8a;
   /* The "Working for" line in a chat. */
   --working-fg: var(--mfg);
+  /* What a step in a chat did. The --chip ones are for tints, which are too dark for text in some themes. */
+  --kind-read: #7ea8ff;
+  --kind-find: #e58fb3;
+  --kind-edit: #e0b25a;
+  --kind-new: #7fcf94;
+  --kind-run: #b79cf0;
+  --kind-web: #5fc9e8;
+  --chip-read: var(--kind-read);
+  --chip-find: var(--kind-find);
+  --chip-run: var(--kind-run);
+  /* The edge of a summary card. */
+  --run-bd: var(--bd);
 }
 * {
   box-sizing: border-box;
@@ -70,8 +82,6 @@ body {
 /* These cut off what sticks out of them, so their controls get the ring on the inside. */
 .seg,
 .ps-seg,
-.trun,
-.tool,
 .pst {
   --focus-offset: -2px;
 }
@@ -935,33 +945,6 @@ pre {
   white-space: pre;
   max-height: 280px;
 }
-.tool {
-  border: 1px solid var(--bd);
-  border-radius: 8px;
-  background: var(--card);
-  max-width: 880px;
-  overflow: hidden;
-}
-.tool.asks {
-  border-color: #7a6a3a;
-}
-.trow2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 0;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--mfg);
-  text-align: left;
-}
-.trow2:disabled {
-  cursor: default;
-  color: var(--mfg);
-}
 .tt {
   flex: 1;
   overflow: hidden;
@@ -987,39 +970,6 @@ pre {
 }
 .ts.failed {
   background: var(--er);
-}
-.diff {
-  border-top: 1px solid var(--bd);
-  font-family: var(--mono);
-  font-size: 11.5px;
-  overflow: auto;
-}
-.dl {
-  white-space: pre;
-  padding: 0 10px 0 6px;
-  display: flex;
-}
-.dl.add {
-  background: rgba(70, 160, 90, 0.22);
-}
-.dl.del {
-  background: rgba(200, 80, 80, 0.2);
-}
-.sg {
-  width: 14px;
-  flex: none;
-  color: var(--mfg);
-}
-.more {
-  padding: 3px 10px;
-  font-size: 11px;
-}
-.perm {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 10px;
-  border-top: 1px solid var(--bd);
 }
 /* In Classic the Working line sits under the dots of the command rows. In the other views it lines up with the message text. */
 .spin {
@@ -2671,10 +2621,6 @@ button:not(:disabled):not(.trh):not(.stpb):not(.chv-rh):not(.chv-gh):not(.wsm-b)
 sy-segmented label:not(:has(:disabled)):active {
   transform: scale(0.97);
 }
-.tool,
-.perm {
-  animation: sy-in 0.22s ease-out both;
-}
 .pk-m {
   animation: sy-pop 0.14s ease-out both;
   transform-origin: bottom left;
@@ -2734,46 +2680,6 @@ html {
   transform-box: fill-box;
   transform-origin: bottom;
   animation: sy-grow 0.35s ease-out both;
-}
-
-.dh {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--bd2);
-  font-size: 11.5px;
-}
-.dh .dp {
-  flex: 1;
-  color: var(--mfg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dh .ghost {
-  padding: 2px 8px;
-  font-size: 11px;
-}
-.cmtbox {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px;
-  border-bottom: 1px solid var(--bd2);
-  animation: sy-in 0.18s ease-out both;
-}
-.cmtbox textarea {
-  resize: vertical;
-  background: var(--mut);
-  color: var(--fg);
-  border: 1px solid var(--bd2);
-  border-radius: 8px;
-  padding: 6px 8px;
-  font: inherit;
-}
-.cmtbox .pri {
-  align-self: flex-end;
 }
 
 .db-grid {
@@ -3492,266 +3398,10 @@ html {
   min-height: 34px;
 }
 
-/* Runs of tool calls: summary card, timeline, chips. */
 .chev {
   display: inline-block;
   color: var(--mfg);
   transition: transform 0.15s;
-}
-.trun.open > .trh .chev {
-  transform: rotate(90deg);
-}
-.trun {
-  border: 1px solid var(--bd);
-  border-radius: 10px;
-  background: var(--card);
-  max-width: 880px;
-  margin: 6px 0;
-  overflow: hidden;
-}
-.trh {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  width: 100%;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--fg);
-  text-align: left;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-.trs {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.trh .mu {
-  flex: none;
-}
-.trf {
-  flex: none;
-  color: #e08a8a;
-  font-size: 11.5px;
-}
-.trb {
-  border-top: 1px solid var(--bd);
-  padding: 4px 0;
-}
-.trb {
-  --thought-pad: 3px 12px;
-}
-.stp {
-  max-width: 880px;
-}
-.stpb {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  width: 100%;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--fg);
-  font-size: 12.5px;
-  text-align: left;
-  cursor: pointer;
-}
-.stpb:hover {
-  background: var(--hov, #ffffff0a);
-}
-.stpb .ts {
-  align-self: center;
-}
-.sic {
-  flex: none;
-  width: 14px;
-  text-align: center;
-}
-.k-read {
-  color: #7ea8ff;
-}
-.k-find {
-  color: #e58fb3;
-}
-.k-edit {
-  color: #e0b25a;
-}
-.k-new {
-  color: #7fcf94;
-}
-.k-run {
-  color: #b79cf0;
-}
-.k-web {
-  color: #5fc9e8;
-}
-.k-think {
-  color: var(--mfg);
-}
-.sv {
-  flex: none;
-  font-weight: 600;
-}
-.stg {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg);
-}
-.stp.fail .stg {
-  color: #e08a8a;
-}
-.stpd {
-  padding: 2px 12px 8px 34px;
-}
-.ttl {
-  margin: 8px 0 8px 14px;
-  border-left: 2px solid var(--bd2);
-  padding-left: 6px;
-  max-width: 860px;
-}
-.ttl {
-  --rail: var(--bd2);
-}
-.ttl .stpb {
-  padding: 3px 8px;
-  position: relative;
-}
-.ttl .sic {
-  display: none;
-}
-.ttl .stpb::before {
-  content: '';
-  position: absolute;
-  left: -12px;
-  top: 7px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--bg, #0b0b0c);
-  border: 2px solid var(--rail);
-}
-.ttl .stp:has(.k-read) .stpb::before {
-  border-color: #7ea8ff;
-  background: #7ea8ff33;
-}
-.ttl .stp:has(.k-find) .stpb::before {
-  border-color: #e58fb3;
-  background: #e58fb333;
-}
-.ttl .stp:has(.k-web) .stpb::before {
-  border-color: #5fc9e8;
-  background: #5fc9e833;
-}
-.ttl .stp:has(.k-edit) .stpb::before {
-  border-color: #e0b25a;
-  background: #e0b25a33;
-}
-.ttl .stp:has(.k-new) .stpb::before {
-  border-color: #7fcf94;
-  background: #7fcf9433;
-}
-.ttl .stp:has(.k-run) .stpb::before {
-  border-color: #b79cf0;
-  background: #b79cf033;
-}
-.ttl .stpb .ts {
-  display: none;
-}
-.ttl .stp.fail .stpb::before {
-  border-color: #e08a8a;
-  background: #e08a8a33;
-}
-.ttl {
-  --thought-pad: 2px 8px;
-}
-.ttl .stpd {
-  padding-left: 20px;
-}
-.tch {
-  margin: 8px 0 8px 3px;
-  max-width: 880px;
-}
-.tch .chips {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.chip2 {
-  --kc: var(--mfg);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: color-mix(in srgb, var(--kc) 14%, var(--card));
-  border: 1px solid color-mix(in srgb, var(--kc) 38%, transparent);
-  border-radius: 999px;
-  padding: 3px 11px;
-  font-size: 12px;
-  cursor: pointer;
-  color: var(--fg);
-}
-.chip2:hover {
-  background: color-mix(in srgb, var(--kc) 24%, var(--card));
-}
-.chip2.on {
-  border-color: var(--kc);
-  background: color-mix(in srgb, var(--kc) 30%, var(--card));
-}
-.chip2 .ci {
-  color: var(--kc);
-}
-.chip2 b {
-  font-weight: 600;
-}
-.chip2.k-read {
-  --kc: #7ea8ff;
-}
-.chip2.k-find {
-  --kc: #e58fb3;
-}
-.chip2.k-edit {
-  --kc: #e0b25a;
-}
-.chip2.k-new {
-  --kc: #7fcf94;
-}
-.chip2.k-run {
-  --kc: #b79cf0;
-}
-.chip2.k-web {
-  --kc: #5fc9e8;
-}
-.tcl {
-  margin-top: 6px;
-  border: 1px solid var(--bd);
-  border-radius: 10px;
-  background: var(--card);
-  padding: 4px 0;
-}
-.tnow {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--mfg);
-  font-size: 12px;
-  margin-top: 6px;
-  padding-left: 2px;
-}
-.tv-seg {
-  flex: none;
-}
-.tv-seg button {
-  padding: 2px 9px;
-  font-size: 11px;
 }
 
 /* Changes tab: layouts and groups. */
@@ -4152,6 +3802,16 @@ html[data-theme='neon'] {
   --warn: #ffb020;
   --hov: rgba(61, 139, 255, 0.07);
   --working-fg: #00e5ff;
+  --kind-read: var(--blue-tx);
+  --kind-find: var(--pink-tx);
+  --kind-edit: #ffb020;
+  --kind-new: #19e68c;
+  --kind-run: var(--violet-tx);
+  --kind-web: #00e5ff;
+  --chip-read: #3d8bff;
+  --chip-find: #ff3d9a;
+  --chip-run: #b14dff;
+  --run-bd: rgba(61, 139, 255, 0.4);
 }
 :where(html[data-theme='neon']) body {
   background: #07070a;
@@ -4300,48 +3960,6 @@ html[data-theme='neon'] {
 :where(html[data-theme='neon']) .chv-g b,
 :where(html[data-theme='neon']) .chv-node > .chv-gh b {
   color: #3d8bff;
-}
-:where(html[data-theme='neon']) .trun {
-  border-color: rgba(61, 139, 255, 0.4);
-}
-:where(html[data-theme='neon']) .trh b {
-  color: #3d8bff;
-}
-:where(html[data-theme='neon']) .k-read {
-  color: var(--blue-tx);
-}
-:where(html[data-theme='neon']) .k-find {
-  color: var(--pink-tx);
-}
-:where(html[data-theme='neon']) .k-edit {
-  color: #ffb020;
-}
-:where(html[data-theme='neon']) .k-new {
-  color: #19e68c;
-}
-:where(html[data-theme='neon']) .k-run {
-  color: var(--violet-tx);
-}
-:where(html[data-theme='neon']) .k-web {
-  color: #00e5ff;
-}
-:where(html[data-theme='neon']) .chip2.k-read {
-  --kc: #3d8bff;
-}
-:where(html[data-theme='neon']) .chip2.k-find {
-  --kc: #ff3d9a;
-}
-:where(html[data-theme='neon']) .chip2.k-edit {
-  --kc: #ffb020;
-}
-:where(html[data-theme='neon']) .chip2.k-new {
-  --kc: #19e68c;
-}
-:where(html[data-theme='neon']) .chip2.k-run {
-  --kc: #b14dff;
-}
-:where(html[data-theme='neon']) .chip2.k-web {
-  --kc: #00e5ff;
 }
 :where(html[data-theme='neon']) .wsm-b:hover,
 :where(html[data-theme='neon']) .wsm-i[aria-selected='true'] {
