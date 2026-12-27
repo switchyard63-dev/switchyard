@@ -7,11 +7,15 @@ import { RelativeTimePipe } from '../../shared/format/relative-time';
 import { StatusColourPipe } from '../../shared/format/status-colour';
 import { TokensPipe } from '../../shared/format/tokens';
 import { CardFacts } from './card-facts';
+import { StatusDot } from '../../shared/ui/status-dot';
+import { Chip } from '../../shared/ui/chip';
+import { Spinner } from '../../shared/ui/spinner';
+import { StepDot } from '../../shared/ui/step-dot';
 
 /** One Task on the Dashboard: what its agent is doing now, and how far along it is. All of it opens the Task. */
 @Component({
   selector: 'sy-task-card',
-  imports: [MoneyPipe, RelativeTimePipe, StatusColourPipe, TokensPipe],
+  imports: [Chip, MoneyPipe, RelativeTimePipe, Spinner, StatusColourPipe, StatusDot, StepDot, TokensPipe],
   host: { class: 'db-card', '[class.need]': 'facts().asks' },
   templateUrl: './task-card.html',
   styleUrl: './task-card.css',

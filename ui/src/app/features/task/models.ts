@@ -23,7 +23,7 @@ const ORDERS: Choice<ModelOrder>[] = [
   selector: 'sy-models',
   imports: [Effort, ModelCard, Segmented, SubAgentModel],
   templateUrl: './models.html',
-  styleUrl: './models.css',
+  styleUrls: ['./section.css', './models.css'],
 })
 export class Models {
   readonly task = input.required<TaskDto>();

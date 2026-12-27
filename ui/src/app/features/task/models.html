@@ -16,7 +16,13 @@
   </div>
   <div class="sortbar">
     <span class="mu">Sort</span>
-    <sy-segmented label="Sort models" [options]="orders" [value]="order()" (valueChange)="order.set($event)" />
+    <sy-segmented
+      look="round-small"
+      label="Sort models"
+      [options]="orders"
+      [value]="order()"
+      (valueChange)="order.set($event)"
+    />
   </div>
   <ul [attr.aria-label]="'Models of ' + task().agentLabel">
     @for (m of models(); track m.model.id) {

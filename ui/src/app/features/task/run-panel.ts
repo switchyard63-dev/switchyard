@@ -8,6 +8,7 @@ import { RunSettings } from './run-settings';
   selector: 'sy-run-panel',
   imports: [RunRepo],
   templateUrl: './run-panel.html',
+  styleUrl: './section.css',
   styles: `
     :host {
       display: block;

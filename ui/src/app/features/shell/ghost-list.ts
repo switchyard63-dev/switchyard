@@ -54,7 +54,7 @@ import { Navigation } from '../../core/state/navigation';
     }
     .grow:hover,
     .grow:has([aria-current]) {
-      background: rgba(127, 127, 127, 0.18);
+      background: color-mix(in srgb, var(--neutral) 18%, transparent);
     }
     .gn {
       display: block;

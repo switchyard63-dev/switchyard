@@ -83,6 +83,6 @@ h2 {
   margin-right: 6px;
 }
 .src.ag {
-  color: #4fb3c7;
-  border-color: #4fb3c7;
+  color: var(--made-by-agent);
+  border-color: var(--made-by-agent);
 }

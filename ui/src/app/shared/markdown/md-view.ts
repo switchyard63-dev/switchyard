@@ -3,6 +3,7 @@ import { Inline, parseMd } from './md';
 import { MdInline } from './md-inline';
 import { MdList } from './md-list';
 import { structure } from './md-structure';
+import { CodeBlock } from '../../shared/ui/code-block';
 
 /**
  * Renders an agent reply: headings, lists, task checkboxes, tables, quotes, code, and links, which the owner opens.
@@ -10,7 +11,7 @@ import { structure } from './md-structure';
  */
 @Component({
   selector: 'sy-md',
-  imports: [MdInline, MdList],
+  imports: [CodeBlock, MdInline, MdList],
   host: { '(click)': 'open($event)' },
   template: `
     @for (b of sections(); track $index) {
@@ -20,7 +21,7 @@ import { structure } from './md-structure';
             @if (b.lang) {
               <span class="md-lang">{{ b.lang }}</span>
             }
-            <pre class="codeblk">{{ b.v }}</pre>
+            <sy-code-block [text]="b.v" />
           </div>
         }
         @case ('h') {

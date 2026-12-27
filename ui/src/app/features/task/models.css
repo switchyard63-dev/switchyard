@@ -9,3 +9,13 @@ ul {
 .source {
   margin-top: 12px;
 }
+.sortbar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 4px 0 8px;
+  flex-wrap: wrap;
+}
+.sortbar sy-segmented {
+  display: contents;
+}

@@ -16,7 +16,6 @@ export interface PickerOption {
 @Component({
   selector: 'sy-pick',
   imports: [Combobox, ComboboxPopup, ComboboxWidget, Listbox, Option],
-  host: { style: 'position:relative;display:inline-flex' },
   template: ` <button
       type="button"
       ngCombobox
@@ -104,6 +103,7 @@ export interface PickerOption {
         }
       </div>
     </ng-template>`,
+  styleUrl: './option-picker.css',
 })
 export class OptionPicker<T extends PickerOption> {
   readonly options = input.required<readonly T[]>();

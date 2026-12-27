@@ -36,7 +36,7 @@ import { Chat } from '../chat/chat';
       align-items: center;
       gap: 10px;
       padding: 8px 14px;
-      border-bottom: 1px solid rgba(127, 127, 127, 0.25);
+      border-bottom: 1px solid color-mix(in srgb, var(--neutral) 25%, transparent);
     }
     h1 {
       margin: 0;

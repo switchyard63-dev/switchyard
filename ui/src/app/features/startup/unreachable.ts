@@ -16,6 +16,7 @@ import { Bridge } from '../../core/backend/bridge';
       <button class="pri" (click)="bridge.retry()">Retry</button>
     </main>
   `,
+  styleUrl: './startup.css',
 })
 export class Unreachable {
   readonly bridge = inject(Bridge);

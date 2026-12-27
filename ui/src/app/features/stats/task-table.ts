@@ -6,11 +6,12 @@ import { MoneyPipe } from '../../shared/format/money';
 import { StatusColourPipe } from '../../shared/format/status-colour';
 import { TokensPipe } from '../../shared/format/tokens';
 import { TaskUsage } from './project-figures';
+import { StatusDot } from '../../shared/ui/status-dot';
 
 /** Every Task of the Workspace with what it used. A row opens its Task. */
 @Component({
   selector: 'sy-task-table',
-  imports: [DurationPipe, ElapsedPipe, MoneyPipe, StatusColourPipe, TokensPipe],
+  imports: [DurationPipe, ElapsedPipe, MoneyPipe, StatusColourPipe, StatusDot, TokensPipe],
   template: `
     <table aria-label="Tasks">
       <thead>
@@ -36,7 +37,7 @@ import { TaskUsage } from './project-figures';
               </button>
             </th>
             <td>
-              <i class="dot" [style.background]="statuses.dot(t) | statusColour"></i>
+              <sy-dot class="dot" [style.background]="statuses.dot(t) | statusColour" />
               {{ statuses.label(t) }}
             </td>
             <td>{{ t.agentLabel.replace(' CLI', '') }}</td>

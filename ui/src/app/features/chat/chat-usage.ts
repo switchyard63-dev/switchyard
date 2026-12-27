@@ -111,10 +111,10 @@ import { OptionPicker } from '../../shared/ui/option-picker';
       opacity: 0.75;
     }
     .ctx.hot {
-      color: #e5a14a;
+      color: var(--nearly-full);
     }
     .ctx.hot b {
-      background: #e5a14a;
+      background: var(--nearly-full);
       opacity: 1;
     }
   `,

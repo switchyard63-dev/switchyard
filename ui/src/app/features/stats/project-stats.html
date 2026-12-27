@@ -1,100 +1,89 @@
 @let t = totals();
-<div class="page">
-  <div class="pg">
-    <div class="pgh">
-      <h1>Stats · {{ app.workspace()?.name ?? 'Project' }}</h1>
-      <span class="chip">{{ t.tasks }} {{ t.tasks === 1 ? 'task' : 'tasks' }}</span>
-    </div>
+<sy-page heading="Stats · {{ app.workspace()?.name ?? 'Project' }}">
+  <sy-chip>{{ t.tasks }} {{ t.tasks === 1 ? 'task' : 'tasks' }}</sy-chip>
 
-    <ul class="tiles" aria-label="Totals">
-      <li>
-        <b>{{ t.tasks }}</b>&ngsp;<span>tasks · {{ t.done }} done · {{ t.tasks - t.done }} active</span>
-      </li>
-      <li>
-        <b>{{ t.working | duration }}</b>&ngsp;<span>agent working time</span>
-      </li>
-      <li>
-        <b>{{ t.tokens ? (t.tokens | tokens) : '–' }}</b>&ngsp;<span
-          >tokens{{
-            t.tokens ? ' · ' + (t.tokensIn | tokens) + ' in, ' + (t.tokensOut | tokens) + ' out' : ' (none reported)'
-          }}</span
-        >
-      </li>
-      <li>
-        <b>{{ t.cost !== null ? (t.cost | money) : '–' }}</b>&ngsp;<span
-          >cost{{ t.cost !== null ? '' : ' (none reported)' }}</span
-        >
-      </li>
-      <li>
-        <b>{{ t.cycle !== null ? (t.cycle | duration) : '–' }}</b>&ngsp;<span>average time from start to done</span>
-      </li>
-      <li>
-        <b>{{ t.turns }}</b>&ngsp;<span>turns · {{ t.toolCalls }} tool calls · {{ t.subagents }} sub-agents</span>
-      </li>
-    </ul>
+  <ul class="tiles" aria-label="Totals">
+    <li>
+      <b>{{ t.tasks }}</b>&ngsp;<span>tasks · {{ t.done }} done · {{ t.tasks - t.done }} active</span>
+    </li>
+    <li>
+      <b>{{ t.working | duration }}</b>&ngsp;<span>agent working time</span>
+    </li>
+    <li>
+      <b>{{ t.tokens ? (t.tokens | tokens) : '–' }}</b>&ngsp;<span
+        >tokens{{
+          t.tokens ? ' · ' + (t.tokensIn | tokens) + ' in, ' + (t.tokensOut | tokens) + ' out' : ' (none reported)'
+        }}</span
+      >
+    </li>
+    <li>
+      <b>{{ t.cost !== null ? (t.cost | money) : '–' }}</b>&ngsp;<span
+        >cost{{ t.cost !== null ? '' : ' (none reported)' }}</span
+      >
+    </li>
+    <li>
+      <b>{{ t.cycle !== null ? (t.cycle | duration) : '–' }}</b>&ngsp;<span>average time from start to done</span>
+    </li>
+    <li>
+      <b>{{ t.turns }}</b>&ngsp;<span>turns · {{ t.toolCalls }} tool calls · {{ t.subagents }} sub-agents</span>
+    </li>
+  </ul>
 
-    <div class="grid">
-      <section>
-        <h2>Started and finished, {{ rangeText() }}</h2>
-        <sy-chart
-          size="wide"
-          [label]="'Tasks started and finished, ' + rangeText()"
-          [kind]="kind()"
-          [data]="taskChart().data"
-          [captions]="taskChart().captions"
-        />
-      </section>
-      <section>
-        <h2>Where tasks are now</h2>
-        <sy-chart label="Tasks by status" kind="share" [data]="statusChart()" />
-        <h2>By agent</h2>
-        <sy-usage-table what="Agent" [groups]="byAgent()" />
-        @if (byModel().length) {
-          <h2>By model</h2>
-          <sy-usage-table what="Model" [groups]="byModel()" />
-        }
-      </section>
-    </div>
-
-    <div class="head">
-      <h2>Usage over time</h2>
-      <sy-segmented
-        class="ps-seg"
-        label="Period"
-        [options]="periods"
-        [value]="period()"
-        (valueChange)="period.set($event)"
+  <div class="grid">
+    <section>
+      <h2>Started and finished, {{ rangeText() }}</h2>
+      <sy-chart
+        size="wide"
+        [label]="'Tasks started and finished, ' + rangeText()"
+        [kind]="kind()"
+        [data]="taskChart().data"
+        [captions]="taskChart().captions"
       />
-      <sy-segmented
-        class="ps-seg"
-        label="Chart type"
-        [options]="kinds"
-        [value]="kind()"
-        (valueChange)="kind.set($event)"
-      />
-    </div>
-    <sy-segmented
-      class="ps-metric"
-      label="What to chart"
-      [options]="metrics"
-      [value]="metric()"
-      (valueChange)="metric.set($event)"
-    />
-    <sy-chart
-      class="usage"
-      size="wide"
-      [label]="usageChart().label"
-      [kind]="kind()"
-      [data]="usageChart().data"
-      [captions]="usageChart().captions"
-    />
-    <sy-day-table [days]="days()" />
-
-    <h2 class="tasks">Tasks</h2>
-    <sy-task-table [rows]="rows()" [now]="now()" />
-    <p>
-      Usage is recorded while an agent runs, so tasks run before this version existed show a dash. Tokens, cost and
-      model only appear when the agent reports them. Age is time since the task was created, or until it was finished.
-    </p>
+    </section>
+    <section>
+      <h2>Where tasks are now</h2>
+      <sy-chart label="Tasks by status" kind="share" [data]="statusChart()" />
+      <h2>By agent</h2>
+      <sy-usage-table what="Agent" [groups]="byAgent()" />
+      @if (byModel().length) {
+        <h2>By model</h2>
+        <sy-usage-table what="Model" [groups]="byModel()" />
+      }
+    </section>
   </div>
-</div>
+
+  <div class="head">
+    <h2>Usage over time</h2>
+    <sy-segmented
+      look="pill"
+      label="Period"
+      [options]="periods"
+      [value]="period()"
+      (valueChange)="period.set($event)"
+    />
+    <sy-segmented look="pill" label="Chart type" [options]="kinds" [value]="kind()" (valueChange)="kind.set($event)" />
+  </div>
+  <sy-segmented
+    look="round"
+    label="What to chart"
+    [options]="metrics"
+    [value]="metric()"
+    (valueChange)="metric.set($event)"
+  />
+  <sy-chart
+    class="usage"
+    size="wide"
+    [label]="usageChart().label"
+    [kind]="kind()"
+    [data]="usageChart().data"
+    [captions]="usageChart().captions"
+  />
+  <sy-day-table [days]="days()" />
+
+  <h2 class="tasks">Tasks</h2>
+  <sy-task-table [rows]="rows()" [now]="now()" />
+  <p>
+    Usage is recorded while an agent runs, so tasks run before this version existed show a dash. Tokens, cost and model
+    only appear when the agent reports them. Age is time since the task was created, or until it was finished.
+  </p>
+</sy-page>

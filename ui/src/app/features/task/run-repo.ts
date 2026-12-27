@@ -2,10 +2,12 @@ import { Component, computed, effect, inject, input } from '@angular/core';
 import { TaskRepoDto } from '../../core/models/task';
 import { Requests } from '../../core/state/requests';
 import { RunCommands, RunSettings } from './run-settings';
+import { StatusDot } from '../../shared/ui/status-dot';
 
 /** One repo in the Run tab: its commands, and the buttons that start and stop it. */
 @Component({
   selector: 'sy-run-repo',
+  imports: [StatusDot],
   templateUrl: './run-repo.html',
   styleUrl: './run-repo.css',
 })

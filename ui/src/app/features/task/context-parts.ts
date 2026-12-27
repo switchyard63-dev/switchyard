@@ -19,18 +19,24 @@ export function contextParts(items: readonly ChatItemDto[], used: number | undef
   };
   const text = (kind: ChatItemDto['kind']) => (item: ChatItemDto) => (item.kind === kind ? item.text.length : 0);
   const rows = [
-    part('Your messages', '#5b86ff', text('user')),
-    part('Agent replies', '#7fb592', text('agent')),
-    part('Thinking', '#9a8fd6', text('thought')),
-    part('Tool output', '#d9b866', (i) => (i.kind === 'tool' ? i.title.length + i.output.length : 0)),
-    part('File edits', '#c98383', (i) => (i.kind === 'tool' && i.diffs.length ? JSON.stringify(i.diffs).length : 0)),
+    part('Your messages', 'var(--context-user)', text('user')),
+    part('Agent replies', 'var(--context-agent)', text('agent')),
+    part('Thinking', 'var(--context-thought)', text('thought')),
+    part('Tool output', 'var(--context-tool)', (i) => (i.kind === 'tool' ? i.title.length + i.output.length : 0)),
+    part('File edits', 'var(--context-edit)', (i) =>
+      i.kind === 'tool' && i.diffs.length ? JSON.stringify(i.diffs).length : 0,
+    ),
   ].filter((row) => row.values[0]);
   const estimate = rows.reduce((total, row) => total + (row.values[0] ?? 0), 0);
 
   let note =
     'The agent does not report context use, so these are estimates from the conversation (about 4 characters per token).';
   if (used !== undefined && used > estimate) {
-    rows.push({ name: 'System prompt, tools, files (not itemised)', colour: '#6b6b6b', values: [used - estimate] });
+    rows.push({
+      name: 'System prompt, tools, files (not itemised)',
+      colour: 'var(--context-rest)',
+      values: [used - estimate],
+    });
     note =
       'The agent reports only the total. The parts are estimated from the conversation at about 4 characters per token; the remainder is everything the agent adds itself.';
   } else if (used !== undefined)

@@ -13,6 +13,7 @@ describe('Segmented', () => {
     fixture = TestBed.createComponent(Segmented<string>);
     page = fixture.nativeElement as HTMLElement;
     fixture.componentRef.setInput('label', 'Layout');
+    fixture.componentRef.setInput('look', 'pill');
     fixture.componentRef.setInput('options', [
       { id: 'list', label: 'List', tip: 'One flat list' },
       { id: 'tree', label: 'Folders' },

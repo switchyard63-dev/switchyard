@@ -1,0 +1,83 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.pane {
+  position: relative;
+  flex: 1;
+  margin: 3px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.pane.focus {
+  border-color: var(--bd2);
+  box-shadow: 0 0 0 1px var(--bd2);
+}
+/* It is dragged, and the browser must not take that for scrolling, selecting or a drag of its own. */
+.phead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--bd);
+  font-size: 11.5px;
+  color: var(--mfg);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.grip {
+  letter-spacing: -2px;
+  font-size: 11px;
+}
+.pt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.tsplit {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.tsplit.col {
+  flex-direction: column;
+}
+.tchild {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.tdiv {
+  flex: none;
+  width: 6px;
+  margin: 0 -3px;
+  z-index: 6;
+  cursor: col-resize;
+  position: relative;
+  touch-action: none;
+  /* It runs to the edge of the window, where a ring on the outside would be cut off. */
+  --focus-offset: -2px;
+}
+.tdiv.col {
+  width: auto;
+  height: 6px;
+  margin: -3px 0;
+  cursor: row-resize;
+}
+.tdiv:hover,
+.tdiv:active {
+  background: var(--bd2);
+}

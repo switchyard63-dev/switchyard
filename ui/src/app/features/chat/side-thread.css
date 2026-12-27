@@ -5,7 +5,7 @@
 .inl {
   flex-shrink: 0;
   margin: 2px 0 6px 14px;
-  border-left: 2px solid #a78bfa;
+  border-left: 2px solid var(--thread);
   padding-left: 14px;
   display: flex;
   flex-direction: column;
@@ -52,6 +52,7 @@
   min-width: 0;
 }
 .sum {
+  --press: none;
   flex-shrink: 0;
   gap: 8px;
   margin: 0 0 4px 14px;
@@ -65,5 +66,5 @@
   background: none;
 }
 .br {
-  color: #a78bfa;
+  color: var(--thread);
 }

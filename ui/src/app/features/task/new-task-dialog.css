@@ -1,0 +1,133 @@
+.sub {
+  margin-bottom: 14px;
+}
+.k {
+  margin: 16px 0 6px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.nt-two {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 12px;
+}
+.nt-two label.k {
+  margin-top: 16px;
+}
+.nt-repos {
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.nt-repo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--bd);
+}
+.nt-repo:last-child {
+  border-bottom: 0;
+}
+.nt-repo .nm {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.nt-repo .nm .mu {
+  font-size: 11px;
+}
+.nt-repo.off .nm b {
+  color: var(--mfg);
+  font-weight: 400;
+}
+.nt-start {
+  padding: 2px 8px;
+  color: var(--mfg);
+  font-size: 11.5px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+}
+.nt-start[aria-pressed='true'] {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.nt-card {
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.nt-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.nt-line:last-child {
+  margin-bottom: 0;
+}
+.nt-line .mu {
+  font-size: 11.5px;
+  margin-top: 1px;
+}
+.nt-switch {
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  border: 1px solid var(--bd2);
+  background: var(--bg);
+  padding: 0;
+  position: relative;
+  flex: none;
+}
+.nt-switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--mfg);
+  transition: transform 0.12s;
+}
+.nt-switch[aria-checked='true'] {
+  background: var(--fg);
+}
+.nt-switch[aria-checked='true'] i {
+  transform: translateX(14px);
+  background: var(--bg);
+}
+.nt-plan {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 11.5px;
+  color: var(--mfg);
+  overflow: auto;
+}
+.nt-foot {
+  margin-top: 18px;
+}
+.nt-base {
+  height: 26px;
+  font-size: 12px;
+  max-width: 170px;
+}
+.nt-empty {
+  margin: -2px 0 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--warn);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.source {
+  margin-top: 8px;
+}

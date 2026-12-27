@@ -15,13 +15,13 @@ import { RepoState } from './review-state';
       font-size: 11px;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(127, 127, 127, 0.2);
+      background: var(--review-open);
     }
     :host(.merged) {
-      background: rgba(63, 185, 80, 0.2);
+      background: var(--review-merged);
     }
     :host(.in-review) {
-      background: rgba(210, 153, 34, 0.25);
+      background: var(--review-sent);
     }
   `,
 })

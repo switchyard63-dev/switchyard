@@ -19,6 +19,7 @@ import { RunPanel } from './run-panel';
 import { Stats } from './stats';
 import { Subagents } from './subagents';
 import { fileProgress, isBeingTimed, planOf, planProgress } from './task-progress';
+import { Badge } from '../../shared/ui/badge';
 
 const SIDE_TABS = ['progress', 'changes', 'review', 'repos', 'docs', 'run', 'models', 'agents', 'stats'] as const;
 export type SidePanelTab = (typeof SIDE_TABS)[number];
@@ -30,6 +31,7 @@ const FILES_AFTER = 350;
 @Component({
   selector: 'sy-side-panel',
   imports: [
+    Badge,
     Changes,
     Documents,
     Models,

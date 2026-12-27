@@ -11,12 +11,19 @@ import { ClosedGroups } from './closed-groups';
       [attr.aria-expanded]="!closed.has(key())"
       (click)="closed.toggle(key())"
     >
-      <span class="chev" aria-hidden="true">›</span><ng-content /><span class="sp"></span>&ngsp;<span class="pl"
+      <span class="chev" aria-hidden="true">›</span><ng-content /><span class="sp"></span>&ngsp;<span class="ok"
         >+{{ totals().added }}</span
-      >&ngsp;<span class="mi">-{{ totals().removed }}</span>
+      >&ngsp;<span class="bad">-{{ totals().removed }}</span>
     </button>
   `,
   styles: `
+    .chev {
+      display: inline-block;
+      width: 12px;
+      flex: none;
+      color: var(--mfg);
+      transition: transform 0.12s;
+    }
     :host {
       display: block;
     }
@@ -27,6 +34,7 @@ import { ClosedGroups } from './closed-groups';
       border: 0;
       text-align: left;
       transition: none;
+      --press: none;
       --focus-offset: -2px;
     }
     .chv-rh {

@@ -4,11 +4,12 @@ import { AppStore } from '../../core/state/app-store';
 import { Dialogs } from '../../core/state/dialogs';
 import { Requests } from '../../core/state/requests';
 import { DiscardTask } from './discard-task';
+import { Badge } from '../../shared/ui/badge';
 
 /** The Repos tab: what the Task is made of, and the button that throws it away. */
 @Component({
   selector: 'sy-repos-panel',
-  imports: [DiscardTask],
+  imports: [Badge, DiscardTask],
   templateUrl: './repos-panel.html',
   styleUrl: './repos-panel.css',
 })

@@ -1,7 +1,7 @@
 @let r = repo();
 <div class="rn" [class.merged]="r.merged">
   <div class="rn-h">
-    <span [class]="'dot ' + (r.running ? 'WORKING' : 'IDLE')"></span>
+    <sy-dot [status]="r.running ? 'WORKING' : 'IDLE'" />
     <h3>{{ r.name }}</h3>
     <span class="mu">{{ status() }}</span>
     <span class="sp"></span>

@@ -1,0 +1,29 @@
+/* What the dialogs with something to fill in have in common. Each lists this file beside its own styles. */
+.bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.buttons {
+  margin-top: 14px;
+}
+.sub {
+  color: var(--mfg);
+  margin-bottom: 10px;
+}
+.k {
+  display: block;
+  color: var(--mfg);
+  font-size: 11.5px;
+  margin: 10px 0 4px;
+}
+.w {
+  width: 100%;
+}
+.err {
+  color: var(--er);
+  margin: 8px 0;
+}
+.above {
+  margin-top: 6px;
+}

@@ -1,7 +1,7 @@
 @if (!app.workspace()) {
-  <div class="empty">Create a Workspace to group your repos.</div>
+  <sy-empty>Create a Workspace to group your repos.</sy-empty>
 } @else if (!app.workspace()!.repos.length) {
-  <div class="empty">Add the front end, APIs and databases this Workspace covers.</div>
+  <sy-empty>Add the front end, APIs and databases this Workspace covers.</sy-empty>
 }
 @for (g of groups.groups(); track g.name) {
   @if (g.tasks.length) {
@@ -12,7 +12,7 @@
       <ul [attr.aria-label]="g.name">
         @for (t of g.tasks; track t.id) {
           <li class="trow" [class.unread]="t.status === 'WAITING'" [syDraggableTask]="t.id">
-            <span class="g"><span [class]="'dot ' + statuses.dot(t)"></span></span>
+            <span class="g"><sy-dot class="dot" [status]="statuses.dot(t)" /></span>
             <button
               class="t cover"
               [attr.aria-current]="navigation.task() === t.id ? 'page' : null"
@@ -23,7 +23,7 @@
             <span class="tm">{{ t.createdAt | relativeTime: now() : 'short' }}</span>
             <span class="b"
               ><span>{{ t.branch }}</span
-              ><span class="badge">{{ t.repos.length }} repos</span></span
+              ><sy-badge class="badge">{{ t.repos.length }} repos</sy-badge></span
             >
             <ul class="kids" [attr.aria-label]="'Repos of ' + t.ticket">
               @for (r of t.repos; track r.repoId) {

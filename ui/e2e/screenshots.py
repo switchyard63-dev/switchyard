@@ -38,7 +38,7 @@ with sync_playwright() as p:
     shot(pg, '5-new-task.png'); pg.close()
 
     pg = fresh(b); pg.locator('button[title="Project stats"]').click(); pg.wait_for_timeout(1500)
-    pg.locator('.ps-seg label', has_text='Weekly').click(); pg.locator('.ps-seg label', has_text='Line').click(); pg.wait_for_timeout(400)
+    pg.locator('main sy-segmented label', has_text='Weekly').click(); pg.locator('main sy-segmented label', has_text='Line').click(); pg.wait_for_timeout(400)
     pg.get_by_role('heading', name='Usage over time').scroll_into_view_if_needed(); shot(pg, '6-stats.png'); pg.close()
 
     pg = fresh(b); pg.get_by_text('Order export').first.click(); pg.wait_for_timeout(1500)

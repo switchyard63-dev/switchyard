@@ -16,7 +16,7 @@ button {
   white-space: normal;
 }
 button:not(:disabled):hover {
-  border-color: var(--blue2);
+  border-color: var(--highlight);
   background: var(--mut);
 }
 button:disabled {
@@ -25,8 +25,8 @@ button:disabled {
   cursor: default;
 }
 button[aria-current] {
-  border-color: var(--blue2);
-  box-shadow: inset 3px 0 0 var(--blue2);
+  border-color: var(--highlight);
+  box-shadow: inset 3px 0 0 var(--highlight);
 }
 .name {
   font-size: 12.5px;
@@ -45,8 +45,8 @@ i {
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 9px;
-  background: var(--blue2);
-  color: var(--on-blue);
+  background: var(--highlight);
+  color: var(--on-highlight);
   margin-left: 4px;
   vertical-align: 1px;
 }
@@ -61,7 +61,7 @@ i {
 .track i {
   display: block;
   height: 100%;
-  background: var(--blue2);
+  background: var(--highlight);
 }
 .facts {
   display: flex;
@@ -81,7 +81,7 @@ i {
   align-items: center;
   gap: 6px;
   padding: 2px 7px;
-  background: color-mix(in srgb, var(--blue2) 18%, transparent);
+  background: color-mix(in srgb, var(--highlight) 18%, transparent);
   color: var(--fg);
 }
 em {

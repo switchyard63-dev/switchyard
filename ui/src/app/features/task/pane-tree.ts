@@ -8,6 +8,7 @@ import { PaneCommands } from './pane-commands';
 import { PaneMenu } from './pane-menu';
 import { TaskView } from './task-view';
 import { LayoutNode, leaves, previewStyle } from '../../core/models/layout-node';
+import { DropPreview } from '../../shared/ui/drop-preview';
 
 /** The smallest and largest share of a split that its first side can have, in percent, so that both sides stay usable. */
 const LEAST = 15;
@@ -16,8 +17,7 @@ const MOST = 85;
 /** One node of the tiling tree: a task pane, or a split of two nodes with a draggable divider between them. */
 @Component({
   selector: 'sy-node',
-  imports: [DraggableTask, PaneMenu, Separator, TaskView],
-  host: { style: 'display:flex;flex:1;min-width:0;min-height:0' },
+  imports: [DraggableTask, DropPreview, PaneMenu, Separator, TaskView],
   template: ` @if (leafId(); as id) {
       <div
         class="pane"
@@ -51,7 +51,7 @@ const MOST = 85;
           <sy-task [task]="t" [compact]="multi()" />
         }
         @if (hint(); as z) {
-          <div class="snapprev" [style]="style(z)"></div>
+          <sy-drop-preview [style]="style(z)" />
         }
       </div>
     } @else if (split(); as s) {
@@ -80,6 +80,7 @@ const MOST = 85;
         </div>
       </div>
     }`,
+  styleUrl: './pane-tree.css',
 })
 export class PaneTree {
   private readonly app = inject(AppStore);

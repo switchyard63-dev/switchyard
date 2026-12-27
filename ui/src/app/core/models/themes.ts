@@ -1,4 +1,4 @@
-/** The colour themes people can pick in Settings. A theme is a block of CSS scoped to <html data-theme="id">; Classic is the base styles with no override. */
+/** The colour themes people can pick in Settings. A theme sets variables, in one block of styles.css for <html data-theme="id">, and no other rules; Classic is the defaults in :root. */
 export type ThemeId = 'classic' | 'neon';
 
 export interface ThemeInfo {

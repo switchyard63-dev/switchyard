@@ -1,0 +1,24 @@
+/* The headings and notes that the parts of the Models tab, and the Run tab, have in common. */
+.mo-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 4px;
+  font-size: 12px;
+}
+.mo-h h2 {
+  margin: 0;
+  font-size: inherit;
+}
+.mo-h .sp {
+  flex: 1;
+}
+.mo-h .ghost {
+  padding: 2px 6px;
+}
+.mo-note {
+  color: var(--mfg);
+  font-size: 11.5px;
+  line-height: 1.45;
+  margin: 0 0 8px;
+}

@@ -7,11 +7,12 @@ import { TaskStatuses } from '../../core/state/task-statuses';
 import { MenuButton, MenuChoice, MenuEntry } from '../../shared/ui/menu-button';
 import { TabStrip } from '../../shared/ui/tab-strip';
 import { BOARD_TAB, shownTab, taskTab } from './shown-tab';
+import { StatusDot } from '../../shared/ui/status-dot';
 
 /** The row of tabs above the page: the board, and each open Task. */
 @Component({
   selector: 'sy-tab-bar',
-  imports: [DraggableTask, MenuButton, TabStrip],
+  imports: [DraggableTask, MenuButton, StatusDot, TabStrip],
   templateUrl: './tab-bar.html',
   styleUrl: './tab-bar.css',
 })

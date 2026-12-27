@@ -49,6 +49,9 @@
   white-space: pre-wrap;
   text-align: left;
 }
+.th.nf:hover {
+  background: var(--mut);
+}
 .pst {
   margin-top: 6px;
   border: 1px solid var(--bd2);

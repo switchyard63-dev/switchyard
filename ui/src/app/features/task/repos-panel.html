@@ -3,7 +3,7 @@
     <header class="rc-h">
       <h2>{{ r.name }}</h2>
       @if (r.isPrimary) {
-        <span class="badge">primary</span>
+        <sy-badge>primary</sy-badge>
       }
       <span class="sp"></span>
       <button
@@ -56,7 +56,7 @@
   <section class="rc">
     <header class="rc-h">
       <h2>{{ r.name }}</h2>
-      <span class="badge">read-only</span>
+      <sy-badge>read-only</sy-badge>
     </header>
     <div class="rc-n">
       The agent can read this repo for context. It has no worktree and is never committed or merged.
@@ -86,7 +86,7 @@
   <section class="rc">
     <header class="rc-h">
       <h2>Database</h2>
-      <span class="badge">WebStorm MCP</span>
+      <sy-badge>WebStorm MCP</sy-badge>
     </header>
     @if (task().databaseHint) {
       <dl>

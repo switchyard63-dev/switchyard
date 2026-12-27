@@ -50,10 +50,10 @@
   display: flex;
 }
 .dl.add {
-  background: rgba(70, 160, 90, 0.22);
+  background: var(--line-added);
 }
 .dl.del {
-  background: rgba(200, 80, 80, 0.2);
+  background: var(--line-removed);
 }
 .sg {
   width: 14px;

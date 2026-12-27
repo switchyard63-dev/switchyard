@@ -1,6 +1,6 @@
 <div class="chv-tools">
   <sy-segmented
-    class="ps-seg"
+    look="pill-small"
     label="Changes layout"
     [options]="views"
     [value]="view()"
@@ -19,8 +19,8 @@
   <div class="chv-top">
     <div class="chv-sum">
       <span class="chv-tot"
-        ><b>{{ all().n }}</b> {{ all().n === 1 ? 'file' : 'files' }} changed <span class="pl">+{{ all().added }}</span
-        >&ngsp;<span class="mi">-{{ all().removed }}</span></span
+        ><b>{{ all().n }}</b> {{ all().n === 1 ? 'file' : 'files' }} changed <span class="ok">+{{ all().added }}</span
+        >&ngsp;<span class="bad">-{{ all().removed }}</span></span
       >
       <sy-change-counts class="chv-st" [counts]="counts()" />
     </div>
@@ -36,7 +36,7 @@
     }
   </div>
 } @else {
-  <div class="empty">{{ query().trim() ? 'No changed files match.' : 'No changes yet.' }}</div>
+  <sy-empty>{{ query().trim() ? 'No changed files match.' : 'No changes yet.' }}</sy-empty>
 }
 @for (r of repos(); track r.repoId) {
   <div class="chv-repo" [class.bare]="bare()">

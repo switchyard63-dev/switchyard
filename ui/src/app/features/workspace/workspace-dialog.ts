@@ -17,11 +17,12 @@ import { Dialogs } from '../../core/state/dialogs';
       [value]="name()"
       (input)="name.set(val($event))"
     /><!-- eslint-enable @angular-eslint/template/no-autofocus -->
-    <div class="bar" style="margin-top:14px">
+    <div class="bar buttons">
       <span class="sp"></span><button (click)="shell.close()">Cancel</button>
       <button class="pri" [disabled]="!name().trim()" (click)="save()">Create</button>
     </div>
   </sy-dialog-shell>`,
+  styleUrl: '../../shared/ui/dialog-form.css',
 })
 export class WorkspaceDialog {
   private readonly requests = inject(Requests);

@@ -62,3 +62,12 @@ button[aria-current] {
   --own: var(--nav-settings);
   margin-top: auto;
 }
+.ic {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

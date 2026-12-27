@@ -42,7 +42,7 @@ const LEFT_FOR_PAGE = 420;
     }
     div:hover,
     div:active {
-      background: var(--blue2);
+      background: var(--highlight);
       opacity: 0.45;
     }
   `,

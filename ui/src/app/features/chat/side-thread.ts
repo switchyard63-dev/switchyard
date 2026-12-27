@@ -16,6 +16,7 @@ import { PinStore } from '../../core/state/pin-store';
 import { Requests } from '../../core/state/requests';
 import { MdView } from '../../shared/markdown/md-view';
 import { firstWords } from './first-words';
+import { Spinner } from '../../shared/ui/spinner';
 
 type Button = ElementRef<HTMLButtonElement>;
 
@@ -25,7 +26,7 @@ const SHORT = 240;
 /** The side thread of one agent message, under it: a read-only agent session that answers questions about that message. Draws nothing while there is none. */
 @Component({
   selector: 'sy-side-thread',
-  imports: [MdView],
+  imports: [MdView, Spinner],
   templateUrl: './side-thread.html',
   styleUrl: './side-thread.css',
 })

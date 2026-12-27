@@ -37,7 +37,7 @@ def fresh(b, w=1500, h=900):
 
 def set_tool_view(pg, name):
     pg.get_by_role('button', name='Settings').first.click(); pg.wait_for_timeout(150)
-    pg.locator('dialog[open] .ps-seg').get_by_role('radio', name=name, exact=True).first.click(); pg.wait_for_timeout(100)
+    pg.locator('dialog[open] sy-segmented').get_by_role('radio', name=name, exact=True).first.click(); pg.wait_for_timeout(100)
     pg.get_by_role('button', name='Close', exact=True).last.click(); pg.wait_for_timeout(250)
 
 def open_task(pg, title='Add login'):
@@ -94,12 +94,12 @@ with sync_playwright() as p:
     check('graphs have date labels', pg.locator('sy-chart .axis span').count() >= 8 and pg.locator('sy-chart .axis').first.inner_text().strip() != '', pg.locator('sy-chart .axis span').count())
     check('daily graph spans several separate days', usage.evaluate_all('r => r.filter(x => +x.getAttribute("height") > 0).length') >= 15)
     for lab, n in (('Weekly', 12), ('Monthly', 12), ('Yearly', 5)):
-        pg.locator('.ps-seg label', has_text=lab).click(); pg.wait_for_timeout(250)
+        pg.locator('main sy-segmented label', has_text=lab).click(); pg.wait_for_timeout(250)
         check('zoom ' + lab + ' gives ' + str(n) + ' buckets', usage.count() == n, usage.count())
         check('zoom ' + lab + ' labels the axis', pg.locator('sy-chart .axis').nth(1).inner_text().strip() != '')
-    pg.locator('.ps-seg label', has_text='Line').click(); pg.wait_for_timeout(250)
+    pg.locator('main sy-segmented label', has_text='Line').click(); pg.wait_for_timeout(250)
     check('line mode draws lines on both graphs', pg.locator('polyline.first').count() >= 2 and pg.locator('polyline.second').count() == 1, pg.locator('polyline').count())
-    pg.locator('.ps-seg label', has_text='Bars').click(); pg.locator('.ps-seg label', has_text='Daily').click(); pg.wait_for_timeout(250)
+    pg.locator('main sy-segmented label', has_text='Bars').click(); pg.locator('main sy-segmented label', has_text='Daily').click(); pg.wait_for_timeout(250)
     pg.close()
 
     # Split screen by dragging with the pointer, from a sidebar row and from a pane header.
@@ -161,11 +161,11 @@ with sync_playwright() as p:
     # Clicking an image thumbnail opens a full-size preview that shows the picture, and closes by click, the X or Esc.
     pg = fresh(b); open_task(pg, 'Order export'); pg.wait_for_timeout(1200)
     pg.locator('.thumbs .th').first.click(); pg.wait_for_timeout(500)
-    bx = pg.locator('.zoomv img').bounding_box()
-    check('image preview shows the picture large and visible', bx is not None and bx['width'] > 300 and bx['height'] > 200 and pg.evaluate("document.querySelector('.zoomv img').complete && document.querySelector('.zoomv img').naturalWidth > 0"), bx)
-    pg.locator('.zoomv .zclose').click(); pg.wait_for_timeout(200); check('the X closes the image preview', pg.locator('.zoomv').count() == 0)
-    pg.locator('.thumbs .th').first.click(); pg.wait_for_timeout(300); pg.keyboard.press('Escape'); pg.wait_for_timeout(200); check('Esc closes the image preview', pg.locator('.zoomv').count() == 0)
-    pg.locator('.thumbs .th').first.click(); pg.wait_for_timeout(300); pg.mouse.click(5, 5); pg.wait_for_timeout(200); check('clicking outside closes the image preview', pg.locator('.zoomv').count() == 0)
+    bx = pg.locator('sy-image-preview img').bounding_box()
+    check('image preview shows the picture large and visible', bx is not None and bx['width'] > 300 and bx['height'] > 200 and pg.evaluate("document.querySelector('sy-image-preview img').complete && document.querySelector('sy-image-preview img').naturalWidth > 0"), bx)
+    pg.locator('sy-image-preview .zclose').click(); pg.wait_for_timeout(200); check('the X closes the image preview', pg.locator('sy-image-preview').count() == 0)
+    pg.locator('.thumbs .th').first.click(); pg.wait_for_timeout(300); pg.keyboard.press('Escape'); pg.wait_for_timeout(200); check('Esc closes the image preview', pg.locator('sy-image-preview').count() == 0)
+    pg.locator('.thumbs .th').first.click(); pg.wait_for_timeout(300); pg.mouse.click(5, 5); pg.wait_for_timeout(200); check('clicking outside closes the image preview', pg.locator('sy-image-preview').count() == 0)
     pg.close()
 
     # The conversation follows new content, unless the reader has scrolled up in this very chat.
@@ -249,7 +249,7 @@ with sync_playwright() as p:
     check('steps use plain verbs and targets', any('Edited' in t and 'csv.ts' in t for t in steps) and any('Created' in t and 'export.ts' in t for t in steps) and any('Searched' in t and 'requireAuth' in t and '-n' not in t for t in steps), steps)
     check('the command view switch is not in the composer any more', pg.locator('.tv-seg').count() == 0)
     pg.get_by_role('button', name='Settings').first.click(); pg.wait_for_timeout(150)
-    check('Settings offers the four command views', pg.locator('dialog[open] .ps-seg label').all_inner_texts() == ['Classic', 'Summary', 'Timeline', 'Chips'])
+    check('Settings offers the four command views', pg.locator('dialog[open] sy-segmented[aria-label="Command view"] label').all_inner_texts() == ['Classic', 'Summary', 'Timeline', 'Chips'])
     check('the current view is marked and explained', pg.locator('dialog[open]').get_by_role('radio', name='Summary').is_checked() and 'card per run' in pg.locator('dialog[open]').inner_text())
     pg.get_by_role('button', name='Close', exact=True).last.click(); pg.wait_for_timeout(150)
     hdr = run.locator('.trh'); hb = hdr.bounding_box(); pg.mouse.move(hb['x'] + 40, hb['y'] + 8); pg.mouse.down()
@@ -279,7 +279,7 @@ with sync_playwright() as p:
 
     # Changes tab: five layouts, files always under their own repo, filter, collapse, remembered.
     pg = fresh(b); open_task(pg, 'Add login'); pg.wait_for_timeout(400)
-    seg = lambda name: pg.locator('.chv-tools .ps-seg').get_by_role('radio', name=name, exact=True).first
+    seg = lambda name: pg.locator('.chv-tools sy-segmented').get_by_role('radio', name=name, exact=True).first
     under_repo = "() => { const fr = [...document.querySelectorAll('.fr')]; return fr.length > 0 && fr.every(e => e.closest('.chv-repo')); }"
     repo_of = lambda text: pg.locator('.chv-repo').filter(has=pg.locator('.chv-rh b', has_text=text)).first
     check('the Changes tab opens in the Folders layout with one section per repo', pg.locator('.chv-node').count() >= 1 and pg.locator('.chv-repo').count() == 2)
@@ -311,7 +311,7 @@ with sync_playwright() as p:
     rows = pg.locator('.fr .fn').all_inner_texts()
     check('the filter keeps only matching files, still under their repos', rows and all('spec' in r for r in rows) and pg.evaluate(under_repo) and pg.locator('.chv-repo').count() == 1, rows)
     pg.locator('.chv-q').fill('zzzz'); pg.wait_for_timeout(150)
-    check('a filter with no match says so', 'No changed files match' in pg.locator('.empty').first.inner_text())
+    check('a filter with no match says so', 'No changed files match' in pg.locator('sy-empty').first.inner_text())
     pg.locator('.chv-q').fill(''); pg.wait_for_timeout(100)
     check('the chosen layout is remembered', pg.evaluate("localStorage.getItem('switchyard.changesView')") == 'tree')
     repo_of('web-ui').locator('.chv-rh').click(); pg.wait_for_timeout(100)
@@ -414,7 +414,7 @@ with sync_playwright() as p:
         pg.get_by_role('button', name='Add repo').first.click(); pg.wait_for_timeout(250)
         return pg.locator('dialog[open]')
     dlg = add_dialog()
-    check('Add repo offers an existing folder or a new project', dlg.locator('.ps-seg label').all_inner_texts() == ['Existing folder', 'New project'])
+    check('Add repo offers an existing folder or a new project', dlg.locator('sy-segmented label').all_inner_texts() == ['Existing folder', 'New project'])
     dlg.get_by_placeholder('Folder path').fill('C:/src/ready-app'); dlg.get_by_role('button', name='Add', exact=True).click(); pg.wait_for_timeout(400)
     check('a normal repo is added straight away, nothing is changed in it', pg.locator('dialog[open]').count() == 0 and asked()[-1] == {'path': 'C:/src/ready-app', 'includeFiles': False, 'prepare': False})
     dlg = add_dialog()
@@ -502,9 +502,9 @@ with sync_playwright() as p:
     check('scrolled to the end, the last task\'s Push button is on screen', push is not None and push['y'] + push['height'] <= dims['win'] and push['y'] >= 0, str(push))
     pg.evaluate("document.querySelector('sy-reviews .page').scrollTop = 0"); pg.wait_for_timeout(150)
     rcard = pg.locator('.rvw', has_text='Add login')
-    check('every repo with changes has the five layouts', rcard.locator('.chv-tools .ps-seg').first.inner_text().split() == ['List', 'Change', 'Type', 'Kind', 'Folders'])
+    check('every repo with changes has the five layouts', rcard.locator('.chv-tools sy-segmented').first.inner_text().split() == ['List', 'Change', 'Type', 'Kind', 'Folders'])
     check('the repo header appears once per repo, not twice', rcard.get_by_role('heading', name='web-ui').count() == 1 and rcard.locator('.chv-rh').count() == 0)
-    rseg = lambda name: rcard.locator('.chv-tools .ps-seg').get_by_role('radio', name=name, exact=True).first
+    rseg = lambda name: rcard.locator('.chv-tools sy-segmented').get_by_role('radio', name=name, exact=True).first
     rseg('List').click(); pg.wait_for_timeout(200)
     check('List shows full paths, flat', rcard.locator('.fr').count() >= 3 and rcard.locator('.chv-g, .chv-node').count() == 0 and any('/' in t for t in rcard.locator('.fr .nm').all_inner_texts()))
     rseg('Change').click(); pg.wait_for_timeout(200)
@@ -536,7 +536,7 @@ with sync_playwright() as p:
     check('the Commit message box is full width', rcard.locator('.rvw-f2 input.w').bounding_box()['width'] > 300)
     pg.locator('nav.rail button[title^="Board"], nav.rail button').first.click(); pg.wait_for_timeout(100)
     open_task(pg, 'Add login'); pg.wait_for_timeout(500)
-    on_btn = pg.locator('.chv-tools .ps-seg label:has(:checked)').first.inner_text().strip()
+    on_btn = pg.locator('.chv-tools sy-segmented label:has(:checked)').first.inner_text().strip()
     check('the layout picked on Reviews is the one the Changes tab uses', on_btn == 'Kind', on_btn)
     pg.close()
 

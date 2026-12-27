@@ -8,7 +8,7 @@ import { Dialogs } from '../../core/state/dialogs';
 @Component({
   selector: 'sy-instructions-dialog',
   imports: [DialogShell],
-  template: `<sy-dialog-shell #shell heading="Repo instructions" look="dlg ins" [unsaved]="dirty" (closed)="closed()">
+  template: `<sy-dialog-shell #shell heading="Repo instructions" look="wide" [unsaved]="dirty" (closed)="closed()">
     <div class="sub">
       Standing rules for each repo. The agent is told them at the start of every task that includes the repo, as a
       writable or a read-only one.
@@ -16,7 +16,7 @@ import { Dialogs } from '../../core/state/dialogs';
     <div class="ins-body">
       <div class="ins-list">
         @for (r of repos(); track r.id) {
-          <button [class.on]="current() === r.id" (click)="current.set(r.id)">
+          <button [attr.aria-current]="current() === r.id || null" (click)="current.set(r.id)">
             {{ r.name }}
             @if (has(r.id)) {
               <i class="ins-dot"></i>
@@ -26,7 +26,7 @@ import { Dialogs } from '../../core/state/dialogs';
       </div>
       <div class="ins-edit">
         @if (cur(); as r) {
-          <label class="k" for="ins-text" style="margin-top:0">{{ r.name }}</label>
+          <label class="k name" for="ins-text">{{ r.name }}</label>
           <!-- eslint-disable @angular-eslint/template/no-autofocus -->
           <textarea
             id="ins-text"
@@ -39,13 +39,13 @@ import { Dialogs } from '../../core/state/dialogs';
             placeholder="One rule per line, for example:&#10;Use the Result pattern for errors, never throw.&#10;Controllers stay thin; logic goes in services.&#10;Every endpoint needs a test."
           ></textarea
           ><!-- eslint-enable @angular-eslint/template/no-autofocus -->
-          <div class="mu" style="margin-top:6px">
+          <div class="mu above">
             {{ text(r.id).length }} / 4000. Stored on this computer only, not added to the repo.
           </div>
         }
       </div>
     </div>
-    <div class="mu" style="margin-top:10px">
+    <div class="mu later">
       Agents start with these in their first message, so a task that is already running picks them up the next time its
       agent starts (use Restart agent).
     </div>
@@ -56,13 +56,65 @@ import { Dialogs } from '../../core/state/dialogs';
         }
       </div>
     }
-    <div class="bar" style="margin-top:14px">
+    <div class="bar buttons">
       <span class="sp"></span><button (click)="shell.close()">Cancel</button>
       <button class="pri" [disabled]="saving() || !dirty()" (click)="save()">
         {{ saving() ? 'Saving…' : 'Save' }}
       </button>
     </div>
   </sy-dialog-shell>`,
+  styleUrl: '../../shared/ui/dialog-form.css',
+  styles: `
+    .ins-body {
+      display: flex;
+      gap: 14px;
+      margin-top: 6px;
+    }
+    .ins-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 170px;
+      flex: none;
+    }
+    .ins-list button {
+      text-align: left;
+      padding: 6px 10px;
+      border-radius: 8px;
+      color: var(--mfg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ins-list button[aria-current] {
+      background: var(--mut);
+      color: var(--fg);
+    }
+    .ins-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--fg);
+      opacity: 0.7;
+    }
+    .ins-edit {
+      flex: 1;
+      min-width: 0;
+    }
+    .ins-edit textarea {
+      resize: vertical;
+      min-height: 180px;
+      font-family: var(--mono, monospace);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .name {
+      margin-top: 0;
+    }
+    .later {
+      margin-top: 10px;
+    }
+  `,
 })
 export class InstructionsDialog {
   private readonly app = inject(AppStore);

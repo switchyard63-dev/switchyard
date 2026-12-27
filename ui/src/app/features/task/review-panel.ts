@@ -1,10 +1,12 @@
 import { Component, computed, input, output } from '@angular/core';
 import { CommentDto } from '../../core/models/changes';
 import { TaskDto } from '../../core/models/task';
+import { Empty } from '../../shared/ui/empty';
 
 /** The Review tab: the comments made in the diff, and the button that sends them to the agent. */
 @Component({
   selector: 'sy-review-panel',
+  imports: [Empty],
   template: `
     @if (comments().length) {
       <ul aria-label="Comments">
@@ -26,7 +28,7 @@ import { TaskDto } from '../../core/models/task';
         }
       </ul>
     } @else {
-      <div class="empty">No comments yet.</div>
+      <sy-empty>No comments yet.</sy-empty>
     }
     <div class="send">
       <button class="pri" [disabled]="!unsent()" (click)="sent.emit()">Send {{ unsent() }} to agent</button>

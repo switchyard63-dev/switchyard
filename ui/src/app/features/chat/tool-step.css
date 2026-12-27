@@ -1,36 +1,37 @@
-/* --dot colours the timeline. It is the same in every theme. */
+/* --dot colours the timeline. */
 :host {
   display: block;
   max-width: 880px;
 }
 :host(.k-read) {
   --kind: var(--kind-read);
-  --dot: #7ea8ff;
+  --dot: var(--dot-read);
 }
 :host(.k-find) {
   --kind: var(--kind-find);
-  --dot: #e58fb3;
+  --dot: var(--dot-find);
 }
 :host(.k-edit) {
   --kind: var(--kind-edit);
-  --dot: #e0b25a;
+  --dot: var(--dot-edit);
 }
 :host(.k-new) {
   --kind: var(--kind-new);
-  --dot: #7fcf94;
+  --dot: var(--dot-new);
 }
 :host(.k-run) {
   --kind: var(--kind-run);
-  --dot: #b79cf0;
+  --dot: var(--dot-run);
 }
 :host(.k-web) {
   --kind: var(--kind-web);
-  --dot: #5fc9e8;
+  --dot: var(--dot-web);
 }
 :host(.fail) {
-  --dot: #e08a8a;
+  --dot: var(--failed);
 }
 .stpb {
+  --press: none;
   display: flex;
   gap: 8px;
   align-items: baseline;
@@ -45,7 +46,7 @@
   cursor: pointer;
 }
 .stpb:hover {
-  background: var(--hov, #ffffff0a);
+  background: var(--hov);
 }
 .ts {
   align-self: center;
@@ -69,7 +70,7 @@
   color: var(--fg);
 }
 :host(.fail) .stg {
-  color: #e08a8a;
+  color: var(--failed);
 }
 .stpd {
   padding: 2px 12px 8px 34px;

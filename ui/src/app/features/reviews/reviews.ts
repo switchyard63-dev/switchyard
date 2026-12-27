@@ -3,6 +3,9 @@ import { AppStore } from '../../core/state/app-store';
 import { LayoutStore } from '../../core/state/layout-store';
 import { ReviewChanges } from './review-changes';
 import { TaskReview } from './task-review';
+import { Empty } from '../../shared/ui/empty';
+import { Page } from '../../shared/ui/page';
+import { Chip } from '../../shared/ui/chip';
 
 /**
  * Reviews: every Task that is not finished, with what each repo would send for review. Push sends the Task's branch (named after its title)
@@ -10,26 +13,22 @@ import { TaskReview } from './task-review';
  */
 @Component({
   selector: 'sy-reviews',
-  imports: [TaskReview],
+  imports: [Chip, Empty, Page, TaskReview],
   providers: [ReviewChanges],
   template: `
-    <div class="page">
-      <div class="pg wide">
-        <div class="pgh">
-          <h1>Reviews · {{ app.workspace()?.name ?? 'Project' }}</h1>
-          <span class="chip">{{ tasks().length }} open</span>
-        </div>
-        <div class="mu intro">
-          Push sends each repo's branch to origin and GitLab creates the merge request. You confirm and merge it in
-          GitLab; this page never merges into develop.
-        </div>
-        @for (t of tasks(); track t.id) {
-          <sy-task-review [task]="t" [current]="t.id === layout.focused()" />
-        } @empty {
-          <div class="empty">No open tasks to review.</div>
-        }
+    <sy-page wide heading="Reviews · {{ app.workspace()?.name ?? 'Project' }}">
+      <sy-chip>{{ tasks().length }} open</sy-chip>
+
+      <div class="mu intro">
+        Push sends each repo's branch to origin and GitLab creates the merge request. You confirm and merge it in
+        GitLab; this page never merges into develop.
       </div>
-    </div>
+      @for (t of tasks(); track t.id) {
+        <sy-task-review [task]="t" [current]="t.id === layout.focused()" />
+      } @empty {
+        <sy-empty>No open tasks to review.</sy-empty>
+      }
+    </sy-page>
   `,
   styles: `
     :host {

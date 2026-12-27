@@ -4,26 +4,28 @@ import { DraftStore } from '../../core/state/draft-store';
 import { PermissionRequest } from './permission-request';
 import { FOLDED, ToolDiff } from './tool-diff';
 import { statusName } from './tool-rows';
+import { StepDot } from '../../shared/ui/step-dot';
+import { CodeBlock } from '../../shared/ui/code-block';
 
 /** One tool call as the agent reported it: its command, what it changed, what it printed, and whether it needs an answer first. */
 @Component({
   selector: 'sy-tool-call',
-  imports: [PermissionRequest, ToolDiff],
+  imports: [CodeBlock, PermissionRequest, StepDot, ToolDiff],
   host: { class: 'tool', '[class.asks]': '!!call().permission' },
   template: `
     <button class="trow2" [disabled]="empty()" [attr.aria-expanded]="folds() ? isOpen() : null" (click)="toggle()">
-      <span [class]="'ts ' + call().status" role="img" [attr.aria-label]="status()"></span>&ngsp;
+      <sy-step-dot class="ts" [status]="call().status" role="img" [attr.aria-label]="status()" />&ngsp;
       <span class="tt">{{ call().title || call().toolKind }}</span>
       @for (d of call().diffs; track d.path) {
-        <span class="pl">+{{ d.added }}</span
-        ><span class="mi">-{{ d.removed }}</span>
+        <span class="ok">+{{ d.added }}</span
+        ><span class="bad">-{{ d.removed }}</span>
       }
     </button>
     @for (d of call().diffs; track d.path) {
       <sy-tool-diff [chatId]="chatId()" [callId]="call().id" [diff]="d" [expanded]="isOpen()" (moreAsked)="toggle()" />
     }
     @if (call().output && isOpen()) {
-      <pre class="codeblk">{{ call().output }}</pre>
+      <sy-code-block [text]="call().output" />
     }
     @if (call().permission; as request) {
       <sy-permission-request [chatId]="chatId()" [agentLabel]="agentLabel()" [request]="request" />
@@ -42,7 +44,7 @@ import { statusName } from './tool-rows';
       --focus-offset: -2px;
     }
     :host(.asks) {
-      border-color: #7a6a3a;
+      border-color: var(--question-bd);
     }
     .trow2 {
       display: flex;
@@ -60,6 +62,13 @@ import { statusName } from './tool-rows';
     .trow2:disabled {
       cursor: default;
       color: var(--mfg);
+    }
+    .tt {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--fg);
     }
   `,
 })

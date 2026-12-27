@@ -9,6 +9,7 @@ import { Folder, Group, buildTree, filterFiles, groupFiles, groupKeys, statusCou
 import { ChangedFiles } from './changed-files';
 import { ClosedGroups } from './closed-groups';
 import { GroupButton } from './group-button';
+import { Empty } from '../../shared/ui/empty';
 
 const NO_GROUPS: Group[] = [];
 const NO_FOLDERS: Folder = { dirs: [], files: [] };
@@ -19,7 +20,7 @@ const NO_FOLDERS: Folder = { dirs: [], files: [] };
  */
 @Component({
   selector: 'sy-changes',
-  imports: [ChangeCounts, ChangeFolder, ChangedFiles, GroupButton, Segmented],
+  imports: [ChangeCounts, ChangedFiles, ChangeFolder, Empty, GroupButton, Segmented],
   providers: [ClosedGroups],
   templateUrl: './changes.html',
   styleUrl: './changes.css',

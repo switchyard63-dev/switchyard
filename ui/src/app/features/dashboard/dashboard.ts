@@ -8,51 +8,48 @@ import { MoneyPipe } from '../../shared/format/money';
 import { TokensPipe } from '../../shared/format/tokens';
 import { byUrgency, cardFacts } from './card-facts';
 import { TaskCard } from './task-card';
+import { Page } from '../../shared/ui/page';
+import { Chip } from '../../shared/ui/chip';
 
 /** A live overview of every Task that is not finished: what each agent is doing right now, and how far along it is. */
 @Component({
   selector: 'sy-dashboard',
-  imports: [MoneyPipe, TaskCard, TokensPipe],
+  imports: [Chip, MoneyPipe, Page, TaskCard, TokensPipe],
   template: `
     @let t = totals();
-    <div class="page">
-      <div class="pg wide">
-        <div class="pgh">
-          <h1>Dashboard · {{ app.workspace()?.name ?? 'Project' }}</h1>
-          <span class="chip">{{ cards().length }} ongoing</span>
-        </div>
+    <sy-page wide heading="Dashboard · {{ app.workspace()?.name ?? 'Project' }}">
+      <sy-chip>{{ cards().length }} ongoing</sy-chip>
 
-        <ul class="tiles" aria-label="Totals">
-          <li>
-            <b>{{ t.working }}</b>&ngsp;<span>working now</span>
-          </li>
-          <li>
-            <b [class.hot]="t.asking > 0">{{ t.asking }}</b>&ngsp;<span>need an answer or permission</span>
-          </li>
-          <li>
-            <b>{{ t.ready }}</b>&ngsp;<span>ready for your next message</span>
-          </li>
-          <li>
-            <b>{{ t.changed }}</b>&ngsp;<span>changed files across {{ t.repos }} repos</span>
-          </li>
-          <li>
-            <b>{{ t.tokens ? (t.tokens | tokens) : '–' }}</b>&ngsp;<span
-              >tokens in these tasks{{ t.cost ? ' · ' + (t.cost | money) : '' }}</span
-            >
-          </li>
+      <ul class="tiles" aria-label="Totals">
+        <li>
+          <b>{{ t.working }}</b>&ngsp;<span>working now</span>
+        </li>
+        <li>
+          <b [class.hot]="t.asking > 0">{{ t.asking }}</b>&ngsp;<span>need an answer or permission</span>
+        </li>
+        <li>
+          <b>{{ t.ready }}</b>&ngsp;<span>ready for your next message</span>
+        </li>
+        <li>
+          <b>{{ t.changed }}</b>&ngsp;<span>changed files across {{ t.repos }} repos</span>
+        </li>
+        <li>
+          <b>{{ t.tokens ? (t.tokens | tokens) : '–' }}</b>&ngsp;<span
+            >tokens in these tasks{{ t.cost ? ' · ' + (t.cost | money) : '' }}</span
+          >
+        </li>
+      </ul>
+
+      @if (cards().length) {
+        <ul class="grid" aria-label="Ongoing tasks">
+          @for (c of cards(); track c.task.id) {
+            <li><sy-task-card [facts]="c" [now]="now()" /></li>
+          }
         </ul>
-
-        @if (cards().length) {
-          <ul class="grid" aria-label="Ongoing tasks">
-            @for (c of cards(); track c.task.id) {
-              <li><sy-task-card [facts]="c" [now]="now()" /></li>
-            }
-          </ul>
-        } @else {
-          <div class="mu none">No ongoing tasks. Start one from the board.</div>
-        }
-      </div>
-    </div>
+      } @else {
+        <div class="mu none">No ongoing tasks. Start one from the board.</div>
+      }
+    </sy-page>
   `,
   styles: `
     :host {
@@ -86,7 +83,7 @@ import { TaskCard } from './task-card';
       font-weight: 600;
     }
     .tiles .hot {
-      color: #d9b866;
+      color: var(--attention);
     }
     .tiles span {
       font-size: 11.5px;

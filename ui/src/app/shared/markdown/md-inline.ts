@@ -43,7 +43,7 @@ import { Inline } from './md';
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      color: var(--blue2);
+      color: var(--highlight);
       text-decoration: none;
       border-radius: 4px;
       vertical-align: baseline;

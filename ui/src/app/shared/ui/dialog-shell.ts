@@ -34,7 +34,7 @@ const isRadio = (el: Element): el is HTMLInputElement => el instanceof HTMLInput
   template: `<!-- eslint-disable @angular-eslint/template/interactive-supports-focus -->
     <dialog
       #box
-      [class]="look()"
+      [class]="look() === 'picture' ? 'picture' : 'box ' + look()"
       [attr.aria-labelledby]="headingId"
       (close)="report()"
       (cancel)="cancelled($event)"
@@ -48,7 +48,7 @@ const isRadio = (el: Element): el is HTMLInputElement => el instanceof HTMLInput
     </dialog>
     <dialog
       #question
-      class="dlg ask"
+      class="box question"
       [attr.aria-labelledby]="headingId + '-ask'"
       (keydown.tab)="wrap($event, question)"
       (keydown.shift.tab)="wrap($event, question)"
@@ -58,18 +58,73 @@ const isRadio = (el: Element): el is HTMLInputElement => el instanceof HTMLInput
     >
       <h2 [id]="headingId + '-ask'">Discard your changes?</h2>
       <div class="sub">What you entered has not been saved.</div>
-      <div class="bar" style="margin-top:14px">
+      <div class="bar buttons">
         <span class="sp"></span>
         <button autofocus (click)="stopAsking()">Keep editing</button>
         <button class="dng out" (click)="close()">Discard changes</button>
       </div>
     </dialog>
     <!-- eslint-enable @angular-eslint/template/interactive-supports-focus -->`,
+  styleUrl: './dialog-form.css',
+  styles: `
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.65);
+    }
+    .box {
+      color: inherit;
+      background: var(--card);
+      border: 1px solid var(--bd2);
+      border-radius: 12px;
+      width: 600px;
+      max-width: 94vw;
+      max-height: 92vh;
+      overflow: auto;
+      padding: 18px 20px;
+    }
+    .box h2 {
+      margin: 0 0 2px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .box.form {
+      width: 640px;
+      padding: 22px 24px;
+    }
+    .box.form h2 {
+      font-size: 17px;
+    }
+    .box.wide {
+      width: 700px;
+    }
+    .box.question {
+      width: 440px;
+      overflow-wrap: anywhere;
+    }
+    .picture {
+      color: #fff;
+      padding: 0;
+      border: 0;
+      background: none;
+      overflow: visible;
+    }
+    .picture::backdrop {
+      background: rgba(0, 0, 0, 0.85);
+      cursor: zoom-out;
+    }
+    .picture h2 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  `,
 })
 export class DialogShell {
   readonly heading = input.required<string>();
-  /** CSS classes of the box. */
-  readonly look = input('dlg');
+  /** The size of the box. A picture has none around it. */
+  readonly look = input<'normal' | 'form' | 'wide' | 'question' | 'picture'>('normal');
   /**
    * Whether closing now would lose something the user entered. Pass the signal, not its value: `[unsaved]="unsaved"`.
    * A value would only arrive with the next render, too late for Escape straight after a key.

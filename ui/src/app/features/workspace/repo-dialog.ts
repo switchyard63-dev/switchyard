@@ -13,7 +13,7 @@ import { FolderInfoDto } from '../../core/models/workspace';
   template: `<sy-dialog-shell #shell heading="Add repo" [unsaved]="unsaved" (closed)="closed()">
     <div class="bar">
       <sy-segmented
-        class="ps-seg"
+        look="pill"
         label="What to add"
         [options]="modes"
         [value]="mode()"
@@ -100,17 +100,43 @@ import { FolderInfoDto } from '../../core/models/workspace';
         <button class="out" (click)="browseParent()">Browse…</button>
       </div>
       @if (target()) {
-        <div class="mu mono" style="margin-top:6px">{{ target() }}</div>
+        <div class="mu mono above">{{ target() }}</div>
       }
     }
     @if (error()) {
       <div class="err" role="alert">{{ error() }}</div>
     }
-    <div class="bar" style="margin-top:14px">
+    <div class="bar buttons">
       <span class="sp"></span><button (click)="shell.close()">Cancel</button>
       <button class="pri" [disabled]="busy() || !canGo()" (click)="save()">{{ goLabel() }}</button>
     </div>
   </sy-dialog-shell>`,
+  styleUrl: '../../shared/ui/dialog-form.css',
+  styles: `
+    .rd-prep {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--warn);
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--warn) 10%, transparent);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .rd-prep .mu {
+      margin-top: 2px;
+    }
+    .rd-chk {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin-top: 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .rd-chk input {
+      margin-top: 3px;
+    }
+  `,
 })
 export class RepoDialog {
   private readonly app = inject(AppStore);
