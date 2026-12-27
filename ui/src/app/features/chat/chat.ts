@@ -325,9 +325,14 @@ export class Chat {
       )
     );
   }
+  private reader(f: File) {
+    const r = new FileReader();
+    r.onerror = () => this.notifications.error(`Could not read ${f.name}, so it is not attached.`);
+    return r;
+  }
   /** A text or code file is pasted into the message as a fenced block; any other file is attached and saved on disk for the agent. */
   private addText(chatId: string, f: File) {
-    const r = new FileReader();
+    const r = this.reader(f);
     r.onload = () => this.drafts.addPaste(chatId, 'File ' + f.name, String(r.result));
     r.readAsText(f);
   }
@@ -346,7 +351,7 @@ export class Chat {
         this.notifications.error('At most 6 files per message.');
         break;
       }
-      const r = new FileReader();
+      const r = this.reader(f);
       r.onload = () =>
         this.drafts.addFile(chatId, {
           name: f.name || 'pasted-image.png',
@@ -575,13 +580,14 @@ export class Chat {
     }
     for (const f of this.files()) if (f.mime.startsWith('image/')) this.chats.setThumb(this.task().id, f.name, f.url);
     const images = this.files().map((f) => ({ name: f.name, mime: f.mime, data: f.url.slice(f.url.indexOf(',') + 1) }));
-    this.drafts.messageSent(this.task().id);
+    const chatId = this.task().id; // the Task can change while the message is on its way
+    const message = this.drafts.takeMessage(chatId);
     this.feed().follow();
     if (this.chat()?.state !== 'READY') {
-      this.messages.enqueue(this.task().id, text, images);
+      this.messages.enqueue(chatId, text, images);
       return;
     }
-    await this.messages.send(this.task().id, text, images);
+    if (!(await this.messages.send(chatId, text, images))) this.drafts.giveBack(chatId, message);
   }
   cancel() {
     this.requests.tell('chatCancel', { taskId: this.task().id });

@@ -88,16 +88,22 @@ export class ToolDiff {
     this.drafts.change(this.chatId(), () => ({ comment }));
   }
   /** Sends the comment as a message, or queues it while the agent is not ready for one. */
-  protected send(e: Event): void {
+  protected async send(e: Event): Promise<void> {
     e.preventDefault();
     const comment = this.comment()?.trim();
     if (!comment) return;
+    const chatId = this.chatId(),
+      key = this.key();
     const { path, line } = this.diff();
     const text = `Change request for ${path}${line ? ` (around line ${line})` : ''}:\n${comment}`;
     this.shut();
-    if (this.chats.of(this.chatId())?.state === 'READY')
-      void this.messages.send(this.chatId(), text, []); // shows its own error
-    else this.messages.enqueue(this.chatId(), text, []);
+    if (this.chats.of(chatId)?.state !== 'READY') {
+      this.messages.enqueue(chatId, text, []);
+      return;
+    }
+    if (await this.messages.send(chatId, text, [])) return;
+    // Refused: open the box again with what was typed, unless another comment has been started.
+    this.drafts.change(chatId, (d) => (d.comment?.text.trim() ? {} : { comment: { key, text: comment } }));
   }
   protected openFile(): void {
     const { path, line } = this.diff();
