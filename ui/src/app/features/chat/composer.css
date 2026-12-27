@@ -4,6 +4,8 @@
 }
 .frame {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   border: 1px solid var(--bd2);
   background: var(--card);
   border-radius: 12px;
@@ -16,25 +18,26 @@
   outline-offset: -1px;
 }
 /* An unseen copy of the text, or of the placeholder, sits in the same place as the box and gives it its height, so nothing has to be measured. */
-.field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-.field::after {
+.frame::after {
   content: attr(data-text) ' ';
   visibility: hidden;
+  overflow: hidden;
 }
-.field::after,
+.frame::after,
 textarea {
-  grid-area: 1 / 1;
+  grid-row: 3;
+  grid-column: 1;
   min-height: 20px;
   max-height: 180px;
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
-.field::after {
-  overflow: hidden;
+sy-attachment-list {
+  grid-row: 1;
+}
+sy-queued-messages {
+  grid-row: 2;
 }
 textarea {
   width: 100%;
@@ -44,6 +47,7 @@ textarea {
   outline: none;
 }
 .foot {
+  grid-row: 4;
   display: flex;
   align-items: center;
   gap: 8px;

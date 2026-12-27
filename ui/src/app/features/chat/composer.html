@@ -1,30 +1,28 @@
-<div class="frame">
+<div class="frame" [attr.data-text]="text() || placeholder()">
   <sy-attachment-list [chatId]="chatId()" (removed)="focusBox()" />
   @if (slash().length) {
     <sy-slash-menu [menuId]="menuId" [commands]="slash()" [active]="active()" (picked)="pick($event)" />
   }
   <sy-queued-messages [chatId]="chatId()" (left)="focusBox()" />
-  <div class="field" [attr.data-text]="text() || placeholder()">
-    <textarea
-      #box
-      role="combobox"
-      rows="1"
-      aria-autocomplete="list"
-      aria-haspopup="listbox"
-      [attr.aria-label]="'Message to ' + task().agentLabel"
-      [attr.aria-expanded]="slash().length > 0"
-      [attr.aria-controls]="slash().length ? menuId : null"
-      [attr.aria-activedescendant]="slash().length ? optionId(menuId, active()) : null"
-      [disabled]="!canType()"
-      [value]="text()"
-      [placeholder]="placeholder()"
-      (input)="typed(box)"
-      (keyup)="followCursor(box)"
-      (click)="followCursor(box)"
-      (keydown)="keydown($event)"
-      (paste)="paste($event)"
-    ></textarea>
-  </div>
+  <textarea
+    #box
+    role="combobox"
+    rows="1"
+    aria-autocomplete="list"
+    aria-haspopup="listbox"
+    [attr.aria-label]="'Message to ' + task().agentLabel"
+    [attr.aria-expanded]="slash().length > 0"
+    [attr.aria-controls]="slash().length ? menuId : null"
+    [attr.aria-activedescendant]="slash().length ? optionId(menuId, active()) : null"
+    [disabled]="!canType()"
+    [value]="text()"
+    [placeholder]="placeholder()"
+    (input)="typed(box)"
+    (keyup)="followCursor(box)"
+    (click)="followCursor(box)"
+    (keydown)="keydown($event)"
+    (paste)="paste($event)"
+  ></textarea>
   <div class="foot">
     <sy-chat-usage [task]="task()" />
     <span class="sp"></span>

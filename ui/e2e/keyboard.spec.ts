@@ -380,6 +380,7 @@ test('attachments and queued messages are reached and taken out with the keys', 
 test('the message box grows with its text, also when it gets narrower', async ({ page }) => {
   await openTask(page, 'Add login');
   const box = page.getByRole('combobox', { name: 'Message to' });
+  const size = page.viewportSize()!;
   const height = () => box.evaluate((el) => el.clientHeight);
   const isCutOff = () => box.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
   const line = await height();
@@ -393,5 +394,6 @@ test('the message box grows with its text, also when it gets narrower', async ({
   await box.fill('line\n'.repeat(60));
   await expect.poll(height).toBe(180);
   await box.fill('');
+  await page.setViewportSize(size); // or the placeholder may need more than one line
   await expect.poll(height).toBe(line);
 });
