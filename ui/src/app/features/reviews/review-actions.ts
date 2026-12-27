@@ -2,7 +2,7 @@ import { Service, inject, signal } from '@angular/core';
 import { TaskDto } from '../../core/models/task';
 import { Notifications } from '../../core/state/notifications';
 import { Requests } from '../../core/state/requests';
-import { ReviewChanges } from './review-changes';
+import { TaskNews } from '../../core/state/task-news';
 import { RepoNote, pushNote } from './review-state';
 
 /** What can be done with one Task on the Reviews page, and what came of it. Every Task there has its own. */
@@ -10,7 +10,7 @@ import { RepoNote, pushNote } from './review-state';
 export class ReviewActions {
   private readonly requests = inject(Requests);
   private readonly notifications = inject(Notifications);
-  private readonly changes = inject(ReviewChanges);
+  private readonly news = inject(TaskNews);
 
   /** What was typed, or null while the message is still the Task's title. */
   readonly message = signal<string | null>(null);
@@ -37,7 +37,7 @@ export class ReviewActions {
       }),
     );
     for (const result of pushed?.results ?? []) this.setNote(result.repoId, pushNote(result));
-    await this.changes.load(task.id);
+    this.news.report('files', task.id);
   }
 
   async check(taskId: string): Promise<void> {
@@ -54,7 +54,7 @@ export class ReviewActions {
         text: [updated.message, updated.conflictFiles.join(', ')].filter(Boolean).join(' '),
         bad: updated.outcome === 'CONFLICT' || updated.outcome === 'FAILED',
       });
-    await this.changes.load(taskId);
+    this.news.report('files', taskId);
   }
 
   private setNote(repoId: string, note: RepoNote): void {

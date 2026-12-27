@@ -1,9 +1,11 @@
-import { Component, DestroyRef, computed, effect, inject, input, linkedSignal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, linkedSignal } from '@angular/core';
 import { Clock } from '../../core/state/clock';
-import { ReplyOrder } from '../../core/backend/reply-order';
 import { FileSizePipe } from '../../shared/format/file-size';
 import { RelativeTimePipe } from '../../shared/format/relative-time';
 import { Requests } from '../../core/state/requests';
+import { TaskNews } from '../../core/state/task-news';
+import { taskResource } from '../../core/state/task-resource';
+import { NotLoaded } from '../../shared/ui/not-loaded';
 import { AgentDocDto, AttachmentDto } from '../../core/models/documents';
 import { TaskDto } from '../../core/models/task';
 
@@ -12,7 +14,7 @@ type Doc = AgentDocDto | (AttachmentDto & { source: 'you'; repoId?: undefined })
 /** Everything sent in this Task's chat, newest first, with ways to open it. */
 @Component({
   selector: 'sy-documents',
-  imports: [FileSizePipe, RelativeTimePipe],
+  imports: [FileSizePipe, NotLoaded, RelativeTimePipe],
   template: `
     <div class="rn-top">
       <h2>Documents</h2>
@@ -48,10 +50,14 @@ type Doc = AgentDocDto | (AttachmentDto & { source: 'you'; repoId?: undefined })
         </div>
       </div>
     } @empty {
-      <div class="mu none">
-        Nothing yet. Files you attach in the chat, and documents or images the agent creates (like .md files), are
-        listed here, newest first.
-      </div>
+      @if (files.failed()) {
+        <sy-not-loaded what="the documents" (retry)="files.refresh()" />
+      } @else {
+        <div class="mu none">
+          Nothing yet. Files you attach in the chat, and documents or images the agent creates (like .md files), are
+          listed here, newest first.
+        </div>
+      }
     }
   `,
   styleUrl: './documents.css',
@@ -60,43 +66,47 @@ export class Documents {
   readonly task = input.required<TaskDto>();
   private readonly requests = inject(Requests);
   private readonly taskId = computed(() => this.task().id);
-  // Emptied when the Task changes, so one Task's files never stand in for another's while those load.
-  protected readonly docs = linkedSignal<string, Doc[]>({ source: this.taskId, computation: () => [] });
+  private readonly refreshes = this.requests.repeating();
+  protected readonly files = taskResource<Doc[]>({ id: this.taskId, empty: [], load: (id) => this.load(id) });
+  protected readonly docs = this.files.value;
+  /** Pictures by file. Emptied when the Task changes, so that none of another Task's stands in for one of the same name. */
   protected readonly thumbs = linkedSignal<string, Record<string, string>>({
     source: this.taskId,
     computation: () => ({}),
   });
   protected readonly now = inject(Clock).forAges(() => this.docs().length > 0);
-  private readonly order = new ReplyOrder();
 
   constructor() {
-    const requests = this.requests.repeating();
-    const load = async () => {
-      const id = this.task().id,
-        isNewest = this.order.ask(id);
-      const [mine, theirs] = await Promise.all([
-        requests.run('attachments', { taskId: id }),
-        requests.run('agentDocs', { taskId: id }),
-      ]);
-      if (!mine && !theirs) return;
-      if (this.task().id !== id || !isNewest()) return;
-      const list = [...(mine ?? []).map((d) => ({ ...d, source: 'you' as const })), ...(theirs ?? [])].sort(
-        (a, b) => b.createdAt - a.createdAt,
-      );
-      this.docs.set(list);
-      for (const d of list)
-        if (d.source === 'you' && d.kind === 'image' && !this.thumbs()[d.file]) {
-          const url = await requests.run('attachmentData', { taskId: id, name: d.name, file: d.file });
-          if (this.task().id !== id) return;
-          if (url) this.thumbs.update((m) => ({ ...m, [d.file]: url }));
-        }
+    const news = inject(TaskNews);
+    const refresh = (taskId: string) => {
+      if (taskId === this.taskId()) this.files.refresh();
     };
-    effect(() => {
-      this.task();
-      void load(); // shows its own errors
-    });
-    const t = setInterval(() => void load(), 4000); // the same
-    inject(DestroyRef).onDestroy(() => clearInterval(t));
+    const stop = [news.on('files', refresh), news.on('messages', refresh)];
+    inject(DestroyRef).onDestroy(() => stop.forEach((off) => off()));
+  }
+
+  /** The files of both, or of one when the other's cannot be read. */
+  private async load(taskId: string): Promise<Doc[] | undefined> {
+    const [mine, theirs] = await Promise.all([
+      this.refreshes.run('attachments', { taskId }),
+      this.refreshes.run('agentDocs', { taskId }),
+    ]);
+    if (!mine && !theirs) return undefined;
+    const docs = [...(mine ?? []).map((d) => ({ ...d, source: 'you' as const })), ...(theirs ?? [])].sort(
+      (a, b) => b.createdAt - a.createdAt,
+    );
+    void this.loadPictures(taskId, docs); // shows its own errors
+    return docs;
+  }
+
+  /** One at a time, and no more once another Task is on screen. */
+  private async loadPictures(taskId: string, docs: readonly Doc[]): Promise<void> {
+    for (const d of docs) {
+      if (this.taskId() !== taskId) return;
+      if (d.source !== 'you' || d.kind !== 'image' || this.thumbs()[d.file]) continue;
+      const url = await this.refreshes.run('attachmentData', { taskId, name: d.name, file: d.file });
+      if (url && this.taskId() === taskId) this.thumbs.update((all) => ({ ...all, [d.file]: url }));
+    }
   }
 
   protected open(d: Doc, mode: 'ide' | 'system' | 'folder') {

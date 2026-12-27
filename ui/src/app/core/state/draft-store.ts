@@ -1,4 +1,5 @@
-import { Service, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Service, inject, signal } from '@angular/core';
+import { AppState } from '../models/app-state';
 import { AppStore } from './app-store';
 
 export interface DraftFile {
@@ -75,17 +76,11 @@ export class DraftStore {
   /** Chats that have ended. A file still being read for one of them must not bring its draft back. */
   private readonly ended = new Set<string>();
 
-  private readonly liveIds = computed(() => {
-    const s = this.app.state();
-    return s && new Set([...s.tasks.map((t) => t.id), ...(s.ghosts ?? []).map((g) => g.id)]);
-  });
-
   constructor() {
     // Follows the plugin's state rather than the Discard and Close buttons, so a refused request keeps the draft and any other way of ending a chat drops it.
-    effect(() => {
-      const live = this.liveIds();
-      if (live) untracked(() => this.dropEnded(live));
-    });
+    inject(DestroyRef).onDestroy(this.app.onReceive((s) => this.dropEnded(s)));
+    const state = this.app.state();
+    if (state) this.dropEnded(state);
   }
 
   of(chatId: string): ChatDraft {
@@ -140,7 +135,8 @@ export class DraftStore {
     this.dropAll([chatId]);
   }
 
-  private dropEnded(live: Set<string>): void {
+  private dropEnded(state: AppState): void {
+    const live = new Set([...state.tasks, ...(state.ghosts ?? [])].map(({ id }) => id));
     for (const id of live) this.ended.delete(id);
     const gone = [...this.known].filter((id) => !live.has(id));
     this.known = live;

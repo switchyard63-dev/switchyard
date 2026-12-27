@@ -14,8 +14,9 @@ class Ticker {
   /** Adds a user. Call the result to take it away again. */
   use(): () => void {
     if (this.users++ === 0) {
-      this.time.set(Date.now()); // it may have stood still for hours
-      this.timer = setInterval(() => this.time.set(Date.now()), this.every);
+      const tick = () => this.time.set(Date.now());
+      this.timer = setInterval(tick, this.every);
+      setTimeout(tick); // it may have stood still for hours
     }
     return () => {
       if (--this.users === 0) clearInterval(this.timer);
@@ -44,6 +45,7 @@ export class Clock {
   }
 
   private follow(ticker: Ticker, needed: () => boolean = () => true): Signal<number> {
+    // A timer is not a signal: it has to be started and stopped as the need comes and goes, and with the component.
     effect((onCleanup) => {
       if (needed()) onCleanup(ticker.use());
     });

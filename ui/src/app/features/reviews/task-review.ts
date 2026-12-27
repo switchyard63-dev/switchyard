@@ -1,17 +1,21 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input } from '@angular/core';
+import { RepoChangesDto } from '../../core/models/changes';
 import { TaskDto } from '../../core/models/task';
+import { Requests } from '../../core/state/requests';
+import { TaskNews } from '../../core/state/task-news';
+import { taskResource } from '../../core/state/task-resource';
+import { NotLoaded } from '../../shared/ui/not-loaded';
 import { ChangeCounts } from '../changes/change-counts';
 import { statusCounts, totals } from '../changes/change-groups';
 import { RepoReview } from './repo-review';
 import { ReviewActions } from './review-actions';
-import { ReviewChanges } from './review-changes';
 import { allMerged, anyPushed, taskState } from './review-state';
 import { StatePill } from './state-pill';
 
 /** One Task on the Reviews page: its repos, and the push that sends them all for review. */
 @Component({
   selector: 'sy-task-review',
-  imports: [ChangeCounts, RepoReview, StatePill],
+  imports: [ChangeCounts, NotLoaded, RepoReview, StatePill],
   providers: [ReviewActions],
   templateUrl: './task-review.html',
   styleUrl: './task-review.css',
@@ -22,13 +26,19 @@ export class TaskReview {
   readonly current = input(false);
 
   protected readonly actions = inject(ReviewActions);
-  private readonly reviewChanges = inject(ReviewChanges);
 
   protected readonly state = computed(() => taskState(this.task()));
   protected readonly canCheck = computed(() => anyPushed(this.task()));
   protected readonly canPush = computed(() => !allMerged(this.task()));
 
-  private readonly changes = computed(() => this.reviewChanges.of(this.task().id));
+  private readonly refreshes = inject(Requests).repeating();
+  private readonly taskId = computed(() => this.task().id);
+  protected readonly loaded = taskResource<RepoChangesDto[]>({
+    id: this.taskId,
+    empty: [],
+    load: (taskId) => this.refreshes.run('getChanges', { taskId }),
+  });
+  private readonly changes = this.loaded.value;
   protected readonly repos = computed(() =>
     this.task().repos.map((repo) => ({ repo, changes: this.changes().find((c) => c.repoId === repo.repoId) })),
   );
@@ -38,4 +48,12 @@ export class TaskReview {
     const files = changed.flatMap((c) => c.files);
     return files.length ? { ...totals(files), repos: changed.length, counts: statusCounts(files) } : null;
   });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(
+      inject(TaskNews).on('files', (taskId) => {
+        if (taskId === this.taskId()) this.loaded.refresh();
+      }),
+    );
+  }
 }

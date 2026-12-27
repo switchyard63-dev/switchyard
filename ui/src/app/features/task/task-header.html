@@ -1,7 +1,7 @@
 @let t = task();
 <div class="hd" [class.compact]="compact()">
   <sy-dot [status]="statuses.dot(t)" />
-  <h1>{{ t.ticket }} {{ t.title }}</h1>
+  <h1 tabindex="-1">{{ t.ticket }} {{ t.title }}</h1>
   <sy-badge>{{ t.agentLabel }}</sy-badge>
   <span class="mu st">{{ statuses.label(t) }} · via {{ statuses.source(t) }}</span>
   <span class="sp"></span>

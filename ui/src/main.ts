@@ -1,8 +1,8 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { App } from './app/app';
-import { bridgeProvider } from './app/core/backend/bridge.provider';
+import { appConfig } from './app/app.config';
 
-bootstrapApplication(App, { providers: [bridgeProvider] }).catch((err) => console.error(err));
+bootstrapApplication(App, appConfig).catch((err) => console.error(err));
 
 // A file dropped anywhere that is not a drop target must never make the embedded browser navigate away to that file.
 for (const type of ['dragover', 'drop']) window.addEventListener(type, (e) => e.preventDefault());

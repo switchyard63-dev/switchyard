@@ -375,6 +375,8 @@ test.describe('Task tabs', () => {
     await expect(taskTab(page, second)).toHaveAttribute('aria-selected', 'true');
     await press(page, 'Enter');
     await expect(taskTab(page, first)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeFocused(); // the page that opened
+    await taskTab(page, first).focus();
     await press(page, 'Home');
     await expect(board).toBeFocused();
     await press(page, 'ArrowLeft');

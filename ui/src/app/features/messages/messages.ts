@@ -120,6 +120,7 @@ export class Messages {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     let home: HTMLElement | null = null;
     let showing: HTMLElement | undefined;
+    // Moving this element and opening a popover are not things a template can say.
     afterRenderEffect(() => {
       home ??= host.parentElement;
       const place = this.place() ?? home;

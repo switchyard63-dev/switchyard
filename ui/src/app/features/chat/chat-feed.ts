@@ -94,6 +94,7 @@ export class ChatFeed {
   private showing = '';
 
   constructor() {
+    // Where the feed is scrolled to is kept by the browser, and its height is known only once the new content is drawn.
     afterRenderEffect(() => {
       const id = this.chatId();
       this.chat();

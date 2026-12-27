@@ -51,6 +51,7 @@ export class SlashMenu {
   protected readonly optionId = optionId;
 
   constructor() {
+    // Scrolling is up to the browser, and it can only scroll to what has been drawn.
     afterRenderEffect({
       write: () => {
         const option = this.host.nativeElement.querySelectorAll('[role=option]')[this.active()];

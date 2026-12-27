@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByRole, getByText, queryByRole, within } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { runningApp } from '../../../testing/running-app';
 import { aChat, aGhost, aRepo, aTask, aTaskRepo, anAppState } from '../../../testing/fixtures';
-import { Bridge } from '../../core/backend/bridge';
 import { AppState } from '../../core/models/app-state';
 import { Dialogs } from '../../core/state/dialogs';
 import { Navigation } from '../../core/state/navigation';
@@ -35,7 +35,7 @@ describe('Sidebar', () => {
         bridge.send('state', { ...state, ghosts: state.ghosts.filter((g) => g.id !== id) });
         return null;
       });
-    TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
+    TestBed.configureTestingModule({ providers: runningApp(bridge) });
     navigation = TestBed.inject(Navigation);
     fixture = TestBed.createComponent(Sidebar);
     page = fixture.nativeElement as HTMLElement;

@@ -1,4 +1,4 @@
-import { DestroyRef, Service, effect, inject } from '@angular/core';
+import { DestroyRef, Service, inject } from '@angular/core';
 import { Bridge } from '../backend/bridge';
 import { ChatDto, ChatItemDto, ChatState, isInterruption } from '../models/chat';
 import { Status, TaskDto } from '../models/task';
@@ -27,7 +27,8 @@ export class AgentAnnouncements {
   constructor() {
     // The event itself, not an effect: an effect would miss a chat that turns busy and ready again between two runs.
     inject(DestroyRef).onDestroy(inject(Bridge).on('chat', (m) => this.hear(m.taskId, m.chat)));
-    effect(() => this.app.state()?.tasks.forEach((t) => this.watch(t)));
+    this.app.state()?.tasks.forEach((t) => this.watch(t));
+    inject(DestroyRef).onDestroy(this.app.onReceive((s) => s.tasks.forEach((t) => this.watch(t))));
   }
 
   private hear(id: string, chat: ChatDto): void {

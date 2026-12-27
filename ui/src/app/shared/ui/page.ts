@@ -7,7 +7,7 @@ import { Component, booleanAttribute, input } from '@angular/core';
     <div class="page">
       <div class="pg" [class.wide]="wide()">
         <div class="pgh">
-          <h1>{{ heading() }}</h1>
+          <h1 tabindex="-1">{{ heading() }}</h1>
           <ng-content select="sy-chip" />
         </div>
         <ng-content />
@@ -21,6 +21,7 @@ import { Component, booleanAttribute, input } from '@angular/core';
     .page {
       flex: 1;
       overflow: auto;
+      scroll-padding: 8px; /* room for the focus ring of a control at the edge */
       min-width: 0;
     }
     .pg {

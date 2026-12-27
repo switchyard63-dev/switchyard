@@ -1,13 +1,17 @@
-import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, Injector, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { AgentId, Preferences } from '../../core/state/preferences';
 import { DialogShell } from '../../shared/ui/dialog-shell';
 import { Choice, Segmented } from '../../shared/ui/segmented';
 import { Navigation } from '../../core/state/navigation';
 import { AppStore } from '../../core/state/app-store';
+import { TaskResource, taskResource } from '../../core/state/task-resource';
 import { Requests } from '../../core/state/requests';
 import { Bridge } from '../../core/backend/bridge';
+import { Res } from '../../core/backend/commands';
 import { Dialogs } from '../../core/state/dialogs';
 import { PlanDto } from '../../core/models/task';
+
+type RepoBranches = Res<'repoBranches'>;
 
 @Component({
   selector: 'sy-new-task',
@@ -184,36 +188,38 @@ export class NewTaskDialog {
     this.preferences.setAgent(a);
   }
   readonly bases = signal<Record<string, string>>({});
-  readonly choices = signal<Record<string, string[]>>({});
+  /** What each repo that will be edited can branch from, by repo ID. */
+  private readonly branches = signal<Partial<Record<string, TaskResource<RepoBranches | null>>>>({});
+  private readonly injector = inject(Injector);
   baseOf(id: string, def: string) {
     return this.bases()[id] ?? def;
   }
   choicesOf(id: string, def: string) {
-    const c = this.choices()[id] ?? [];
+    const c = this.branches()[id]?.value()?.branches ?? [];
     return c.includes(def) ? c : [def, ...c];
   }
   setBase(id: string, v: string) {
     this.bases.update((m) => ({ ...m, [id]: v }));
     void this.planNow(); // shows its own error
   }
-  private async loadChoices(id: string) {
-    if (this.choices()[id]) return;
-    const r = await this.requests.run('repoBranches', {
-      workspaceId: this.app.workspace()!.id,
-      repoId: id,
+  private readBranches(repoId: string): void {
+    const workspaceId = this.app.workspace()!.id;
+    const reading = taskResource<RepoBranches | null>({
+      id: () => repoId,
+      empty: null,
+      load: () => this.requests.run('repoBranches', { workspaceId, repoId }),
+      injector: this.injector,
     });
-    if (!r) return;
-    this.choices.update((m) => ({ ...m, [id]: r.branches }));
-    this.empties.update((m) => ({ ...m, [id]: r.empty ? { files: r.files ?? 0 } : null }));
+    this.branches.update((all) => ({ ...all, [repoId]: reading }));
   }
-  /** Repos with no commits yet: a task has nothing to branch from until someone makes the first commit. */
-  readonly empties = signal<Record<string, { files: number } | null>>({});
   readonly fixing = signal('');
   hasEmpty() {
     return this.picked().some((id) => this.emptyOf(id));
   }
-  emptyOf(id: string) {
-    return this.mode(id) === 'edit' ? (this.empties()[id] ?? null) : null;
+  /** A repo with no commits yet: a task has nothing to branch from until someone makes the first commit. */
+  emptyOf(id: string): { files: number } | null {
+    const read = this.branches()[id]?.value();
+    return this.mode(id) === 'edit' && read?.empty ? { files: read.files } : null;
   }
   async firstCommit(id: string, includeFiles: boolean) {
     this.fixing.set(id);
@@ -224,18 +230,12 @@ export class NewTaskDialog {
         repoId: id,
         includeFiles,
       });
-      this.empties.update((m) => ({ ...m, [id]: null }));
-      this.choices.update((m) => {
-        const c = { ...m };
-        delete c[id];
-        return c;
-      });
       this.bases.update((m) => {
         const c = { ...m };
         delete c[id];
         return c;
       });
-      await this.loadChoices(id);
+      this.readBranches(id);
       void this.planNow(); // shows its own error
     } catch (e) {
       this.error.set((e as Error).message);
@@ -293,9 +293,8 @@ export class NewTaskDialog {
     if (m === 'edit' && !inPicked) this.toggle(id);
     if (m !== 'edit' && inPicked) this.toggle(id);
     this.readOnly.update((r) => (m === 'read' ? (r.includes(id) ? r : [...r, id]) : r.filter((x) => x !== id)));
-    // Both show their own errors.
-    if (m === 'edit') void this.loadChoices(id);
-    void this.planNow();
+    if (m === 'edit' && !this.branches()[id]?.value()) this.readBranches(id);
+    void this.planNow(); // shows its own error
   }
   private payload() {
     return {

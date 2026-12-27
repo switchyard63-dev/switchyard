@@ -101,7 +101,7 @@ export class GhostList {
   }
 
   protected isShown(g: GhostDto): boolean {
-    return this.navigation.page() === 'ghost' && this.ghosts.currentId() === g.id;
+    return this.navigation.ghost()?.id === g.id;
   }
 
   protected close(id: string): void {

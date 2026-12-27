@@ -31,17 +31,10 @@ export class GhostStore {
   private readonly pins = inject(PinStore);
   private readonly drafts = inject(DraftStore);
 
-  private readonly id = signal<string | null>(null);
-  /** The ghost chat that was opened last. */
-  readonly currentId = this.id.asReadonly();
   private readonly nextAgent = signal<GhostDto['agent']>('copilot');
   /** The agent a new ghost chat starts with. */
   readonly agent = this.nextAgent.asReadonly();
   readonly ghosts = computed(() => this.app.state()?.ghosts ?? []);
-  readonly current = computed(() => {
-    const g = this.ghosts().find((x) => x.id === this.currentId());
-    return g ? this.chatOf(g) : null;
-  });
 
   title(g: GhostDto): string {
     return ghostTitle(this.chats.of(g.id));
@@ -55,21 +48,17 @@ export class GhostStore {
     this.nextAgent.set(agent);
   }
 
-  /** Starts a ghost chat and makes it the current one. Returns false when it could not start (the error is shown). */
-  async create(): Promise<boolean> {
+  /** Starts a ghost chat and returns its ID, or null when it could not start (the error is shown). */
+  async create(): Promise<string | null> {
     const r = await this.requests.run('ghostOpen', { agent: this.agent() });
-    if (!r) return false;
+    if (!r) return null;
     await this.chats.load(r.id);
-    this.open(r.id);
-    return true;
+    // The plugin answers before it pushes the state that lists the new chat, and a chat that is not listed cannot be shown.
+    if (!this.ghosts().some((g) => g.id === r.id)) await this.app.load();
+    return r.id;
   }
 
-  open(id: string): void {
-    this.id.set(id);
-  }
-
-  /** Closes a ghost chat. Returns true when it was the current one, so the screen showing it has to go. */
-  async close(id: string): Promise<boolean> {
+  async close(id: string): Promise<void> {
     // A refused request leaves the chat running and still listed, so what was typed in it is kept.
     if ((await this.requests.run('ghostClose', { id })) !== undefined) {
       this.chats.forget(id);
@@ -77,8 +66,5 @@ export class GhostStore {
       this.pins.clear(id);
       this.drafts.drop(id);
     }
-    if (this.currentId() !== id) return false;
-    this.id.set(null);
-    return true;
   }
 }

@@ -1,7 +1,6 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { AppStore } from '../../core/state/app-store';
 import { LayoutStore } from '../../core/state/layout-store';
-import { ReviewChanges } from './review-changes';
 import { TaskReview } from './task-review';
 import { Empty } from '../../shared/ui/empty';
 import { Page } from '../../shared/ui/page';
@@ -14,7 +13,6 @@ import { Chip } from '../../shared/ui/chip';
 @Component({
   selector: 'sy-reviews',
   imports: [Chip, Empty, Page, TaskReview],
-  providers: [ReviewChanges],
   template: `
     <sy-page wide heading="Reviews · {{ app.workspace()?.name ?? 'Project' }}">
       <sy-chip>{{ tasks().length }} open</sy-chip>
@@ -45,7 +43,6 @@ import { Chip } from '../../shared/ui/chip';
 export class Reviews {
   protected readonly app = inject(AppStore);
   protected readonly layout = inject(LayoutStore);
-  private readonly changes = inject(ReviewChanges);
 
   /** The Task that is open comes first. */
   protected readonly tasks = computed(() =>
@@ -54,26 +51,4 @@ export class Reviews {
       .filter((t) => t.repos.length && t.status !== 'DONE')
       .sort((a, b) => Number(b.id === this.layout.focused()) - Number(a.id === this.layout.focused())),
   );
-  /** What each task's repos looked like, so a state push that moved nothing here can be told from one that did. */
-  private readonly countKeys = computed(
-    () =>
-      new Map(
-        this.tasks().map((t) => [
-          t.id,
-          t.repos.map((r) => `${r.repoId}:${r.changed}/${r.ahead}/${r.pushed}/${r.merged}`).join(),
-        ]),
-      ),
-  );
-  private readonly loadedKeys = new Map<string, string>();
-
-  constructor() {
-    // Files change as the agent works, and state is pushed several times a second; ask again only for a task that is new or whose counts moved.
-    effect(() => {
-      for (const [id, key] of this.countKeys())
-        if (this.loadedKeys.get(id) !== key) {
-          this.loadedKeys.set(id, key);
-          void this.changes.load(id); // shows its own error
-        }
-    });
-  }
 }

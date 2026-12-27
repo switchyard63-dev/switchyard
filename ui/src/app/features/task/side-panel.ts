@@ -1,6 +1,5 @@
-import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, model, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, model, signal } from '@angular/core';
 import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
-import { ReplyOrder } from '../../core/backend/reply-order';
 import { CommentDto, RepoChangesDto } from '../../core/models/changes';
 import { FileProgressDto, TaskDto } from '../../core/models/task';
 import { ChatStore } from '../../core/state/chat-store';
@@ -8,6 +7,8 @@ import { Clock } from '../../core/state/clock';
 import { Notifications } from '../../core/state/notifications';
 import { Preferences } from '../../core/state/preferences';
 import { Requests } from '../../core/state/requests';
+import { TaskNews } from '../../core/state/task-news';
+import { taskResource } from '../../core/state/task-resource';
 import { Changes } from '../changes/changes';
 import { Documents } from './documents';
 import { Models } from './models';
@@ -19,13 +20,11 @@ import { RunPanel } from './run-panel';
 import { Stats } from './stats';
 import { Subagents } from './subagents';
 import { fileProgress, isBeingTimed, planOf, planProgress } from './task-progress';
+import { NotLoaded } from '../../shared/ui/not-loaded';
 import { Badge } from '../../shared/ui/badge';
 
 const SIDE_TABS = ['progress', 'changes', 'review', 'repos', 'docs', 'run', 'models', 'agents', 'stats'] as const;
 export type SidePanelTab = (typeof SIDE_TABS)[number];
-
-/** How long the chat has to be quiet before the files are searched for progress again. */
-const FILES_AFTER = 350;
 
 /** The panel beside a Task's chat. It reads what its tabs share, and what the numbers on them count, also while it is closed. */
 @Component({
@@ -35,6 +34,7 @@ const FILES_AFTER = 350;
     Changes,
     Documents,
     Models,
+    NotLoaded,
     PanelGrip,
     ProgressPanel,
     ReposPanel,
@@ -58,34 +58,42 @@ export class SidePanel {
 
   private readonly requests = inject(Requests);
   private readonly notifications = inject(Notifications);
-  /** For what is read again on every push. */
-  private readonly refreshes = this.requests.repeating();
   private readonly chats = inject(ChatStore);
-  private readonly order = new ReplyOrder();
 
   protected readonly width = signal(inject(Preferences).panelWidth());
 
   private readonly taskId = computed(() => this.task().id);
-  // Emptied when the Task changes, so one Task's data never stands in for another's while that loads.
-  protected readonly changes = linkedSignal<string, RepoChangesDto[]>({ source: this.taskId, computation: () => [] });
-  protected readonly comments = linkedSignal<string, CommentDto[]>({ source: this.taskId, computation: () => [] });
-  /** Read from ticket files or a spec in the worktree. Only used while the agent has sent no plan. */
-  private readonly inFiles = linkedSignal<string, FileProgressDto | null>({
-    source: this.taskId,
-    computation: () => null,
-  });
-
   private readonly chat = computed(() => this.chats.of(this.taskId()));
   private readonly plan = computed(() => planOf(this.chat()));
-  private readonly now = inject(Clock).everySecond(computed(() => isBeingTimed(this.plan())));
+  private readonly now = inject(Clock).everySecond(() => isBeingTimed(this.plan()));
+
+  /** For what is read again as the agent works. */
+  private readonly refreshes = this.requests.repeating();
+  protected readonly changes = taskResource<RepoChangesDto[]>({
+    id: this.taskId,
+    empty: [],
+    load: (taskId) => this.refreshes.run('getChanges', { taskId }),
+  });
+  protected readonly comments = taskResource<CommentDto[]>({
+    id: this.taskId,
+    empty: [],
+    load: (taskId) => this.refreshes.run('getComments', { taskId }),
+  });
+  /** Read from ticket files or a spec in the worktree, but not when the agent has a plan of its own, and not before that is known. */
+  protected readonly inFiles = taskResource<FileProgressDto | null>({
+    id: () => (this.chat() && !this.plan().length ? this.taskId() : undefined),
+    empty: null,
+    load: (taskId) => this.refreshes.run('fileProgress', { taskId }),
+  });
+
   protected readonly progress = computed(() => {
     const plan = this.plan();
     if (plan.length) return planProgress(plan, this.now(), this.chat()?.state === 'WAITING');
-    const files = this.inFiles();
+    const files = this.inFiles.value();
     return files?.steps.length ? fileProgress(files) : null;
   });
 
-  protected readonly unsent = computed(() => this.comments().filter((c) => !c.sent).length);
+  protected readonly unsent = computed(() => this.comments.value().filter((c) => !c.sent).length);
   protected readonly reposRunning = computed(() => this.task().repos.filter((r) => r.running).length);
   protected readonly agentsRunning = computed(
     () =>
@@ -94,30 +102,40 @@ export class SidePanel {
       ).length,
   );
 
-  /** Changes when the agent may have changed the files that progress is read from. */
-  private readonly work = computed(() => {
-    const chat = this.chat();
-    return [this.taskId(), chat?.state, chat?.items.length, this.plan().length > 0].join(':');
-  });
-
   constructor() {
-    let waiting: ReturnType<typeof setTimeout> | undefined;
-    inject(DestroyRef).onDestroy(() => clearTimeout(waiting));
-    effect(() => {
-      this.work();
-      this.tab();
-      clearTimeout(waiting);
-      waiting = setTimeout(() => void this.readFiles(), FILES_AFTER); // shows its own error
-    });
-    effect(() => {
-      this.task(); // reload whenever the live state changes
-      void this.load(); // shows its own errors
-    });
+    const news = inject(TaskNews);
+    const forThisTask = (refresh: () => void) => (taskId: string) => {
+      if (taskId === this.taskId()) refresh();
+    };
+    const stop = [
+      news.on(
+        'files',
+        forThisTask(() => {
+          this.changes.refresh();
+          this.inFiles.refresh();
+        }),
+      ),
+      news.on(
+        'comments',
+        forThisTask(() => this.comments.refresh()),
+      ),
+    ];
+    inject(DestroyRef).onDestroy(() => stop.forEach((off) => off()));
   }
 
   protected show(tab: string | undefined): void {
     const known = SIDE_TABS.find((t) => t === tab);
-    if (known) this.tab.set(known);
+    if (!known || known === this.tab()) return;
+    this.tab.set(known);
+    // The person may have ticked something off in the files, which nothing tells of.
+    if (known === 'progress') this.inFiles.refresh();
+  }
+
+  /** For what was changed by hand in the IDE, which nothing tells of. */
+  protected refresh(): void {
+    this.changes.refresh();
+    this.comments.refresh();
+    this.inFiles.refresh();
   }
 
   protected readonly repoName = (id: string): string => this.task().repos.find((r) => r.repoId === id)?.name ?? id;
@@ -128,7 +146,7 @@ export class SidePanel {
 
   protected async removeComment(id: string): Promise<void> {
     await this.requests.run('removeComment', { id });
-    await this.load();
+    this.comments.refresh();
   }
 
   protected async sendReview(): Promise<void> {
@@ -139,25 +157,6 @@ export class SidePanel {
           ? 'Sent to the agent in the chat.'
           : 'Typed into the agent terminal. Press Enter there to send.',
       );
-    await this.load();
-  }
-
-  protected async load(): Promise<void> {
-    const taskId = this.taskId();
-    const newestChanges = this.order.ask('changes ' + taskId);
-    const changes = await this.refreshes.run('getChanges', { taskId });
-    if (this.taskId() !== taskId) return;
-    if (newestChanges()) this.changes.set(changes ?? []);
-    const newestComments = this.order.ask('comments ' + taskId);
-    const comments = await this.refreshes.run('getComments', { taskId });
-    if (this.taskId() === taskId && newestComments()) this.comments.set(comments ?? []);
-  }
-
-  private async readFiles(): Promise<void> {
-    if (this.plan().length) return this.inFiles.set(null);
-    const taskId = this.taskId();
-    const isNewest = this.order.ask('progress ' + taskId);
-    const found = await this.refreshes.run('fileProgress', { taskId });
-    if (this.taskId() === taskId && isNewest()) this.inFiles.set(found ?? null);
+    this.comments.refresh();
   }
 }

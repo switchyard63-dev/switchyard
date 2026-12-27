@@ -22,12 +22,13 @@
           },
           "configurations": {
             "production": {
-              "budgets": [{ "type": "initial", "maximumWarning": "600kB", "maximumError": "1MB" }],
+              "budgets": [{ "type": "initial", "maximumWarning": "420kB", "maximumError": "455kB" }],
               "outputHashing": "none"
             },
             "development": { "optimization": false, "extractLicenses": false, "sourceMap": true },
             "mock": {
               "outputPath": "dist/mock",
+              "budgets": [],
               "fileReplacements": [
                 {
                   "replace": "src/app/core/backend/bridge.provider.ts",

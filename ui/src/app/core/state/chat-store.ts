@@ -1,7 +1,8 @@
-import { DestroyRef, Service, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Service, inject, signal } from '@angular/core';
 import { Bridge } from '../backend/bridge';
 import { ChatDto } from '../models/chat';
 import { AppStore } from './app-store';
+import { Listeners } from './listeners';
 import { Requests } from './requests';
 
 /** Transcripts and the pictures in them, by chat ID (a Task's or a ghost chat's). */
@@ -14,29 +15,48 @@ export class ChatStore {
   readonly chats = this.all.asReadonly();
   private readonly pictures = signal<Record<string, string | undefined>>({});
   private readonly picturesAsked = new Set<string>();
+  private readonly received = new Listeners<[chatId: string, chat: ChatDto]>();
+  private readonly wanted = new Map<string, Promise<void>>();
   private readonly peeked = new Set<string>();
   /** Chats that are closed for good. A reply or event still on its way must not bring one back. */
   private readonly ended = new Set<string>();
 
   constructor() {
     inject(DestroyRef).onDestroy(inject(Bridge).on('chat', (m) => this.receive(m.taskId, m.chat)));
-    // A waiting task needs its chat state to tell a real question from a finished reply.
-    effect(() => {
-      for (const t of this.app.tasks())
-        if (t.status === 'WAITING' && !this.chats()[t.id] && !this.peeked.has(t.id)) {
-          this.peeked.add(t.id);
-          untracked(() => void this.load(t.id)); // shows its own error
-        }
-    });
+    inject(DestroyRef).onDestroy(this.app.onReceive(() => this.peek()));
+    this.peek();
+  }
+
+  /** A waiting Task needs its chat to tell a real question from a finished reply. */
+  private peek(): void {
+    for (const t of this.app.tasks())
+      if (t.status === 'WAITING' && !this.of(t.id) && !this.peeked.has(t.id)) {
+        this.peeked.add(t.id);
+        void this.want(t.id); // shows its own error
+      }
+  }
+
+  /** Tells of every transcript that arrives, pushed or asked for, once it is here. Returns a function that stops it. */
+  onReceive(listener: (chatId: string, chat: ChatDto) => void): () => void {
+    return this.received.add(listener);
   }
 
   of(chatId: string): ChatDto | undefined {
     return this.chats()[chatId];
   }
 
-  /** [requests] is for a caller that repeats it, see Requests.repeating(). */
-  async load(chatId: string, requests: Pick<Requests, 'run'> = this.requests): Promise<void> {
-    const chat = await requests.run('chatGet', { taskId: chatId });
+  /** Loads a chat that is not here yet. From then on the plugin pushes what changes. */
+  want(chatId: string): Promise<void> {
+    if (this.of(chatId)) return Promise.resolve();
+    const onItsWay = this.wanted.get(chatId);
+    if (onItsWay) return onItsWay;
+    const load = this.load(chatId).finally(() => this.wanted.delete(chatId));
+    this.wanted.set(chatId, load);
+    return load;
+  }
+
+  async load(chatId: string): Promise<void> {
+    const chat = await this.requests.run('chatGet', { taskId: chatId });
     if (chat) this.receive(chatId, chat);
   }
 
@@ -75,5 +95,6 @@ export class ChatStore {
   private receive(chatId: string, chat: ChatDto): void {
     if (this.ended.has(chatId)) return;
     this.all.update((m) => ({ ...m, [chatId]: chat }));
+    this.received.tell(chatId, chat);
   }
 }

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output } from '@angular/core';
+import { Component, computed, OnChanges, inject, input, output } from '@angular/core';
 import { ChatStore } from '../../core/state/chat-store';
 import { DraftStore } from '../../core/state/draft-store';
 import { Requests } from '../../core/state/requests';
@@ -47,7 +47,7 @@ import { messageParts } from './message-parts';
   `,
   styleUrl: './user-message.css',
 })
-export class UserMessage {
+export class UserMessage implements OnChanges {
   private readonly chats = inject(ChatStore);
   private readonly drafts = inject(DraftStore);
   private readonly requests = inject(Requests);
@@ -64,10 +64,8 @@ export class UserMessage {
   );
   private readonly opened = computed(() => this.drafts.of(this.chatId()).blocks);
 
-  constructor() {
-    effect(() => {
-      for (const name of this.parts().attachments) void this.chats.wantThumb(this.chatId(), name); // shows its own error
-    });
+  ngOnChanges(): void {
+    for (const name of this.parts().attachments) void this.chats.wantThumb(this.chatId(), name); // shows its own error
   }
 
   protected icon(name: string): string {

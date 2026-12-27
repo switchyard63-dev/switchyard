@@ -27,7 +27,7 @@ export class Requests {
   }
 
   /**
-   * A run() for reads the user did not ask for, repeated by a timer or on every push. One that keeps failing shows its error the first time only,
+   * A run() for reads the user did not ask for, repeated as news comes in (see TaskNews). One that keeps failing shows its error the first time only,
    * and again once it has worked in between. Make one for each screen that repeats something.
    */
   repeating(): Pick<Requests, 'run'> {

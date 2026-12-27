@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { runningApp } from '../../../testing/running-app';
 import { aTask, anAppState } from '../../../testing/fixtures';
-import { Bridge } from '../../core/backend/bridge';
 import { Navigation } from '../../core/state/navigation';
 import { Notifications } from '../../core/state/notifications';
 import { TaskView } from './task-view';
@@ -17,14 +17,17 @@ describe('Discarding a Task', () => {
 
   beforeEach(async () => {
     bridge = new FakeBridge()
-      .answer('getState', anAppState({ tasks: [a, b] }))
+      .answer(
+        'getState',
+        anAppState({ activeWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'Shop', repos: [] }], tasks: [a, b] }),
+      )
       .answer('getChanges', [])
       .answer('getComments', [])
       .answer('fileProgress', null)
       .answer('discardTask', null)
       .answer('chatGet', null)
       .answer('chatOpen', null);
-    TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
+    TestBed.configureTestingModule({ providers: runningApp(bridge) });
     navigation = TestBed.inject(Navigation);
     navigation.openTask(a.id);
     fixture = TestBed.createComponent(TaskView);
@@ -146,7 +149,7 @@ describe('TaskView', () => {
       .answer('getChanges', [])
       .answer('getComments', [])
       .answer('fileProgress', null);
-    TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
+    TestBed.configureTestingModule({ providers: runningApp(bridge) });
     const before = vi.getTimerCount();
 
     for (let i = 0; i < 6; i++) {

@@ -132,6 +132,7 @@ export class OptionPicker<T extends PickerOption> {
   private readonly list = viewChild<Listbox<string>>('list');
 
   constructor() {
+    // Scrolling is up to the browser, and it can only scroll to what has been drawn.
     afterRenderEffect(() => {
       const list = this.list();
       if (list?.activeDescendant()) list.scrollActiveItemIntoView();

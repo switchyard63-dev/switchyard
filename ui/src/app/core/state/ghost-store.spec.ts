@@ -24,18 +24,23 @@ describe('Ghost chats', () => {
     TestBed.inject(AppStore).receive(anAppState({ ghosts: [ghost('g1'), ghost('g2')] }));
   });
 
-  it('start with the chosen agent and become the current chat', async () => {
+  it('start with the chosen agent and say which chat it is', async () => {
     ghosts.useAgent('claude');
-    expect(await ghosts.create()).toBe(true);
+    expect(await ghosts.create()).toBe('g1');
     expect(bridge.callsTo('ghostOpen')).toEqual([{ agent: 'claude' }]);
-    expect(ghosts.current()).toMatchObject({ id: 'g1', title: 'Explain git stash', ghost: true });
+    expect(ghosts.chatOf(ghosts.ghosts()[0])).toMatchObject({ id: 'g1', title: 'Explain git stash', ghost: true });
   });
 
-  it('leave the current chat alone when a new one cannot start', async () => {
-    ghosts.open('g2');
+  it('are listed by the time they can be opened, although the plugin answers before it pushes the state', async () => {
+    bridge.answer('ghostOpen', { id: 'g3' });
+    bridge.answer('getState', anAppState({ ghosts: [ghost('g3')] }));
+    expect(await ghosts.create()).toBe('g3');
+    expect(ghosts.ghosts().map((g) => g.id)).toEqual(['g3']);
+  });
+
+  it('say so when a new one cannot start', async () => {
     bridge.refuse('ghostOpen', 'Copilot is not installed');
-    expect(await ghosts.create()).toBe(false);
-    expect(ghosts.currentId()).toBe('g2');
+    expect(await ghosts.create()).toBeNull();
   });
 
   describe('when closed', () => {
@@ -53,19 +58,12 @@ describe('Ghost chats', () => {
         TestBed.inject(PinStore).pin(id, { id: 'p1', anchorId: 'm1', anchorText: '', q: '', a: '' });
         TestBed.inject(DraftStore).change(id, () => ({ text: 'half a thought' }));
       }
-      ghosts.open('g1');
     });
 
     it('take their transcript, queue, pins and draft with them, and nothing of another chat', async () => {
-      expect(await ghosts.close('g1')).toBe(true);
+      await ghosts.close('g1');
       expect(left('g1')).toEqual({ transcript: false, queued: 0, pins: 0, draft: '' });
       expect(left('g2')).toEqual(everything);
-      expect(ghosts.currentId()).toBeNull();
-    });
-
-    it('leave the current chat open when another one is closed', async () => {
-      expect(await ghosts.close('g2')).toBe(false);
-      expect(ghosts.currentId()).toBe('g1');
     });
 
     it('keep everything when the plugin refuses', async () => {
