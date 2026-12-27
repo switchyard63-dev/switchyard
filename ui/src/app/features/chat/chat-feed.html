@@ -45,16 +45,20 @@
         }
         @case ('agent') {
           <sy-agent-message
+            #message
             [text]="it.text"
             [agentLabel]="task().agentLabel"
             [canBranch]="canBranch()"
             [questions]="questions()[it.id] ?? null"
             [threadOpen]="openThreads().has(it.id)"
-            (threadAsked)="threadAsked.emit(it.id)"
+            (threadAsked)="side.open()"
           />
-          <ng-container
-            [ngTemplateOutlet]="thread()"
-            [ngTemplateOutletContext]="{ it, sd: chat()?.sides?.[it.id] ?? null }"
+          <sy-side-thread
+            #side
+            [chatId]="chatId()"
+            [message]="it"
+            [thread]="chat()?.sides?.[it.id] ?? null"
+            (discarded)="message.focusThreadButton()"
           />
         }
         @case ('thought') {

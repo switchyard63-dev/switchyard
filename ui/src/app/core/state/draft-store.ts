@@ -14,12 +14,16 @@ export interface DraftPaste {
   lines: number;
 }
 
-/** Everything typed, attached or opened in one chat and not sent yet. */
-export interface ChatDraft {
+/** A message being written. */
+export interface DraftMessage {
   text: string;
   files: DraftFile[];
   /** Long pastes and dropped text files, shown as chips so the box stays small and the chat history stays readable. */
   pastes: DraftPaste[];
+}
+
+/** Everything typed, attached or opened in one chat and not sent yet. */
+export interface ChatDraft extends DraftMessage {
   /** Questions typed in side threads, by the id of the message the thread branches from. */
   questions: Record<string, string | undefined>;
   /** The open comment box on a changed file, and what is typed in it. */
@@ -117,9 +121,18 @@ export class DraftStore {
     }));
   }
 
-  /** Empties the message box. What is open in the chat, and anything typed in side threads, was not part of the message and stays. */
-  messageSent(chatId: string): void {
+  /** Empties the message box and returns what was in it. What is open in the chat, and anything typed in side threads, is not part of the message and stays. */
+  takeMessage(chatId: string): DraftMessage {
+    const { text, files, pastes } = this.of(chatId);
     this.change(chatId, () => ({ text: '', files: [], pastes: [], peek: null }));
+    return { text, files, pastes };
+  }
+
+  /** Puts a message that could not be sent back in the box, unless a new one has been started there. Files added since are kept with it. */
+  giveBack(chatId: string, m: DraftMessage): void {
+    this.change(chatId, (d) =>
+      d.text.trim() ? {} : { text: m.text, files: [...m.files, ...d.files], pastes: [...m.pastes, ...d.pastes] },
+    );
   }
 
   /** Drops the draft of a chat that is closed for good. */

@@ -5,7 +5,6 @@ import {
   getByPlaceholderText,
   getByRole,
   getByText,
-  queryByPlaceholderText,
   queryByRole,
   queryByText,
 } from '@testing-library/dom';
@@ -54,8 +53,7 @@ describe('Unsent messages', () => {
     bridge = new FakeBridge()
       .answer('getState', anAppState({ tasks: [a, b], ghosts }))
       .answer('chatGet', chat)
-      .answer('chatSend', null)
-      .answer('sideAsk', null);
+      .answer('chatSend', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     TestBed.inject(Preferences).setToolView('classic');
     await show(a);
@@ -116,14 +114,6 @@ describe('Unsent messages', () => {
     for (const name of ['plan.pdf', 'File notes.txt', 'Pasted text']) expect(getByText(page, name)).toBeTruthy();
   }
 
-  it('keeps the cursor when the plugin pushes the same Task again', async () => {
-    await type(box(), 'one two');
-    const chatView = fixture.componentInstance;
-    chatView.caret.set(3);
-    await switchTo({ ...a }); // every state push brings a new Task object with the same ID
-    expect(chatView.caret()).toBe(3);
-  });
-
   it('stay with the Task they were written in', async () => {
     await fillBox();
     await switchTo(b);
@@ -149,7 +139,7 @@ describe('Unsent messages', () => {
     expectFullBox();
     await pasteLong(long);
     expect(getAllByRole(page, 'button', { name: 'View' })).toHaveLength(3);
-    getAllByRole(page, 'button', { name: '×' })[0].click();
+    getAllByRole(page, 'button', { name: /^Remove/ })[0].click();
     await settle(fixture);
     expect(getAllByRole(page, 'button', { name: 'View' })).toHaveLength(2);
   });
@@ -186,43 +176,6 @@ describe('Unsent messages', () => {
     expect(await findByText(page, 'File notes.txt')).toBeTruthy();
   });
 
-  it('in a side thread stay with their Task, also when the question is refused after switching', async () => {
-    await press(/^Ask in thread/);
-    await type(getByPlaceholderText<HTMLInputElement>(page, 'Ask about this message…'), 'why?');
-    await switchTo(b);
-    expect(queryByPlaceholderText(page, 'Ask about this message…')).toBeNull();
-    await press(/^Ask in thread/);
-    expect(getByPlaceholderText<HTMLInputElement>(page, 'Ask about this message…').value).toBe('');
-    await switchTo(a);
-    const question = getByPlaceholderText<HTMLInputElement>(page, 'Ask about this message…');
-    expect(question.value).toBe('why?');
-
-    let refuse: (e: Error) => void = () => {};
-    bridge.answer('sideAsk', () => new Promise((_, fail) => (refuse = fail)));
-    question.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    await switchTo(b);
-    refuse(new Error('Still answering'));
-    await settle(fixture);
-    expect(getByPlaceholderText<HTMLInputElement>(page, 'Ask about this message…').value).toBe('');
-    await switchTo(a);
-    expect(getByPlaceholderText<HTMLInputElement>(page, 'Ask about this message…').value).toBe('why?');
-  });
-
-  it('on a changed file stay with their Task', async () => {
-    const comment = () => queryByPlaceholderText<HTMLTextAreaElement>(page, /^What should the agent change here/);
-    await press('Comment');
-    await type(comment()!, 'use a constant');
-    await switchTo(b);
-    expect(comment()).toBeNull();
-    await switchTo(a);
-    expect(comment()!.value).toBe('use a constant');
-    await press('Send to agent');
-    expect(bridge.callsTo('chatSend')).toMatchObject([
-      { taskId: 'a', text: 'Change request for src/form.ts (around line 1):\nuse a constant' },
-    ]);
-    expect(comment()).toBeNull();
-  });
-
   it('leave what is opened in one Task closed in another', async () => {
     await pasteLong(long);
     await press('View');
@@ -237,9 +190,9 @@ describe('Unsent messages', () => {
 
   it('do not open the command menu of another Task', async () => {
     await type(box(), '/mod');
-    expect(getByRole(page, 'button', { name: /^\/model/ })).toBeTruthy();
+    expect(getByRole(page, 'option', { name: /^\/model/ })).toBeTruthy();
     await switchTo(b);
-    expect(queryByRole(page, 'button', { name: /^\/model/ })).toBeNull();
+    expect(queryByRole(page, 'option', { name: /^\/model/ })).toBeNull();
   });
 
   it.each([

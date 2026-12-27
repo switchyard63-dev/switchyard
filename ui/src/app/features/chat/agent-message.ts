@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { Requests } from '../../core/state/requests';
 import { MdView } from '../../shared/markdown/md-view';
 
@@ -11,6 +11,7 @@ import { MdView } from '../../shared/markdown/md-view';
     @if (canBranch()) {
       <div class="act">
         <button
+          #threadButton
           class="ghost thbtn"
           title="Ask in thread: ask about this message without touching the main chat"
           aria-label="Ask in thread"
@@ -103,6 +104,12 @@ export class AgentMessage {
   readonly questions = input.required<number | null>();
   readonly threadOpen = input.required<boolean>();
   readonly threadAsked = output<void>();
+
+  private readonly threadButton = viewChild<ElementRef<HTMLButtonElement>>('threadButton');
+
+  focusThreadButton(): void {
+    this.threadButton()?.nativeElement.focus();
+  }
 
   /** In the system browser: following it here would replace the app. */
   protected openLink(url: string): void {

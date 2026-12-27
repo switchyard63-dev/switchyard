@@ -1,8 +1,6 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
-  TemplateRef,
   afterRenderEffect,
   computed,
   inject,
@@ -12,7 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { ChatItemDto, ChatSubject, SideDto, isBusy, isInterruption } from '../../core/models/chat';
+import { ChatItemDto, ChatSubject, isBusy, isInterruption } from '../../core/models/chat';
 import { ChatStore } from '../../core/state/chat-store';
 import { Clock } from '../../core/state/clock';
 import { DraftStore } from '../../core/state/draft-store';
@@ -22,17 +20,12 @@ import { ElapsedPipe } from '../../shared/format/duration';
 import { ImagePreview } from '../../shared/ui/image-preview';
 import { AgentMessage } from './agent-message';
 import { firstWords } from './first-words';
+import { SideThread } from './side-thread';
 import { Thought } from './thought';
 import { ToolCall } from './tool-call';
 import { Row, groupRows } from './tool-rows';
 import { ToolRun } from './tool-run';
 import { UserMessage } from './user-message';
-
-/** What the feed hands to the template that draws the side thread under an agent message. */
-export interface ThreadContext {
-  it: ChatItemDto;
-  sd: SideDto | null;
-}
 
 /** Empty thoughts, empty messages and tool calls with nothing to show would only add blank gaps. */
 function isWorthShowing(it: ChatItemDto): boolean {
@@ -47,7 +40,7 @@ function isWorthShowing(it: ChatItemDto): boolean {
  */
 @Component({
   selector: 'sy-chat-feed',
-  imports: [NgTemplateOutlet, AgentMessage, ElapsedPipe, ImagePreview, Thought, ToolCall, ToolRun, UserMessage],
+  imports: [AgentMessage, ElapsedPipe, ImagePreview, SideThread, Thought, ToolCall, ToolRun, UserMessage],
   templateUrl: './chat-feed.html',
   styleUrl: './chat-feed.css',
 })
@@ -58,12 +51,8 @@ export class ChatFeed {
   protected readonly toolView = inject(Preferences).toolView;
 
   readonly task = input.required<ChatSubject>();
-  /** Draws the side thread of an agent message, or nothing when it has none. */
-  readonly thread = input.required<TemplateRef<ThreadContext>>();
   /** The user wants the agent started, or with `fresh` a new conversation. */
   readonly started = output<{ fresh: boolean }>();
-  /** The user wants to ask about the agent message with this ID. */
-  readonly threadAsked = output<string>();
 
   protected readonly chatId = computed(() => this.task().id);
   protected readonly chat = computed(() => this.chats.of(this.chatId()));

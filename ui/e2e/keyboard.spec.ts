@@ -277,3 +277,123 @@ test('an attachment that is not a picture opens with the keys', async ({ page })
   const opened = () => page.evaluate(() => (window as unknown as { __mock: { opened: unknown[] } }).__mock.opened);
   await expect.poll(opened).toEqual([{ taskId: 't2', name: 'plan.pdf' }]);
 });
+
+test('opening a side thread puts the cursor in its own input, also with another one open', async ({ page }) => {
+  // By place and not by role or name, so that this can also be run against 373eddf, which had the fault.
+  await page.locator('.trow', { hasText: 'Order export' }).click();
+  await page.getByText('Allow once').first().click();
+  const openers = page.locator('.amsg .act button');
+  const cursorIsUnder = (message: number) =>
+    page.evaluate((at) => {
+      const input = document.activeElement;
+      const above = [...document.querySelectorAll('.amsg')].filter(
+        (m) => input && m.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      return input?.tagName === 'INPUT' && above.length === at + 1;
+    }, message);
+  for (const message of [0, 1, 0]) {
+    await openers.nth(message).focus();
+    await press(page, 'Enter');
+    await expect.poll(() => cursorIsUnder(message)).toBe(true);
+  }
+});
+
+test('a side thread is asked, collapsed and opened again with the keys', async ({ page }) => {
+  await openTask(page, 'Order export');
+  await page.getByText('Allow once').first().click();
+  await page.getByRole('button', { name: 'Ask in thread' }).first().focus();
+  await press(page, 'Enter');
+  await expect(page.getByRole('textbox', { name: 'Ask about this message' })).toBeFocused();
+  await page.keyboard.type('what about dates?');
+  await press(page, 'Enter');
+  const reply = page.getByRole('textbox', { name: 'Reply in thread' });
+  await expect(reply).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Add to main' })).toBeEnabled();
+  await press(page, 'Tab', 'Tab', 'Enter');
+  const summary = page.getByRole('button', { name: /1 question Last: Dates are exported.* Expand/ });
+  await expect(summary).toBeFocused();
+  await press(page, 'Enter');
+  await expect(reply).toBeFocused();
+});
+
+test('a slash command is picked in the middle of a message with the keys', async ({ page }) => {
+  await openTask(page, 'Add login');
+  const box = page.getByRole('combobox', { name: 'Message to' });
+  await box.focus();
+  await page.keyboard.type('first line');
+  await press(page, 'Shift+Enter');
+  await page.keyboard.type('then /');
+  const menu = page.getByRole('listbox', { name: 'Commands' });
+  await expect(menu).toBeVisible();
+  const active = menu.getByRole('option', { selected: true });
+  const first = await active.innerText();
+  await expect(box).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id'))!);
+  await press(page, 'ArrowUp'); // round to the last one, which has to scroll into view
+  await expect(active).not.toHaveText(first);
+  await expect(active).toBeInViewport({ ratio: 0.9 });
+  await expect(box).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id'))!);
+  await press(page, 'Escape');
+  await expect(menu).toBeHidden();
+  await page.keyboard.type('comp');
+  await press(page, 'Tab');
+  await page.keyboard.type('now');
+  await expect(box).toHaveValue('first line\nthen /compact now');
+  await expect(box).toBeFocused();
+
+  // With no menu open the arrow keys belong to the text.
+  await press(page, 'ArrowUp', 'Home');
+  await page.keyboard.type('The ');
+  await expect(box).toHaveValue('The first line\nthen /compact now');
+});
+
+test('attachments and queued messages are reached and taken out with the keys', async ({ page }) => {
+  await openTask(page, 'Add login');
+  const box = page.getByRole('combobox', { name: 'Message to' });
+  await box.focus();
+  await page.keyboard.type('Look at this next');
+  await press(page, 'Enter');
+  await page.locator('sy-composer input[type=file]').setInputFiles([
+    { name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') },
+    { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('remember this') },
+  ]);
+  const composer = page.locator('sy-composer');
+  await expect(composer.getByRole('listitem')).toHaveCount(3);
+  // Back from the message box: the queue, then the files, then the pasted texts.
+  await box.focus();
+  await press(page, 'Shift+Tab');
+  await expect(composer.getByRole('button', { name: 'Remove from the queue' })).toBeFocused();
+  await press(page, 'Enter');
+  await expect(composer.getByRole('listitem')).toHaveCount(2);
+  await expect(box).toBeFocused();
+  await press(page, 'Shift+Tab');
+  await expect(composer.getByRole('button', { name: 'Remove plan.pdf' })).toBeFocused();
+  await press(page, 'Space');
+  await expect(composer.getByRole('listitem')).toHaveCount(1);
+  await expect(box).toBeFocused();
+  await press(page, 'Shift+Tab');
+  await expect(composer.getByRole('button', { name: 'Remove File notes.txt' })).toBeFocused();
+  await press(page, 'Enter');
+  await expect(box).toBeFocused();
+  await expect(composer.getByRole('listitem')).toHaveCount(0);
+});
+
+test('the message box grows with its text, also when it gets narrower', async ({ page }) => {
+  await openTask(page, 'Add login');
+  const box = page.getByRole('combobox', { name: 'Message to' });
+  const size = page.viewportSize()!;
+  const height = () => box.evaluate((el) => el.clientHeight);
+  const isCutOff = () => box.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+  const line = await height();
+  await box.fill('some words '.repeat(20));
+  await expect.poll(height).toBeGreaterThan(line);
+  expect(await isCutOff()).toBe(false);
+  const wide = await height();
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect.poll(height).toBeGreaterThan(wide);
+  expect(await isCutOff()).toBe(false);
+  await box.fill('line\n'.repeat(60));
+  await expect.poll(height).toBe(180);
+  await box.fill('');
+  await page.setViewportSize(size); // or the placeholder may need more than one line
+  await expect.poll(height).toBe(line);
+});

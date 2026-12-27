@@ -52,3 +52,13 @@ export interface StatsDto {
   toolCalls: number;
   subagents: number;
 }
+
+/** An agent that has reported nothing sends an empty object, which counts as nothing here. */
+export function reportedUsage(usage: UsageDto | undefined): UsageDto | null {
+  return usage && Object.keys(usage).length ? usage : null;
+}
+/** How full the context window is, from 0 to 100, or null when the agent did not say. */
+export function contextPercent(usage: UsageDto | null): number | null {
+  if (usage?.contextUsed == null || !usage.contextSize) return null;
+  return Math.min(100, Math.round((usage.contextUsed / usage.contextSize) * 100));
+}
