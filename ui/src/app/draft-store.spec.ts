@@ -80,6 +80,18 @@ describe('Unsent messages', () => {
     for (const name of ['plan.pdf', 'File notes.txt', 'Pasted text']) expect(getByText(page, name)).toBeTruthy();
   }
 
+  it('keeps the open picture and the cursor when the plugin pushes the same Task again', async () => {
+    await type(box(), 'one two');
+    const chatView = fixture.componentInstance;
+    chatView.zoom.set('data:image/png;base64,AA');
+    chatView.caret.set(3);
+    await switchTo({ ...a }); // every state push brings a new Task object with the same ID
+    expect(chatView.zoom()).toBe('data:image/png;base64,AA');
+    expect(chatView.caret()).toBe(3);
+    await switchTo(b);
+    expect(chatView.zoom()).toBeNull();
+  });
+
   it('stay with the Task they were written in', async () => {
     await fillBox();
     await switchTo(b);
