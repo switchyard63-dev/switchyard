@@ -181,7 +181,8 @@ button.pri:disabled {
   position: absolute;
   inset: 0;
 }
-:has(> .cover:focus-visible) {
+/* Only what holds the focus is asked, so that not every element has to be watched for this. */
+:focus-within:has(> .cover:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
@@ -1246,7 +1247,7 @@ button.mo:disabled {
   color: var(--mfg);
   line-height: 1.3;
 }
-.rs h4 {
+.rs h2 {
   margin: 14px 0 6px;
   font-size: 12px;
   font-weight: 600;
@@ -1537,8 +1538,8 @@ button.mo:disabled {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 22px;
 }
-.ps-grid h3,
-.pg > h3 {
+.ps-grid h2,
+.pg > h2 {
   font-size: 12.5px;
   margin: 0 0 8px;
 }
@@ -2424,7 +2425,7 @@ html {
   align-items: center;
   gap: 10px;
 }
-.ps-head h3 {
+.ps-head h2 {
   margin-right: auto;
 }
 .ps-seg {

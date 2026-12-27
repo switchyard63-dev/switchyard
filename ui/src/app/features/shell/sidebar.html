@@ -58,7 +58,7 @@
         (valueChange)="ghosts.useAgent($event)"
       />
     </div>
-    <sy-ghost-list (emptied)="newGhost.focus()" />
+    <sy-ghost-list (closedLast)="newGhost.focus()" />
     <button
       class="instr-link"
       [disabled]="!app.workspace()?.repos?.length"

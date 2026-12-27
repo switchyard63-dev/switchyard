@@ -1,6 +1,6 @@
 import { AppState } from '../app/core/models/app-state';
 import { ChangedFileDto } from '../app/core/models/changes';
-import { ChatDto, ChatItemDto } from '../app/core/models/chat';
+import { ChatDto, ChatItemDto, GhostDto } from '../app/core/models/chat';
 import { RepoDto } from '../app/core/models/workspace';
 import { TaskDto, TaskRepoDto } from '../app/core/models/task';
 
@@ -120,5 +120,13 @@ export const aChat = (over: Partial<ChatDto> = {}): ChatDto => ({
   items: [],
   commands: [],
   sides: {},
+  ...over,
+});
+
+export const aGhost = (over: Partial<GhostDto> = {}): GhostDto => ({
+  id: 'g1',
+  agent: 'copilot',
+  agentLabel: 'GitHub Copilot',
+  createdAt: 0,
   ...over,
 });

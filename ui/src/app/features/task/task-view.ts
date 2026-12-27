@@ -127,7 +127,7 @@ type SideTab = (typeof SIDE_TABS)[number];
     </section>
 
     @if (showSide()) {
-      <aside class="rs" ngTabs [style.width.px]="panelW()">
+      <aside class="rs" ngTabs [attr.aria-label]="'Details of ' + task().ticket" [style.width.px]="panelW()">
         <div
           class="rs-grip"
           title="Drag to resize the panel. Double-click to reset."

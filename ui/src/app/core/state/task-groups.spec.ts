@@ -10,10 +10,10 @@ describe('TaskGroups', () => {
   let groups: TaskGroups;
   const tasks = [
     aTask({ id: 'asks', ticket: 'TB-1', title: 'Add login', status: 'WAITING' }),
-    aTask({ id: 'replied', ticket: 'TB-2', title: 'Order export', status: 'WAITING' }),
+    aTask({ id: 'replied', ticket: 'TB-2', title: 'Order export', branch: 'export', status: 'WAITING' }),
     aTask({ id: 'works', ticket: 'TB-3', title: 'Checkout', branch: 'feature/login', status: 'WORKING' }),
-    aTask({ id: 'done', ticket: 'TB-4', title: 'Footer', status: 'DONE' }),
-    aTask({ id: 'failed', ticket: 'TB-5', title: 'Header', status: 'ERROR' }),
+    aTask({ id: 'done', ticket: 'TB-4', title: 'Footer', branch: 'footer', status: 'DONE' }),
+    aTask({ id: 'failed', ticket: 'TB-5', title: 'Header', branch: 'header', status: 'ERROR' }),
   ];
 
   beforeEach(async () => {

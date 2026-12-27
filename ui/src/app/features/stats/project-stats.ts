@@ -59,7 +59,7 @@ const W = 600,
 
         <div class="ps-grid">
           <section>
-            <h3>Started and finished, {{ rangeText() }}</h3>
+            <h2>Started and finished, {{ rangeText() }}</h2>
             <div class="st-chart">
               <svg
                 class="ps-svg"
@@ -104,7 +104,7 @@ const W = 600,
             </div>
           </section>
           <section>
-            <h3>Where tasks are now</h3>
+            <h2>Where tasks are now</h2>
             <div class="st-stack" style="height:14px">
               @for (s of statuses(); track s.name) {
                 <i [style.flex]="s.n" [style.background]="s.colour" [title]="s.name + ': ' + s.n"></i>
@@ -117,7 +117,7 @@ const W = 600,
                 >
               }
             </div>
-            <h3 style="margin-top:18px">By agent</h3>
+            <h2 style="margin-top:18px">By agent</h2>
             @for (a of byAgent(); track a.name) {
               <div class="ps-row">
                 <span>{{ a.name }}</span><span class="mu">{{ a.tasks }} {{ a.tasks === 1 ? 'task' : 'tasks' }}</span
@@ -127,7 +127,7 @@ const W = 600,
               </div>
             }
             @if (byModel().length) {
-              <h3 style="margin-top:18px">By model</h3>
+              <h2 style="margin-top:18px">By model</h2>
               @for (m of byModel(); track m.name) {
                 <div class="ps-row">
                   <span>{{ m.name }}</span><span class="mu">{{ m.tasks }} {{ m.tasks === 1 ? 'task' : 'tasks' }}</span
@@ -140,7 +140,7 @@ const W = 600,
         </div>
 
         <div class="ps-head">
-          <h3 style="margin-top:22px">Usage over time</h3>
+          <h2 style="margin-top:22px">Usage over time</h2>
           <sy-segmented
             class="ps-seg"
             label="Period"
@@ -225,7 +225,7 @@ const W = 600,
           }
         </div>
 
-        <h3 style="margin-top:22px">Tasks</h3>
+        <h2 style="margin-top:22px">Tasks</h2>
         <div class="ps-table">
           <div class="ps-th">
             <span>Task</span><span>Agent</span><span>Age</span><span>Working</span><span>Turns</span><span>Tokens</span

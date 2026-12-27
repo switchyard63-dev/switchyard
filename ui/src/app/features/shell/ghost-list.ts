@@ -82,7 +82,7 @@ export class GhostList {
   protected readonly ghosts = inject(GhostStore);
   protected readonly navigation = inject(Navigation);
   /** The last chat was closed, and its button with it, so the owner has to say where the focus goes. */
-  readonly emptied = output<void>();
+  readonly closedLast = output<void>();
   private readonly openers = viewChildren<ElementRef<HTMLElement>>('opener');
   /** The chat being closed from here, and where it was in the list. */
   private closing: { id: string; at: number } | null = null;
@@ -96,7 +96,7 @@ export class GhostList {
       this.closing = null;
       if (document.activeElement !== document.body) return; // the person has moved on
       if (left.length) left[Math.min(closing.at, left.length - 1)].nativeElement.focus();
-      else this.emptied.emit();
+      else this.closedLast.emit();
     });
   }
 
