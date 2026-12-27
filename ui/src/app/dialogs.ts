@@ -1,4 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Notifications } from './core/state/notifications';
+import { AgentId, Preferences } from './core/state/preferences';
 import { Store } from './store';
 import { TOOL_VIEWS } from './tool-rows';
 import { THEMES } from './themes';
@@ -408,21 +410,10 @@ export class RepoDialog {
 })
 export class NewTaskDialog {
   readonly store = inject(Store);
-  agent = signal<'copilot' | 'claude'>(NewTaskDialog.lastAgent());
-  static lastAgent(): 'copilot' | 'claude' {
-    try {
-      return localStorage.getItem('switchyard.agent') === 'claude' ? 'claude' : 'copilot';
-    } catch {
-      return 'copilot';
-    }
-  }
-  pickAgent(a: 'copilot' | 'claude') {
-    this.agent.set(a);
-    try {
-      localStorage.setItem('switchyard.agent', a);
-    } catch {
-      /* storage can be unavailable */
-    }
+  private readonly preferences = inject(Preferences);
+  readonly agent = this.preferences.agent;
+  pickAgent(a: AgentId) {
+    this.preferences.setAgent(a);
   }
   readonly bases = signal<Record<string, string>>({});
   readonly choices = signal<Record<string, string[]>>({});
@@ -567,9 +558,9 @@ export class NewTaskDialog {
           <button
             class="theme-c"
             role="radio"
-            [class.on]="store.theme() === t.id"
-            [attr.aria-checked]="store.theme() === t.id"
-            (click)="store.setTheme(t.id)"
+            [class.on]="preferences.theme() === t.id"
+            [attr.aria-checked]="preferences.theme() === t.id"
+            (click)="preferences.setTheme(t.id)"
           >
             <span class="theme-sw">
               @for (c of t.swatch; track $index) {
@@ -584,7 +575,7 @@ export class NewTaskDialog {
       <div class="bar">
         <span class="ps-seg" role="group" aria-label="Command view">
           @for (v of toolViews; track v[0]) {
-            <button [class.on]="store.toolView() === v[0]" (click)="store.setToolView(v[0])">{{ v[1] }}</button>
+            <button [class.on]="preferences.toolView() === v[0]" (click)="preferences.setToolView(v[0])">{{ v[1] }}</button>
           }
         </span>
       </div>
@@ -655,10 +646,11 @@ export class NewTaskDialog {
 })
 export class SettingsDialog {
   readonly store = inject(Store);
+  readonly preferences = inject(Preferences);
   readonly toolViews = TOOL_VIEWS;
   readonly themes = THEMES;
   toolViewTip() {
-    return TOOL_VIEWS.find((v) => v[0] === this.store.toolView())?.[2] ?? '';
+    return TOOL_VIEWS.find((v) => v[0] === this.preferences.toolView())?.[2] ?? '';
   }
   claudeAcp = signal(this.store.state()?.hooks?.claudeAcp ?? '');
   claudeExe = signal(this.store.state()?.hooks?.claudeExe ?? 'claude');
@@ -752,6 +744,7 @@ export class SettingsDialog {
 })
 export class InstructionsDialog {
   private store = inject(Store);
+  private readonly notifications = inject(Notifications);
   readonly repos = () => this.store.workspace()?.repos ?? [];
   readonly current = signal<string | null>(this.store.instrRepo() ?? this.store.workspace()?.repos[0]?.id ?? null);
   readonly drafts = signal<Record<string, string>>({});
@@ -809,11 +802,11 @@ export class InstructionsDialog {
     if (failed.length) {
       const lines = done.length ? ['Saved: ' + done.join(', ') + '.', ...failed] : failed;
       // Closed while saving: there is no dialog left to show it in.
-      if (this.closed) this.store.say(lines.join(' '));
+      if (this.closed) this.notifications.error(lines.join(' '));
       else this.error.set(lines);
       return;
     }
-    this.store.toast.set('Instructions saved.');
+    this.notifications.info('Instructions saved.');
     if (!this.closed) this.close();
   }
 }

@@ -1,7 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
-  DestroyRef,
   ElementRef,
   afterRenderEffect,
   computed,
@@ -13,6 +12,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Clock } from './core/state/clock';
+import { Notifications } from './core/state/notifications';
+import { Preferences } from './core/state/preferences';
 import { ChatDraft, DraftStore } from './draft-store';
 import { Store } from './store';
 import { MdView } from './md-view';
@@ -693,6 +695,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
 })
 export class Chat {
   readonly store = inject(Store);
+  private readonly notifications = inject(Notifications);
   private readonly host = inject(ElementRef);
   readonly task = input.required<ChatSubject>();
   /** The ID on its own: a state push replaces the Task object many times a second, and per-Task state must not reset with it. */
@@ -705,12 +708,12 @@ export class Chat {
   }
   readonly draft = computed(() => this.mine().text);
   readonly open = computed(() => this.mine().open);
-  readonly now = signal(Date.now());
+  readonly now = inject(Clock).everySecond(() => this.chat()?.state === 'WORKING');
   private readonly feed = viewChild<ElementRef<HTMLElement>>('feed');
   private stick = true;
 
   /** How runs of tool calls are drawn. Chosen in Settings. */
-  readonly toolView = this.store.toolView;
+  readonly toolView = inject(Preferences).toolView;
   readonly rows = computed<Row[]>(() =>
     this.toolView() === 'classic'
       ? this.items().map((it, i, a) => ({ key: it.id, it, last: i === a.length - 1 }))
@@ -772,8 +775,6 @@ export class Chat {
       const el = this.box()?.nativeElement;
       if (el) this.grow(el);
     });
-    const tick = setInterval(() => this.now.set(Date.now()), 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(tick));
   }
 
   busy() {
@@ -848,11 +849,11 @@ export class Chat {
         continue;
       }
       if (f.size > 8 * 1024 * 1024) {
-        this.store.say(f.name + ' is larger than 8 MB.');
+        this.notifications.error(f.name + ' is larger than 8 MB.');
         continue;
       }
       if (this.files().length >= 6) {
-        this.store.say('At most 6 files per message.');
+        this.notifications.error('At most 6 files per message.');
         break;
       }
       const r = new FileReader();
@@ -959,7 +960,7 @@ export class Chat {
       case 'model':
       case 'effort':
         if (this.task().ghost) {
-          this.store.toast.set('Use the model and effort pickers under the message box.');
+          this.notifications.info('Use the model and effort pickers under the message box.');
           return true;
         }
         this.store.sideTab.set({ taskId: id, tab: 'models' });
@@ -969,7 +970,7 @@ export class Chat {
         // While the agent is busy this waits in the queue and runs when it is ready, like any queued message.
         if (this.busy()) {
           this.store.enqueue(id, '/' + name, []);
-          this.store.say('Queued: a new conversation starts when the agent is ready.');
+          this.notifications.info('Queued: a new conversation starts when the agent is ready.');
           return true;
         }
         this.start(true);
@@ -980,7 +981,7 @@ export class Chat {
       case 'context':
       case 'usage': {
         const u = this.usage();
-        this.store.say(
+        this.notifications.info(
           u
             ? [
                 u.model,

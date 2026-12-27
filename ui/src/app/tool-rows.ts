@@ -9,6 +9,7 @@ export const TOOL_VIEWS: readonly (readonly [ToolView, string, string])[] = [
   ['timeline', 'Timeline', 'A coloured rail with one line per step.'],
   ['chips', 'Chips', 'A coloured chip per kind of step, with counts. Click a chip to list those steps.'],
 ];
+export const isToolView = (v: unknown): v is ToolView => TOOL_VIEWS.some(([id]) => id === v);
 export type StepKind = 'read' | 'find' | 'edit' | 'new' | 'run' | 'web' | 'other';
 export type ChipKind = StepKind | 'think';
 

@@ -1,7 +1,9 @@
 import { Dashboard } from './dashboard';
 import { ProjectStats } from './project-stats';
 import { Reviews } from './reviews';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { Clock } from './core/state/clock';
+import { Notifications } from './core/state/notifications';
 import { RelativeTimePipe } from './shared/format/relative-time';
 import { Store } from './store';
 import { PaneNode } from './pane-tree';
@@ -380,20 +382,16 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
         }
       }
     }
-    @if (store.toast()) {
-      <div class="toast">{{ store.toast() }}</div>
+    @if (notifications.current(); as notice) {
+      <div class="toast">{{ notice.text }}</div>
     }
   `,
 })
 export class App {
   readonly store = inject(Store);
   readonly query = signal('');
-  readonly now = signal(Date.now());
-
-  constructor() {
-    const t = setInterval(() => this.now.set(Date.now()), 10_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(t));
-  }
+  readonly notifications = inject(Notifications);
+  readonly now = inject(Clock).forAges(() => this.store.tasks().length > 0);
 
   ghostLabel(id: string) {
     return this.store.tasks().find((t) => t.id === id)?.ticket ?? '';

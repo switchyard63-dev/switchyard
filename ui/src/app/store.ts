@@ -1,9 +1,11 @@
 import { DestroyRef, Service, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Bridge } from './bridge';
 import { CommandName, Req, Res } from './bridge-commands';
+import { Notifications } from './core/state/notifications';
+import { Preferences } from './core/state/preferences';
 import { ToolView } from './tool-rows';
-import { DEFAULT_THEME, THEME_KEY, ThemeId, isTheme } from './themes';
-import { CHANGE_VIEW_KEY, ChangeView, isChangeView } from './change-groups';
+import { ThemeId } from './themes';
+import { ChangeView } from './change-groups';
 import { AppState, CatalogDto, ChatDto, DailyUsageDto, GhostChat, GhostDto, TaskDto, TaskUsageDto } from './types';
 import {
   MAX_PANES,
@@ -58,6 +60,8 @@ export function pinnedText(pins: Pin[]): string {
 @Service()
 export class Store {
   readonly bridge = inject(Bridge);
+  private readonly notifications = inject(Notifications);
+  private readonly preferences = inject(Preferences);
   readonly state = signal<AppState | null>(null);
   readonly selectedTaskId = signal<string | null>(null);
   readonly dialog = signal<Dialog>(null);
@@ -86,64 +90,19 @@ export class Store {
     if (url) this.setThumb(taskId, name, url);
   }
   readonly sideTab = signal<{ taskId: string; tab: 'models' | 'repos' } | null>(null);
-  readonly toast = signal<string>('');
-  /** How changed files are laid out, on the Changes tab and on the Reviews page. One choice for both, remembered in this browser. */
-  readonly changesView = signal<ChangeView>(Store.loadChangesView());
+  // Kept for callers not moved over yet; ticket 19 removes them with this store. New code injects Notifications or Preferences.
+  readonly toast = computed(() => this.notifications.current()?.text ?? '');
+  readonly changesView = this.preferences.changesView;
   setChangesView(v: ChangeView) {
-    this.changesView.set(v);
-    try {
-      localStorage.setItem(CHANGE_VIEW_KEY, v);
-    } catch {
-      /* storage can be unavailable */
-    }
+    this.preferences.setChangesView(v);
   }
-  private static loadChangesView(): ChangeView {
-    try {
-      const v = localStorage.getItem(CHANGE_VIEW_KEY);
-      if (isChangeView(v)) return v;
-    } catch {
-      /* storage can be unavailable */
-    }
-    return 'tree';
-  }
-  /** The colour theme. Chosen in Settings, remembered in this browser, and set on <html> so the stylesheet can switch. */
-  readonly theme = signal<ThemeId>(Store.loadTheme());
+  readonly theme = this.preferences.theme;
   setTheme(id: ThemeId) {
-    this.theme.set(id);
-    document.documentElement.setAttribute('data-theme', id);
-    try {
-      localStorage.setItem(THEME_KEY, id);
-    } catch {
-      /* storage can be unavailable */
-    }
+    this.preferences.setTheme(id);
   }
-  private static loadTheme(): ThemeId {
-    try {
-      const v = localStorage.getItem(THEME_KEY);
-      if (isTheme(v)) return v;
-    } catch {
-      /* storage can be unavailable */
-    }
-    return DEFAULT_THEME;
-  }
-  /** How runs of commands are drawn in every chat. Chosen in Settings and remembered in this browser. */
-  readonly toolView = signal<ToolView>(Store.loadToolView());
+  readonly toolView = this.preferences.toolView;
   setToolView(v: ToolView) {
-    this.toolView.set(v);
-    try {
-      localStorage.setItem('switchyard.toolView', v);
-    } catch {
-      /* storage can be unavailable */
-    }
-  }
-  private static loadToolView(): ToolView {
-    try {
-      const v = localStorage.getItem('switchyard.toolView');
-      if (v === 'classic' || v === 'summary' || v === 'timeline' || v === 'chips') return v;
-    } catch {
-      /* storage can be unavailable */
-    }
-    return 'summary';
+    this.preferences.setToolView(v);
   }
   readonly view = signal<'board' | 'task' | 'stats' | 'dash' | 'ghost' | 'reviews'>('board');
   // ---- Ghost chats: throwaway chats with no Task, repos or context. They live until closed or the IDE closes. ----
@@ -220,9 +179,9 @@ export class Store {
     }
   }
   /** Task ids shown as tabs, in tab order. Closing a tab only hides it: the task and its agent keep running. */
-  readonly openIds = signal<string[]>(Store.loadTabs());
+  readonly openIds = this.preferences.openTabs;
   /** The tiling layout of the task view: a tree of panes. Null until a task is opened. */
-  readonly root = signal<TreeNode | null>(Store.loadTree());
+  readonly root = this.preferences.paneTree;
   readonly layout = computed(() => leaves(this.root()).length);
   /** The pane that has focus (a task id). Its task is the "selected" one. */
   readonly focus = signal<string | null>(null);
@@ -316,7 +275,7 @@ export class Store {
     } catch (e) {
       this.queue.update((q) => ({ ...q, [taskId]: [msg, ...(q[taskId] ?? [])] }));
       this.held.add(taskId);
-      this.say('Could not send the queued message: ' + (e as Error).message);
+      this.notifications.error('Could not send the queued message: ' + (e as Error).message);
     } finally {
       await this.loadChat(taskId); // so the effect sees the agent as busy before it looks again
       this.flushing.delete(taskId);
@@ -354,7 +313,6 @@ export class Store {
 
   private readonly peeked = new Set<string>();
   constructor() {
-    document.documentElement.setAttribute('data-theme', this.theme());
     // A waiting task needs its chat state to tell a real question from a finished reply.
     effect(() => {
       for (const t of this.tasks())
@@ -401,17 +359,16 @@ export class Store {
   async run<K extends CommandName>(type: K, payload: Req<K>, ok?: string): Promise<Res<K> | undefined> {
     try {
       const r = await this.bridge.call(type, payload);
-      if (ok) this.say(ok);
+      if (ok) this.notifications.info(ok);
       return r;
     } catch (e) {
-      this.say((e as Error).message);
+      this.notifications.error((e as Error).message);
       return undefined;
     }
   }
 
   say(msg: string) {
-    this.toast.set(msg);
-    setTimeout(() => this.toast() === msg && this.toast.set(''), 5000);
+    this.notifications.info(msg);
   }
 
   open(t: TaskDto) {
@@ -561,12 +518,7 @@ export class Store {
   }
 
   private setRoot(r: TreeNode | null) {
-    this.root.set(r);
-    try {
-      localStorage.setItem('switchyard.tree', JSON.stringify(r));
-    } catch {
-      /* storage can be unavailable */
-    }
+    this.preferences.setPaneTree(r);
   }
 
   closeTab(id: string) {
@@ -596,40 +548,6 @@ export class Store {
   }
 
   private setTabs(ids: string[]) {
-    this.openIds.set(ids);
-    try {
-      localStorage.setItem('switchyard.tabs', JSON.stringify(ids));
-    } catch {
-      /* storage can be unavailable */
-    }
-  }
-
-  private static loadTree(): TreeNode | null {
-    const ok = (v: unknown, depth = 0): v is TreeNode => {
-      if (typeof v !== 'object' || v === null || depth >= 5) return false;
-      const n: Partial<Record<string, unknown>> = { ...v };
-      return n['t'] === 'leaf'
-        ? typeof n['id'] === 'string'
-        : n['t'] === 'split' &&
-            (n['dir'] === 'h' || n['dir'] === 'v') &&
-            typeof n['ratio'] === 'number' &&
-            ok(n['a'], depth + 1) &&
-            ok(n['b'], depth + 1);
-    };
-    try {
-      const v: unknown = JSON.parse(localStorage.getItem('switchyard.tree') ?? 'null');
-      return ok(v) && leaves(v).length <= MAX_PANES ? v : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private static loadTabs(): string[] {
-    try {
-      const v: unknown = JSON.parse(localStorage.getItem('switchyard.tabs') ?? '[]');
-      return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
-    } catch {
-      return [];
-    }
+    this.preferences.setOpenTabs(ids);
   }
 }
