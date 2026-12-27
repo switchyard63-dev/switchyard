@@ -15,6 +15,9 @@ export class Attachments {
   private readonly drafts = inject(DraftStore);
   private readonly notifications = inject(Notifications);
 
+  /** How many files of each chat are still being read. They count towards the limit too. */
+  private readonly reading = new Map<string, number>();
+
   /** A short text or code file goes into the message as a fenced block; any other file is attached and saved on disk for the agent. */
   add(chatId: string, files: readonly File[]): void {
     for (const file of files) {
@@ -27,21 +30,42 @@ export class Attachments {
         this.notifications.error(file.name + ' is larger than 8 MB.');
         continue;
       }
-      if (this.drafts.of(chatId).files.length >= MAX_FILES) {
+      if (this.drafts.of(chatId).files.length + this.readingFor(chatId) >= MAX_FILES) {
         this.notifications.error('At most 6 files per message.');
         break;
       }
       const name = file.name || 'pasted-image.png';
       const mime = file.type || 'application/octet-stream';
-      this.read(file, 'readAsDataURL', (url) => this.drafts.addFile(chatId, { name, mime, url }));
+      this.reading.set(chatId, this.readingFor(chatId) + 1);
+      this.read(
+        file,
+        'readAsDataURL',
+        (url) => this.drafts.addFile(chatId, { name, mime, url }),
+        () => this.reading.set(chatId, this.readingFor(chatId) - 1),
+      );
     }
   }
 
-  private read(file: File, how: 'readAsText' | 'readAsDataURL', done: (content: string) => void): void {
+  private readingFor(chatId: string): number {
+    return this.reading.get(chatId) ?? 0;
+  }
+
+  private read(
+    file: File,
+    how: 'readAsText' | 'readAsDataURL',
+    done: (content: string) => void,
+    finished: () => void = () => {},
+  ): void {
     const reader = new FileReader();
-    reader.onload = () => done(reader.result as string); // both ways of reading give text
+    reader.onload = () => {
+      finished();
+      done(reader.result as string); // both ways of reading give text
+    };
     // A folder that was dropped, or a file that has gone or may not be opened.
-    reader.onerror = () => this.notifications.error(`Could not read ${file.name}, so it is not attached.`);
+    reader.onerror = () => {
+      finished();
+      this.notifications.error(`Could not read ${file.name}, so it is not attached.`);
+    };
     reader[how](file);
   }
 }

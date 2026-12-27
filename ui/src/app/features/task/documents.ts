@@ -15,14 +15,22 @@ type Doc = AgentDocDto | (AttachmentDto & { source: 'you'; repoId?: undefined })
   imports: [FileSizePipe, RelativeTimePipe],
   template: `
     <div class="rn-top">
-      <b>Documents</b><span class="mu">{{ docs().length }} {{ docs().length === 1 ? 'file' : 'files' }}</span>
+      <h2>Documents</h2>
+      <span class="mu">{{ docs().length }} {{ docs().length === 1 ? 'file' : 'files' }}</span>
     </div>
     @for (d of docs(); track d.source + (d.repoId ?? '') + d.file) {
       <div class="doc">
         @if (d.kind === 'image' && thumbs()[d.file]) {
-          <img class="dth" [src]="thumbs()[d.file]" [alt]="d.name" (click)="open(d, 'ide')" />
+          <button
+            class="dth"
+            title="Open in an editor tab of the IDE"
+            [attr.aria-label]="'Open ' + d.name + ' in the IDE'"
+            (click)="open(d, 'ide')"
+          >
+            <img [src]="thumbs()[d.file]" [alt]="d.name" />
+          </button>
         } @else {
-          <span class="dic">{{ d.kind === 'image' ? '🖼' : d.kind === 'pdf' ? '📕' : '📝' }}</span>
+          <span class="dic" aria-hidden="true">{{ d.kind === 'image' ? '🖼' : d.kind === 'pdf' ? '📕' : '📝' }}</span>
         }
         <div class="dmeta">
           <b [title]="d.path">{{ d.name }}</b><span class="mu"
@@ -40,21 +48,25 @@ type Doc = AgentDocDto | (AttachmentDto & { source: 'you'; repoId?: undefined })
         </div>
       </div>
     } @empty {
-      <div class="mu" style="padding:12px 2px">
+      <div class="mu none">
         Nothing yet. Files you attach in the chat, and documents or images the agent creates (like .md files), are
         listed here, newest first.
       </div>
     }
   `,
+  styleUrl: './documents.css',
 })
 export class Documents {
   readonly task = input.required<TaskDto>();
   private readonly requests = inject(Requests);
   private readonly taskId = computed(() => this.task().id);
   // Emptied when the Task changes, so one Task's files never stand in for another's while those load.
-  readonly docs = linkedSignal<string, Doc[]>({ source: this.taskId, computation: () => [] });
-  readonly thumbs = linkedSignal<string, Record<string, string>>({ source: this.taskId, computation: () => ({}) });
-  readonly now = inject(Clock).forAges(() => this.docs().length > 0);
+  protected readonly docs = linkedSignal<string, Doc[]>({ source: this.taskId, computation: () => [] });
+  protected readonly thumbs = linkedSignal<string, Record<string, string>>({
+    source: this.taskId,
+    computation: () => ({}),
+  });
+  protected readonly now = inject(Clock).forAges(() => this.docs().length > 0);
   private readonly order = new ReplyOrder();
 
   constructor() {
@@ -87,7 +99,7 @@ export class Documents {
     inject(DestroyRef).onDestroy(() => clearInterval(t));
   }
 
-  open(d: Doc, mode: 'ide' | 'system' | 'folder') {
+  protected open(d: Doc, mode: 'ide' | 'system' | 'folder') {
     if (d.source === 'agent')
       this.requests.tell('fileOpen', { taskId: this.task().id, repoId: d.repoId, path: d.path, mode });
     else this.requests.tell('attachmentOpen', { taskId: this.task().id, file: d.file, mode });

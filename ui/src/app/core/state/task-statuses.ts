@@ -33,6 +33,11 @@ export class TaskStatuses {
     return this.isReady(t) ? 'READY' : t.status;
   }
 
+  /** Where the plugin has the status from. */
+  source(t: TaskDto): string {
+    return { CHAT: 'chat', HOOKS: 'hooks', POLLING: 'polling' }[t.source];
+  }
+
   private isReady(t: TaskDto): boolean {
     return t.status === 'WAITING' && !this.asks(t);
   }

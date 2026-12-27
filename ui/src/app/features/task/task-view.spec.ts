@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
-import { aTask } from '../../../testing/fixtures';
+import { aTask, anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
 import { Navigation } from '../../core/state/navigation';
 import { Notifications } from '../../core/state/notifications';
@@ -17,6 +17,7 @@ describe('Discarding a Task', () => {
 
   beforeEach(async () => {
     bridge = new FakeBridge()
+      .answer('getState', anAppState({ tasks: [a, b] }))
       .answer('getChanges', [])
       .answer('getComments', [])
       .answer('fileProgress', null)
@@ -25,7 +26,7 @@ describe('Discarding a Task', () => {
       .answer('chatOpen', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     navigation = TestBed.inject(Navigation);
-    navigation.goTo('task');
+    navigation.openTask(a.id);
     fixture = TestBed.createComponent(TaskView);
     page = fixture.nativeElement;
     // Focus only moves inside a page, so the component has to be in one.
@@ -99,6 +100,17 @@ describe('Discarding a Task', () => {
     expect(navigation.page()).toBe('board');
   });
 
+  it('still cannot be discarded twice when the view was left meanwhile', async () => {
+    bridge.answer('discardTask', () => new Promise<null>(() => {}));
+    await press('Discard task');
+    await press('Discard');
+    getByRole(page, 'tab', { name: 'Changes' }).click();
+    await settle(fixture);
+    getByRole(page, 'tab', { name: 'Repos' }).click();
+    await settle(fixture);
+    expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discarding…' }).disabled).toBe(true);
+  });
+
   it('shows why a discard failed and stays on the Task', async () => {
     bridge.refuse('discardTask', 'The worktree is locked');
     await press('Discard task');
@@ -113,6 +125,7 @@ describe('Discarding a Task', () => {
     bridge.answer('discardTask', () => new Promise<null>((done) => (finish = () => done(null))));
     await press('Discard task');
     await press('Discard');
+    navigation.openTask(b.id);
     await select(b);
     expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discard task' }).disabled).toBe(false);
     finish();

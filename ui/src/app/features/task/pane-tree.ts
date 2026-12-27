@@ -31,6 +31,7 @@ import { LayoutNode, previewStyle } from '../../core/models/layout-node';
               class="ghost"
               (pointerdown)="$event.stopPropagation()"
               title="Remove this task from the pane (it keeps running)"
+              [attr.aria-label]="'Remove ' + (task()?.ticket ?? 'this task') + ' from the pane'"
               (click)="navigation.closePane(id)"
             >
               ×

@@ -1,0 +1,14 @@
+<div class="rn-top">
+  <h2>Run</h2>
+  <span class="sp"></span>
+  <button class="ghost" [disabled]="!stopped().length" (click)="startAll()">Start all</button>
+  <button class="ghost" [disabled]="!running().length" (click)="stopAll()">Stop all</button>
+</div>
+@for (r of task().repos; track r.repoId) {
+  <sy-run-repo [taskId]="task().id" [repo]="r" />
+}
+<div class="mo-note">
+  Everything runs in one terminal tab inside the task's worktree, so it uses this task's code. Set up commands run only
+  the first time; the run commands run every time, one after another. Start opens the browser address once it answers,
+  for up to two minutes. Closing the tab also stops it.
+</div>

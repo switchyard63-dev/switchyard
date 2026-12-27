@@ -1,0 +1,64 @@
+:host {
+  flex: none;
+}
+.rail {
+  width: 46px;
+  height: 100%;
+  background: var(--rail-bg);
+  border-right: 1px solid var(--bd);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  gap: 4px;
+}
+.mark {
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 10px;
+  border-radius: 6px;
+  border: 1.5px solid var(--mark);
+  position: relative;
+}
+.mark::before,
+.mark::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 1.5px;
+  background: var(--mark);
+}
+.mark::before {
+  top: 6px;
+}
+.mark::after {
+  top: 12px;
+  right: 9px;
+}
+/* A theme may give each page a colour of its own, which then stays when the page is open. */
+button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  color: var(--own, var(--mfg));
+  border-radius: 8px;
+}
+button[aria-current] {
+  background: var(--nav-on);
+  color: var(--own, var(--fg));
+}
+.stats {
+  --own: var(--nav-stats);
+}
+.reviews {
+  --own: var(--nav-reviews);
+}
+.dash {
+  --own: var(--nav-dash);
+}
+.settings {
+  --own: var(--nav-settings);
+  margin-top: auto;
+}

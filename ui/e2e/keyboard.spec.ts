@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './mock-app';
 
 // Real key presses in a real browser. The unit tests use jsdom, which has no arrow keys for radio buttons and no real focus order.
@@ -14,6 +14,86 @@ const taskTab = (page: Page, ticket: string) =>
   page.locator('[data-tab]').getByRole('tab', { name: ticket, exact: true });
 
 test.beforeEach(({ page }) => page.goto('/'));
+
+/** Presses Tab until something has the focus, as a person looking for it would. */
+const tabTo = async (page: Page, target: Locator) => {
+  const isFocused = () => target.evaluate((el) => el === document.activeElement);
+  for (let presses = 0; presses < 60; presses++) {
+    if (await isFocused()) return;
+    await page.keyboard.press('Tab');
+  }
+  throw new Error(`Tab does not reach ${target.toString()}`);
+};
+
+test('a Task is opened from the sidebar, a tab and the board with nothing but the keyboard', async ({ page }) => {
+  const sidebar = page.getByRole('complementary', { name: 'Workspace and Tasks' });
+  const main = page.getByRole('main');
+  const taskShown = (title: string) => main.getByRole('heading', { level: 1, name: title });
+  const row = (title: string) => sidebar.getByRole('button', { name: title });
+  await expect(taskShown('Shop')).toBeVisible();
+
+  await tabTo(page, row('Order export'));
+  await press(page, 'Enter');
+  await expect(taskShown('Order export')).toBeVisible();
+  await expect(row('Order export')).toHaveAttribute('aria-current', 'page');
+
+  await tabTo(page, main.getByRole('tab', { selected: true, name: /^TB-/ }));
+  await press(page, 'Home', 'Enter');
+  await expect(
+    page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Board', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
+  const card = main.getByRole('list', { name: 'In progress' }).getByRole('button', { name: 'Add login' });
+  await tabTo(page, card);
+  await press(page, 'Space');
+  await expect(taskShown('Add login')).toBeVisible();
+
+  const chosen = main.getByRole('tab', { selected: true, name: /^TB-/ });
+  await tabTo(page, chosen);
+  await press(page, 'ArrowLeft', 'Enter');
+  await expect(taskShown('Order export')).toBeVisible();
+});
+
+test('a ghost chat is opened and closed from the sidebar with the keys', async ({ page }) => {
+  const start = page.getByRole('button', { name: 'Ghost chat', exact: false }).first();
+  await tabTo(page, start);
+  await press(page, 'Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'New chat' })).toBeVisible();
+  const row = page.getByRole('list', { name: 'Ghost chats' }).getByRole('button', { name: 'New chat', exact: true });
+  await expect(row).toHaveAttribute('aria-current', 'page');
+  await tabTo(page, row);
+  await press(page, 'Tab', 'Enter');
+  await expect(row).toHaveCount(0);
+  await expect(start).toBeFocused();
+  await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
+});
+
+test('a step that has a file, and the picture of a document, open with the keys', async ({ page }) => {
+  await page.evaluate(() => {
+    interface Mock {
+      handle(type: string, payload: unknown): Promise<unknown>;
+    }
+    const seen = window as unknown as { __mock: Mock; __opened: unknown[] };
+    const handle = seen.__mock.handle.bind(seen.__mock);
+    seen.__opened = [];
+    seen.__mock.handle = (type, payload) => {
+      if (type === 'openFile' || type === 'attachmentOpen') seen.__opened.push([type, payload]);
+      return handle(type, payload);
+    };
+  });
+  const opened = () => page.evaluate(() => (window as unknown as { __opened: unknown[] }).__opened);
+  await openTask(page, 'Fix footer');
+  await page.getByRole('tab', { name: /^Progress/ }).click();
+  await tabTo(page, page.getByRole('list', { name: 'Steps' }).getByRole('button').first());
+  await press(page, 'Enter');
+  await expect.poll(async () => JSON.stringify(await opened())).toMatch(/^\[\["openFile",.*1-links\.md/);
+
+  await openTask(page, 'Order export');
+  await page.getByRole('tab', { name: 'Documents' }).click();
+  await tabTo(page, page.getByRole('button', { name: /^Open .* in the IDE$/ }).first());
+  await press(page, 'Space');
+  await expect.poll(async () => (await opened()).length).toBe(2);
+  expect((await opened())[1]).toMatchObject(['attachmentOpen', { mode: 'ide' }]);
+});
 
 test.describe('Workspace menu', () => {
   test('opens, moves, picks and closes with the keys', async ({ page }) => {

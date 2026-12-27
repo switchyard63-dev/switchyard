@@ -1,0 +1,82 @@
+:host {
+  display: block;
+}
+.pg-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+h2 {
+  margin: 0;
+  font-size: inherit;
+}
+.pg-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--mut);
+  overflow: hidden;
+}
+.pg-bar i {
+  display: block;
+  height: 100%;
+  background: var(--progress);
+  box-shadow: var(--progress-glow);
+  transition: width 0.3s;
+}
+.pg-eta {
+  margin: 8px 0 4px;
+  font-size: 12.5px;
+}
+.pg-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 10px 0 0;
+}
+.pg-step {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 5px 6px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--mfg);
+}
+.pg-step.lnk:hover {
+  background: var(--mut);
+  color: var(--fg);
+}
+.pg-step.cur {
+  background: var(--step-on);
+  color: var(--fg);
+  box-shadow: var(--step-on-edge);
+}
+.pg-step.dn .pg-tx {
+  color: var(--qfg);
+}
+.pg-dot {
+  flex: none;
+  width: 18px;
+  text-align: center;
+  font-size: 11px;
+}
+.pg-step.dn .pg-dot {
+  color: var(--step-done, inherit);
+}
+.pg-tx {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+}
+.pg-t {
+  flex: none;
+  font-size: 11px;
+}
+.from {
+  margin-top: 10px;
+}

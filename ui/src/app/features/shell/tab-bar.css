@@ -1,0 +1,73 @@
+:host {
+  flex: none;
+}
+.tabs {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--bd);
+  background: var(--card);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+/* Only names its tabs (aria-owns). Out of the flow, so it takes no gap. */
+[role='tablist'] {
+  position: absolute;
+}
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: var(--rs);
+  color: var(--mfg);
+  white-space: nowrap;
+  /* Tabs can be dragged, and the browser must not take that for scrolling, selecting or a drag of its own. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.tab:hover {
+  color: var(--fg);
+}
+.tab:has([aria-selected='true']) {
+  background: var(--tab-on);
+  color: var(--tab-on-fg);
+  box-shadow: var(--tab-on-glow);
+}
+.tab.over {
+  box-shadow: inset 2px 0 0 var(--fg);
+}
+.cover {
+  gap: 7px;
+}
+.tl {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.x {
+  position: relative; /* above the button that covers the tab */
+  padding: 0;
+  border: 0;
+  width: 16px;
+  height: 16px;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--mfg);
+  opacity: 0;
+  font-size: 14px;
+  line-height: 1;
+}
+.tab:hover .x,
+.tab:has(:focus-visible) .x,
+.tab:has([aria-selected='true']) .x {
+  opacity: 1;
+}
+.x:hover {
+  color: var(--fg);
+}

@@ -1,0 +1,76 @@
+:host {
+  flex: none;
+}
+.sb {
+  width: 272px;
+  height: 100%;
+  background: var(--side-bg);
+  border-right: 1px solid var(--bd);
+  display: flex;
+  flex-direction: column;
+}
+.sbh {
+  padding: 10px 10px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wsb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.srch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--bd);
+  border-radius: var(--rs);
+  padding: 0 8px;
+  color: var(--mfg);
+}
+/* The input has no edge of its own, so the frame around it shows the focus. */
+.srch input {
+  border: 0;
+  flex: 1;
+  padding: 6px 0;
+  min-width: 0;
+  outline: none;
+}
+.srch:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+.sbrow {
+  display: flex;
+  gap: 6px;
+}
+.sbrow .pri {
+  flex: 1;
+  justify-content: center;
+}
+.ghostrow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0 2px;
+}
+.ghostrow .out {
+  flex: 1;
+}
+.instr-link {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 4px 2px;
+  text-align: left;
+  color: var(--mfg);
+  font-size: 12px;
+  background: none;
+  border: 0;
+}
+.instr-link:hover:not(:disabled) {
+  color: var(--fg);
+}

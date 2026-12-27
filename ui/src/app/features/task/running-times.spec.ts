@@ -1,6 +1,6 @@
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { getByText } from '@testing-library/dom';
+import { getByRole, getByText } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { aChat, aChatItem, aTask } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
@@ -66,7 +66,7 @@ describe('Times of work still running', () => {
     const step = { content: 'Write the form', status: 'in_progress', startedAt: Date.now() - 5000, doneAt: null };
     const plan = { ...aChatItem({ kind: 'plan' }), entries: [{ ...step, priority: '' }] };
     const task = await show(TaskView, aChat({ items: [plan] }));
-    task.componentInstance.tab.set('progress');
+    getByRole(page(task), 'tab', { name: /^Progress/ }).click();
     await settle(task);
     expect(getByText(page(task), '5s')).toBeTruthy();
     await wait(task, 2000);

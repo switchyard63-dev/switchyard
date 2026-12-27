@@ -1,12 +1,4 @@
 {
-  "src/app/app.ts": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 3
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 3
-    }
-  },
   "src/app/core/backend/mock-backend.ts": {
     "@typescript-eslint/require-await": {
       "count": 1
@@ -71,14 +63,6 @@
       "count": 1
     }
   },
-  "src/app/features/task/documents.ts": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 1
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
-    }
-  },
   "src/app/features/task/models.ts": {
     "@angular-eslint/template/eqeqeq": {
       "count": 1
@@ -94,20 +78,6 @@
       "count": 2
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "src/app/features/task/task-view.ts": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 1
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
-    },
-    "@angular-eslint/template/no-autofocus": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     }
   },

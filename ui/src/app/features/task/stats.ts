@@ -56,7 +56,7 @@ const W = 300,
       </div>
       <div class="st-sub">Task open for {{ task().createdAt | elapsed: now() }}</div>
 
-      <h4>Context</h4>
+      <h2>Context</h2>
       @if (u()?.contextSize) {
         <div class="st-row">
           <b>{{ u()!.contextUsed != null ? (u()!.contextUsed! | tokens) : '?' }}</b> of
@@ -89,7 +89,7 @@ const W = 300,
         <div class="st-note">Nothing in the conversation yet.</div>
       }
 
-      <h4>
+      <h2>
         Over time
         <sy-segmented
           class="st-chips"
@@ -98,7 +98,7 @@ const W = 300,
           [value]="metric()"
           (valueChange)="metric.set($event)"
         />
-      </h4>
+      </h2>
       @if (line(); as l) {
         <svg
           class="st-svg"
@@ -121,7 +121,7 @@ const W = 300,
         <div class="st-note">{{ metricNote() }}</div>
       }
 
-      <h4>{{ perTurnTokens() ? 'Tokens per turn' : 'Context added per turn' }}</h4>
+      <h2>{{ perTurnTokens() ? 'Tokens per turn' : 'Context added per turn' }}</h2>
       @if (bars(); as b) {
         <svg class="st-svg" [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="none">
           @for (r of b; track r.n) {
@@ -141,7 +141,7 @@ const W = 300,
         <div class="st-note">Needs at least one finished turn, and an agent that reports token or context numbers.</div>
       }
 
-      <h4>Time per turn</h4>
+      <h2>Time per turn</h2>
       @if (tbars(); as b) {
         <svg class="st-svg" [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="none">
           @for (r of b; track r.n) {
@@ -161,7 +161,7 @@ const W = 300,
         <div class="st-note">Needs at least one finished turn.</div>
       }
 
-      <h4>Tool calls</h4>
+      <h2>Tool calls</h2>
       @for (k of kinds(); track k.kind) {
         <div class="st-kind">
           <span>{{ k.kind }}</span><span class="st-kb"><i [style.width.%]="k.pct"></i></span><b>{{ k.n }}</b>

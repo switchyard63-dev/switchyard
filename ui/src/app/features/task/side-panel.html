@@ -1,0 +1,72 @@
+@if (open()) {
+  <aside class="rs" ngTabs [attr.aria-label]="'Details of ' + task().ticket" [style.width.px]="width()">
+    <sy-panel-grip [(width)]="width" />
+    <div class="rt">
+      <div class="rt-l" ngTabList aria-label="Task details" [selectedTab]="tab()" (selectedTabChange)="show($event)">
+        <button ngTab class="one" value="progress">
+          Progress
+          @if (progress(); as p) {
+            <span class="badge">{{ p.done }}/{{ p.total }}</span>
+          }
+        </button>
+        <button ngTab class="two" value="changes">Changes</button>
+        <button ngTab class="three" value="review">
+          Review
+          @if (unsent()) {
+            <span class="badge">{{ unsent() }}</span>
+          }
+        </button>
+        <button ngTab class="four" value="repos">Repos</button>
+        <button ngTab class="five" value="docs">Documents</button>
+        <button ngTab class="six" value="run">
+          Run
+          @if (reposRunning()) {
+            <span class="badge">{{ reposRunning() }}</span>
+          }
+        </button>
+        <button ngTab class="one" value="models">Models</button>
+        <button ngTab class="two" value="agents">
+          Agents
+          @if (agentsRunning()) {
+            <span class="badge">{{ agentsRunning() }}</span>
+          }
+        </button>
+        <button ngTab class="three" value="stats">Stats</button>
+      </div>
+      <span class="sp"></span>
+      <button class="ghost" title="Refresh" aria-label="Refresh" (click)="load()">↻</button>
+    </div>
+    <div class="rb2" ngTabPanel value="progress">
+      <ng-template ngTabContent><sy-progress-panel [taskId]="task().id" [progress]="progress()" /></ng-template>
+    </div>
+    <div class="rb2" ngTabPanel value="changes">
+      <ng-template ngTabContent>
+        <sy-changes [changes]="changes()" [repoName]="repoName" (open)="openDiff($event.repoId, $event.path)" />
+        <div class="mu">Click a file to open the IDE diff. Click a line number on the right side to comment.</div>
+      </ng-template>
+    </div>
+    <div class="rb2" ngTabPanel value="review">
+      <ng-template ngTabContent>
+        <sy-review-panel [task]="task()" [comments]="comments()" (changed)="load()" />
+      </ng-template>
+    </div>
+    <div class="rb2" ngTabPanel value="repos">
+      <ng-template ngTabContent><sy-repos-panel [task]="task()" /></ng-template>
+    </div>
+    <div class="rb2" ngTabPanel value="docs">
+      <ng-template ngTabContent><sy-documents [task]="task()" /></ng-template>
+    </div>
+    <div class="rb2" ngTabPanel value="run">
+      <ng-template ngTabContent><sy-run-panel [task]="task()" /></ng-template>
+    </div>
+    <div class="rb2" ngTabPanel value="models">
+      <ng-template ngTabContent><sy-models [task]="task()" /></ng-template>
+    </div>
+    <div class="rb2" ngTabPanel value="agents">
+      <ng-template ngTabContent><sy-subagents [task]="task()" /></ng-template>
+    </div>
+    <div class="rb2" ngTabPanel value="stats">
+      <ng-template ngTabContent><sy-stats [task]="task()" /></ng-template>
+    </div>
+  </aside>
+}

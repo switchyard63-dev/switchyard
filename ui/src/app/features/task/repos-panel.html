@@ -1,0 +1,119 @@
+@for (r of task().repos; track r.repoId) {
+  <section class="rc">
+    <header class="rc-h">
+      <h2>{{ r.name }}</h2>
+      @if (r.isPrimary) {
+        <span class="badge">primary</span>
+      }
+      <span class="sp"></span>
+      <button
+        class="ghost"
+        title="Show this task's worktree folder in your file manager"
+        (click)="openFolder(r.repoId, 'worktree')"
+      >
+        Open folder
+      </button>
+      <button
+        class="ghost"
+        title="Show the original repo folder in your file manager"
+        (click)="openFolder(r.repoId, 'repo')"
+      >
+        Repo
+      </button>
+      <button class="ghost" title="Standing instructions for this repo" (click)="dialogs.openInstructions(r.repoId)">
+        {{ instructed().has(r.repoId) ? 'Instructions ●' : 'Instructions' }}
+      </button>
+    </header>
+    <dl>
+      <div class="kv">
+        <dt class="k">Base</dt>
+        <dd class="v">{{ r.baseBranch }}</dd>
+      </div>
+      @if (r.merged) {
+        <div class="kv">
+          <dt class="k">Status</dt>
+          <dd class="v ok">merged</dd>
+        </div>
+      } @else if (r.error) {
+        <div class="kv">
+          <dt class="k">Status</dt>
+          <dd class="v bad">{{ r.error }}</dd>
+        </div>
+      } @else {
+        <div class="kv">
+          <dt class="k">Changes</dt>
+          <dd class="v">
+            {{ r.changed }} {{ r.changed === 1 ? 'file' : 'files' }} · {{ r.ahead }} ahead{{
+              r.uncommitted ? ' · uncommitted' : ''
+            }}
+          </dd>
+        </div>
+      }
+    </dl>
+  </section>
+}
+@for (r of task().readOnlyRepos; track r.repoId) {
+  <section class="rc">
+    <header class="rc-h">
+      <h2>{{ r.name }}</h2>
+      <span class="badge">read-only</span>
+    </header>
+    <div class="rc-n">
+      The agent can read this repo for context. It has no worktree and is never committed or merged.
+    </div>
+  </section>
+}
+<section class="rc">
+  <header class="rc-h">
+    <h2>Design folder</h2>
+    <span class="sp"></span>
+    <button class="out" (click)="attachDesign()">{{ task().designDir ? 'Change' : 'Attach folder' }}</button>
+    @if (task().designDir) {
+      <button class="ghost" (click)="removeDesign()">Remove</button>
+    }
+  </header>
+  <dl>
+    <div class="kv">
+      <dt class="k">Folder</dt>
+      <dd class="v mono">{{ task().designDir || 'None attached' }}</dd>
+    </div>
+  </dl>
+  <div class="rc-n">
+    The agent is told about it when its session starts. Use Restart agent or New session to apply a change.
+  </div>
+</section>
+@if (task().ideDatabase) {
+  <section class="rc">
+    <header class="rc-h">
+      <h2>Database</h2>
+      <span class="badge">WebStorm MCP</span>
+    </header>
+    @if (task().databaseHint) {
+      <dl>
+        <div class="kv">
+          <dt class="k">Data source</dt>
+          <dd class="v">{{ task().databaseHint }}</dd>
+        </div>
+      </dl>
+    }
+    <div class="rc-n">
+      The agent can inspect it with the IDE's database tools. Queries are read-only by instruction.
+    </div>
+  </section>
+}
+<section class="rc">
+  <header class="rc-h"><h2>Task</h2></header>
+  <dl>
+    <div class="kv">
+      <dt class="k">Branch</dt>
+      <dd class="v mono">{{ task().branch }}</dd>
+    </div>
+    <div class="kv">
+      <dt class="k">Port offset</dt>
+      <dd class="v">{{ task().portOffset }}</dd>
+    </div>
+  </dl>
+</section>
+@if (task().status !== 'DONE') {
+  <sy-discard-task [task]="task()" />
+}

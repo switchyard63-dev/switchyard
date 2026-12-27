@@ -1,0 +1,145 @@
+:host {
+  flex: 1;
+  overflow: auto;
+  padding: 2px 6px 10px;
+}
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sec {
+  margin: 0;
+  padding: 12px 8px 4px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--mfg);
+  display: flex;
+}
+.sec .n {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+section:has(> ul > .trow:first-child.unread) > .sec {
+  color: var(--group-waiting);
+}
+section:has(> ul > .trow:first-child .dot.WORKING) > .sec {
+  color: var(--group-working);
+}
+section:has(> ul > .trow:first-child .dot.DONE) > .sec {
+  color: var(--group-done);
+}
+
+.trow {
+  --edge: transparent;
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  column-gap: 8px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  border-left-width: var(--row-edge);
+  margin-bottom: 2px;
+  /* Rows can be dragged, and the browser must not take that for scrolling, selecting or a drag of its own. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.trow.unread {
+  border-left-color: var(--row-waiting, var(--edge));
+  background: var(--row-waiting-bg);
+}
+.trow:hover {
+  background: var(--row-hov);
+}
+.trow:has([aria-current]) {
+  --edge: var(--row-on-bd);
+  border-left-color: var(--edge);
+  background: var(--row-on);
+  box-shadow: var(--row-on-glow);
+}
+.trow:has(.dot.WORKING) {
+  border-left-color: var(--row-working, var(--edge));
+}
+.trow:has(.dot.DONE) {
+  border-left-color: var(--row-done, var(--edge));
+}
+.g {
+  padding-top: 3px;
+  display: flex;
+  justify-content: center;
+}
+.t {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.unread .t {
+  font-weight: 600;
+}
+.tm {
+  font-size: 11.5px;
+  color: var(--mfg);
+  font-variant-numeric: tabular-nums;
+}
+.b {
+  grid-column: 2/4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mfg);
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  margin-top: 1px;
+}
+.b span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.b .badge {
+  margin-left: auto;
+  flex: none;
+  color: var(--repos-fg);
+  border-color: var(--repos-bd);
+  background: var(--repos-bg);
+}
+.kids {
+  grid-column: 1/4;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.kid {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 4px 2px 8px;
+  color: var(--mfg);
+  font-size: 11.5px;
+  border-radius: 6px;
+}
+.k {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--acc);
+  flex: none;
+}
+.k.hot {
+  background: var(--warn);
+}
+.nm {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ct {
+  font-family: var(--mono);
+  font-size: 10.5px;
+}

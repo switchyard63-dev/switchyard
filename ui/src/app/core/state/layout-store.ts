@@ -40,6 +40,8 @@ export class LayoutStore {
   readonly paneCount = computed(() => leaves(this.tree()).length);
 
   private readonly focusedId = signal<string | null>(null);
+  /** The Task that was gone to last, even if it has gone since. Use `focused` for what is on screen. */
+  readonly lastFocused = this.focusedId.asReadonly();
   /** The Task whose pane has focus. When that Task goes, focus falls to the first pane left. */
   readonly focused = computed(() => {
     const id = this.focusedId();

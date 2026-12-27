@@ -573,12 +573,12 @@ with sync_playwright() as p:
     check('a ghost chat has no side panels', pg.locator('.ghostview .side, .ghostview .sidepanel, .ghostview [data-tab]').count() == 0)
     check('a ghost chat is not offered the Ask-in-thread branching', pg.locator('.ghostview .act button').count() == 0)
     check('the open ghost is listed in the sidebar', pg.locator('.grow').count() == 1)
-    check('a new ghost chat is called "New chat" until you ask something', 'New chat' in pg.locator('.grow').first.inner_text() and 'New chat' in pg.locator('.ghosthd b').inner_text())
+    check('a new ghost chat is called "New chat" until you ask something', 'New chat' in pg.locator('.grow').first.inner_text() and pg.get_by_role('heading', level=1, name='New chat').count() == 1)
     pg.locator('.ghostview textarea').fill('How do I rebase a branch onto main without losing my local commits?'); pg.keyboard.press('Enter'); pg.wait_for_timeout(700)
     gname = pg.locator('.grow .gn').first.inner_text()
     check('a ghost chat is named after its first question', gname.startswith('👻 How do I rebase a branch'), gname)
     check('a long first question is shortened with an ellipsis', gname.endswith('…') and len(gname) <= 40, gname)
-    check('the ghost header shows the same name', 'How do I rebase' in pg.locator('.ghosthd b').inner_text())
+    check('the ghost header shows the same name', pg.get_by_role('heading', level=1, name='How do I rebase').count() == 1)
     check('the ghost row still says which agent it is', 'Copilot' in pg.locator('.grow .gl').first.inner_text())
     pg.get_by_role('radio', name='Claude', exact=True).click(); pg.get_by_role('button', name='👻 Ghost chat').click(); pg.wait_for_timeout(500)
     check('a second ghost starts with its own name, so two are told apart', pg.locator('.grow').count() == 2 and 'New chat' in pg.locator('.grow').nth(1).inner_text())
@@ -602,8 +602,8 @@ with sync_playwright() as p:
     check('the tab says where the steps came from', 'Read from' in pg.locator('body').inner_text() and '.scratch/footer' in pg.locator('body').inner_text())
     check('the tab badge counts the ticket progress', '1/3' in pg.get_by_role('tab', name='Progress').first.inner_text())
     check('there is no time estimate for ticket files', 'Time estimate appears' not in pg.locator('body').inner_text() and 'left' not in pg.locator('.pg-eta').all_inner_texts().__str__())
-    check('a step can be clicked to open its file', pg.locator('.pg-step.lnk').count() == 3 and 'footer/1-links.md' in (pg.locator('.pg-step.lnk').first.get_attribute('title') or ''))
-    pg.locator('.pg-step.lnk').first.click(); pg.wait_for_timeout(300)
+    check('a step can be clicked to open its file', pg.locator('.pg-step').get_by_role('button').count() == 3 and 'footer/1-links.md' in (pg.locator('.pg-step').get_by_role('button').first.get_attribute('title') or ''))
+    pg.locator('.pg-step').first.click(); pg.wait_for_timeout(300)
     check('opening a step raises no error', pg.locator('.toast').count() == 0 or pg.locator('.toast').inner_text().strip() == '')
     pg.close()
 
@@ -682,7 +682,7 @@ with sync_playwright() as p:
 
     # Workspace menu: a styled list, not the browser's plain dropdown.
     pg = fresh(b)
-    check('the workspace picker is not a plain browser select', pg.locator('.sbh select').count() == 0 and pg.locator('.wsm-b').count() == 1)
+    check('the workspace picker is not a plain browser select', pg.locator('.sb select').count() == 0 and pg.locator('.wsm-b').count() == 1)
     check('the picker shows the current Workspace', 'Shop' in pg.locator('.wsm-b').inner_text())
     pg.locator('.wsm-b').click(); pg.wait_for_timeout(200)
     check('opening it lists every Workspace', pg.locator('.wsm-i').count() == 2)
@@ -699,7 +699,7 @@ with sync_playwright() as p:
     pg = fresh(b)
     for title in ('Board', 'Project stats', 'Reviews', 'Dashboard'):
         pg.locator(f'nav.rail button[title^="{title}"]').click(); pg.wait_for_timeout(700)
-        check('tour: ' + title + ' opens', 'on' in (pg.locator(f'nav.rail button[title^="{title}"]').get_attribute('class') or ''))
+        check('tour: ' + title + ' opens', pg.locator('nav.rail [aria-current="page"]').get_attribute('title').startswith(title))
     for opener in ('New Workspace', 'New task', 'Add a repo to this Workspace', 'Repo instructions', 'Settings'):
         pg.locator(f'button[title="{opener}"]').or_(pg.get_by_role('button', name=opener, exact=True)).first.click(); pg.wait_for_timeout(500)
         check('tour: ' + opener + ' opens its dialog', pg.locator('dialog[open]').count() == 1, pg.locator('dialog[open]').count())

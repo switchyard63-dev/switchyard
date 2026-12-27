@@ -1,0 +1,73 @@
+:host {
+  display: contents;
+}
+.rs {
+  position: relative;
+  flex: none;
+  border-left: 1px solid var(--bd);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.rt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--bd);
+  min-width: 0;
+}
+.rt-l {
+  display: contents;
+}
+.rt button {
+  color: var(--mfg);
+  padding: 3px 7px;
+  flex: none;
+}
+.rt .ghost {
+  padding: 3px 6px;
+}
+/* A theme may give tabs a colour of their own while they are open. */
+.rt [aria-selected='true'] {
+  background: var(--own-bg, var(--mut));
+  color: var(--own, var(--fg));
+  box-shadow: var(--tab-on-glow);
+}
+.one {
+  --own: var(--accent-1);
+  --own-bg: var(--accent-1-bg);
+}
+.two {
+  --own: var(--accent-2);
+  --own-bg: var(--accent-2-bg);
+}
+.three {
+  --own: var(--accent-3);
+  --own-bg: var(--accent-3-bg);
+}
+.four {
+  --own: var(--accent-4);
+  --own-bg: var(--accent-4-bg);
+}
+.five {
+  --own: var(--accent-5);
+  --own-bg: var(--accent-5-bg);
+}
+.six {
+  --own: var(--accent-6);
+  --own-bg: var(--accent-6-bg);
+}
+.rb2 {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 10px;
+}
+.rb2:focus-visible {
+  outline-offset: -2px;
+}
+.rb2[inert] {
+  display: none;
+}

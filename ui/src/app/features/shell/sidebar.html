@@ -1,0 +1,72 @@
+<aside class="sb" aria-label="Workspace and Tasks">
+  <div class="sbh">
+    <div class="wsb">
+      <sy-pick
+        class="wsm"
+        look="sidebar"
+        dir="down"
+        label="Workspace"
+        title="Switch Workspace"
+        fallback="No Workspace"
+        empty="No Workspaces yet"
+        [options]="app.state()?.workspaces ?? []"
+        [value]="app.workspace()?.id"
+        (picked)="switchWorkspace($event.id)"
+      />
+      <button class="ghost" title="New Workspace" aria-label="New Workspace" (click)="dialogs.open('workspace')">
+        +
+      </button>
+    </div>
+    <label class="srch">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        #search
+        aria-label="Search tasks"
+        placeholder="Search tasks"
+        [value]="groups.query()"
+        (input)="groups.search(search.value)"
+      />
+    </label>
+    <div class="sbrow">
+      <button class="pri" [disabled]="!app.workspace()" (click)="dialogs.open('newTask')">New task</button>
+      <button
+        class="out"
+        [disabled]="!app.workspace()"
+        title="Add a repo to this Workspace"
+        (click)="dialogs.open('repo')"
+      >
+        Add repo
+      </button>
+    </div>
+    <div class="ghostrow">
+      <button
+        #newGhost
+        class="out"
+        title="A throwaway chat for quick general questions. No repos, no context, gone when the IDE closes."
+        (click)="navigation.newGhost()"
+      >
+        👻 Ghost chat
+      </button>
+      <sy-segmented
+        class="seg small"
+        label="Agent for ghost chats"
+        [options]="ghostAgents"
+        [value]="ghosts.agent()"
+        (valueChange)="ghosts.useAgent($event)"
+      />
+    </div>
+    <sy-ghost-list (closedLast)="newGhost.focus()" />
+    <button
+      class="instr-link"
+      [disabled]="!app.workspace()?.repos?.length"
+      title="Standing instructions the agent gets for each repo"
+      (click)="dialogs.openInstructions()"
+    >
+      Repo instructions
+    </button>
+  </div>
+  <sy-task-list />
+</aside>

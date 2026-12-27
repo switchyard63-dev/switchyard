@@ -1,0 +1,56 @@
+:host {
+  display: block;
+}
+.rc {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: var(--r);
+  padding: 10px 12px 12px;
+  margin: 0 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rc-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding-bottom: 6px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--bd);
+  flex-wrap: wrap;
+}
+h2 {
+  margin: 0;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--repo-name, inherit);
+}
+.rc-h button {
+  padding: 2px 7px;
+  font-size: 11.5px;
+}
+dl {
+  display: contents;
+}
+.kv {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 12px;
+}
+.k {
+  color: var(--mfg);
+}
+.v {
+  margin: 0;
+  min-width: 0;
+  word-break: break-word;
+}
+.rc-n {
+  color: var(--mfg);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
