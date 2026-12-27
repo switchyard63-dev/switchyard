@@ -676,6 +676,9 @@ code,
   background: var(--mut);
   color: var(--fg);
 }
+.rs .rb2:focus-visible {
+  outline-offset: -2px;
+}
 .rs .rb2[inert] {
   display: none;
 }

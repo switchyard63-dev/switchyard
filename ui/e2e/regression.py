@@ -37,7 +37,7 @@ def fresh(b, w=1500, h=900):
 
 def set_tool_view(pg, name):
     pg.get_by_role('button', name='Settings').first.click(); pg.wait_for_timeout(150)
-    pg.locator('.dlg .ps-seg label').filter(has_text=re.compile('^' + name + '$')).first.click(); pg.wait_for_timeout(100)
+    pg.locator('.dlg .ps-seg').get_by_role('radio', name=name, exact=True).first.click(); pg.wait_for_timeout(100)
     pg.get_by_role('button', name='Close', exact=True).last.click(); pg.wait_for_timeout(250)
 
 def open_task(pg, title='Add login'):
@@ -64,7 +64,7 @@ with sync_playwright() as p:
 
     # Footer pickers: opening one closes the other, and the second stays clickable.
     pg = fresh(b); open_task(pg, 'Order export'); pg.get_by_text('Allow once').first.click(); pg.wait_for_timeout(2500)
-    pk = pg.locator('sy-pick'); check('footer has model and effort pickers', pk.count() == 2, pk.count())
+    pk = pg.locator('sy-chat sy-pick'); check('footer has model and effort pickers', pk.count() == 2, pk.count())
     if pk.count() == 2:
         pk.nth(0).locator('button').first.click(); pg.wait_for_timeout(250)
         pk.nth(1).locator('button').first.click(); pg.wait_for_timeout(250)
@@ -245,7 +245,7 @@ with sync_playwright() as p:
 
     # Changes tab: five layouts, files always under their own repo, filter, collapse, remembered.
     pg = fresh(b); open_task(pg, 'Add login'); pg.wait_for_timeout(400)
-    seg = lambda name: pg.locator('.chv-tools .ps-seg label').filter(has_text=re.compile('^' + name + '$')).first
+    seg = lambda name: pg.locator('.chv-tools .ps-seg').get_by_role('radio', name=name, exact=True).first
     under_repo = "() => { const fr = [...document.querySelectorAll('.fr')]; return fr.length > 0 && fr.every(e => e.closest('.chv-repo')); }"
     repo_of = lambda text: pg.locator('.chv-repo').filter(has=pg.locator('.chv-rh b', has_text=text)).first
     check('the Changes tab opens in the Folders layout with one section per repo', pg.locator('.chv-node').count() >= 1 and pg.locator('.chv-repo').count() == 2)
@@ -470,7 +470,7 @@ with sync_playwright() as p:
     rcard = pg.locator('.rvw', has_text='Add login')
     check('every repo with changes has the five layouts', rcard.locator('.chv-tools .ps-seg').first.inner_text().split() == ['List', 'Change', 'Type', 'Kind', 'Folders'])
     check('the repo header appears once per repo, not twice', rcard.locator('.rvw-rh b', has_text='web-ui').count() == 1 and rcard.locator('.chv-rh').count() == 0)
-    rseg = lambda name: rcard.locator('.chv-tools .ps-seg label').filter(has_text=re.compile('^' + name + '$')).first
+    rseg = lambda name: rcard.locator('.chv-tools .ps-seg').get_by_role('radio', name=name, exact=True).first
     rseg('List').click(); pg.wait_for_timeout(200)
     check('List shows full paths, flat', rcard.locator('.fr').count() >= 3 and rcard.locator('.chv-g, .chv-node').count() == 0 and any('/' in t for t in rcard.locator('.fr .nm').all_inner_texts()))
     rseg('Change').click(); pg.wait_for_timeout(200)

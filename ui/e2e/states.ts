@@ -121,7 +121,7 @@ const more: Screen[] = [
     open: async (page) => {
       await openTask(page);
       await page.getByText('Allow once').first().click();
-      const pick = page.locator('sy-pick button').first();
+      const pick = page.getByRole('combobox', { name: 'Model' });
       await expect(pick).toBeEnabled();
       await pick.click();
       await expect(page.locator('.pk-m')).toBeVisible();

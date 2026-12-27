@@ -75,8 +75,9 @@ test('the model and effort pickers in the chat footer work with the keys', async
     await press(page, 'Enter');
     await expect(page.locator('[role=option][data-active=true]')).toContainText(before);
     await press(page, 'ArrowDown');
-    const next = await page.locator('[role=option][data-active=true] .pk-n').innerText();
-    expect(next).not.toBe(before);
+    const active = page.locator('[role=option][data-active=true] .pk-n');
+    await expect(active).not.toHaveText(before);
+    const next = await active.innerText();
     await press(page, 'Enter');
     await expect(picker).toHaveText(next);
     await expect(page.getByRole('listbox')).toHaveCount(0);
@@ -100,6 +101,8 @@ test('side-panel tabs follow the arrow keys, Home and End', async ({ page }) => 
   await expect(tab('Progress')).toHaveAttribute('aria-selected', 'true');
   await press(page, 'ArrowLeft', 'Home');
   await expect(tab('Progress')).toBeFocused();
+  // The one Tab stop moves on the next frame, sooner than a person could press Tab.
+  await expect(tab('Progress')).toHaveAttribute('tabindex', '0');
   await press(page, 'Tab');
   await expect(page.getByTitle('Refresh')).toBeFocused();
 });
