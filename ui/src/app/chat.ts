@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Store } from './store';
 import { MdView } from './md-view';
 import { Pick } from './picker';
@@ -345,7 +345,8 @@ export class Chat {
     });
     // Keeps the box the right height whenever the text changes, also when it is cleared after sending (it used to stay tall until the next keystroke).
     afterRenderEffect(() => { this.draft(); const el = this.box()?.nativeElement; if (el) this.grow(el); });
-    setInterval(() => this.now.set(Date.now()), 1000);
+    const tick = setInterval(() => this.now.set(Date.now()), 1000);
+    inject(DestroyRef).onDestroy(() => clearInterval(tick));
   }
 
   busy() { const s = this.chat()?.state; return s === 'WORKING' || s === 'WAITING' || s === 'STARTING'; }
