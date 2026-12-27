@@ -2426,6 +2426,8 @@ html {
   gap: 10px;
 }
 .ps-head h2 {
+  font-size: 1.17em;
+  margin-bottom: 1em;
   margin-right: auto;
 }
 .ps-seg {
