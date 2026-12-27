@@ -26,7 +26,7 @@
       }
     }
     @if (answering()) {
-      <div class="mu"><span class="spin"></span> ⑂ answering…</div>
+      <div class="mu"><sy-spinner class="spin" /> ⑂ answering…</div>
     }
     @if (thread()?.state === 'ERROR') {
       <div class="bad">{{ thread()?.error }}</div>

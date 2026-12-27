@@ -69,6 +69,35 @@ export async function refuse(page: Page, type: string, why: string): Promise<voi
   );
 }
 
+/** The fake data has three Tasks, and there is room for four panes. */
+export async function addFourthTask(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    interface State {
+      tasks: { id: string }[];
+    }
+    const mock = (window as unknown as { __mock: { s: State; emit(event: string, payload: unknown): void } }).__mock;
+    mock.s.tasks.push({ ...mock.s.tasks[1], id: 't4', ticket: 'TB-104', title: 'Sort orders' } as { id: string });
+    mock.emit('state', { ...mock.s });
+  });
+}
+
+/** Opens every Task, "Order export" last, and shows four panes. */
+async function fourPanes(page: Page): Promise<void> {
+  await addFourthTask(page);
+  for (const title of ['Add login', 'Fix footer', 'Sort orders', 'Order export'])
+    await page.locator('.trow', { hasText: title }).click();
+  for (const [pane, side, task] of [
+    ['TB-102', 'Split right', 'TB-101'],
+    ['TB-102', 'Split down', 'TB-90'],
+    ['TB-101', 'Split down', 'TB-104'],
+  ]) {
+    await page.getByRole('button', { name: `Pane menu for ${pane}` }).click();
+    await page.getByRole('menuitem', { name: side }).click();
+    await page.getByRole('menuitem', { name: new RegExp(`^${task} `) }).click();
+  }
+  await expect(page.locator('[data-pane]')).toHaveCount(4);
+}
+
 const chatView = (view: string): Screen => ({
   name: `chat with everything open, ${view} view`,
   open: async (page) => {
@@ -108,6 +137,34 @@ const chartsAsTables = (screen: string): Screen => ({
 
 /** What the 20 screens do not show on their own: open menus, side threads, errors and half-filled forms. */
 const more: Screen[] = [
+  { name: 'four panes', open: fourPanes },
+  {
+    name: 'pane menu that cannot split',
+    open: async (page) => {
+      await fourPanes(page);
+      await page.getByRole('button', { name: 'Pane menu for TB-104' }).click();
+      await expect(page.getByText('There is room for 4 panes.').last()).toBeVisible();
+    },
+  },
+  {
+    name: 'pane menu',
+    open: async (page) => {
+      await page.locator('.trow', { hasText: 'Add login' }).click();
+      await openTask(page);
+      await page.getByRole('button', { name: 'Pane menu for TB-102' }).click();
+      await page.getByRole('menuitem', { name: 'Split right' }).click();
+      await expect(page.getByRole('menuitem', { name: 'TB-101 Add login' })).toBeVisible();
+    },
+  },
+  {
+    name: 'tab menu',
+    open: async (page) => {
+      await page.locator('.trow', { hasText: 'Add login' }).click();
+      await openTask(page);
+      await page.getByRole('button', { name: 'Move TB-102' }).click();
+      await expect(page.getByRole('menuitem', { name: 'Move left' })).toBeFocused();
+    },
+  },
   chatView('classic'),
   chatView('summary'),
   chatView('timeline'),

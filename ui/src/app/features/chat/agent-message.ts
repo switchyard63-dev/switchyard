@@ -59,12 +59,12 @@ import { MdView } from '../../shared/markdown/md-view';
         border-color 0.15s;
     }
     :host(:hover) {
-      background: rgba(128, 128, 128, 0.07);
+      background: color-mix(in srgb, var(--neutral) 7%, transparent);
       border-left-color: var(--bd2);
     }
     :host(.sel) {
-      border-left-color: #a78bfa;
-      background: rgba(167, 139, 250, 0.07);
+      border-left-color: var(--thread);
+      background: color-mix(in srgb, var(--thread) 7%, transparent);
     }
     sy-md {
       grid-column: 1;

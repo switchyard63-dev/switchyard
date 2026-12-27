@@ -17,6 +17,7 @@ import { AppStore } from '../../core/state/app-store';
       }
     </main>
   `,
+  styleUrl: './startup.css',
 })
 export class Starting {
   protected readonly app = inject(AppStore);

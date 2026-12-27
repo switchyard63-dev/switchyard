@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './mock-app';
+import { addFourthTask } from './states';
 
 // Real key presses in a real browser. The unit tests use jsdom, which has no arrow keys for radio buttons and no real focus order.
 
@@ -51,6 +52,114 @@ test('a Task is opened from the sidebar, a tab and the board with nothing but th
   await tabTo(page, chosen);
   await press(page, 'ArrowLeft', 'Enter');
   await expect(taskShown('Order export')).toBeVisible();
+});
+
+test('four panes are made, resized and closed with nothing but the keyboard', async ({ page }) => {
+  await addFourthTask(page);
+  const sidebar = page.getByRole('complementary', { name: 'Workspace and Tasks' });
+  for (const title of ['Fix footer', 'Sort orders', 'Add login', 'Order export']) {
+    await tabTo(page, sidebar.getByRole('button', { name: title }));
+    await press(page, 'Enter');
+  }
+  const panes = page.locator('[data-pane]');
+  const menuOf = (ticket: string) => page.getByRole('button', { name: `Pane menu for ${ticket}` });
+  const item = (name: string) => page.getByRole('menuitem', { name });
+  await expect(panes).toHaveCount(1);
+
+  const focusMenu = async (ticket: string) => {
+    await tabTo(page, menuOf(ticket));
+    await press(page, 'Enter');
+    await expect(item('Split left')).toBeFocused();
+  };
+  await focusMenu('TB-102');
+  await press(page, 'ArrowDown', 'ArrowRight');
+  await expect(item('TB-90 Fix footer')).toBeFocused();
+  await press(page, 'ArrowDown', 'ArrowDown');
+  await expect(item('TB-101 Add login')).toBeFocused();
+  await press(page, 'Enter');
+  await expect(panes).toHaveCount(2);
+  // On from the new pane, without looking for the menu again.
+  await expect(menuOf('TB-101')).toBeFocused();
+  await press(page, 'Enter');
+  await expect(item('Split left')).toBeFocused();
+  await press(page, 'End', 'ArrowUp', 'Enter');
+  await expect(item('TB-90 Fix footer')).toBeFocused();
+  await press(page, 'Enter');
+  await expect(panes).toHaveCount(3);
+  await focusMenu('TB-102');
+  await press(page, 'ArrowDown', 'ArrowDown', 'Space');
+  await expect(item('TB-104 Sort orders')).toBeFocused();
+  await press(page, 'Enter');
+  await expect(panes).toHaveCount(4);
+  const box = async (ticket: string) => (await panes.filter({ has: menuOf(ticket) }).boundingBox())!;
+  const [above, left, right, below] = [
+    await box('TB-104'),
+    await box('TB-102'),
+    await box('TB-101'),
+    await box('TB-90'),
+  ];
+  expect(above.y).toBeLessThan(left.y);
+  expect(left.x).toBeLessThan(right.x);
+  expect(right.y).toBeLessThan(below.y);
+
+  const upright = page.getByRole('separator', { name: 'Divider between TB-104, TB-102 and TB-101, TB-90' });
+  await tabTo(page, upright);
+  await expect(upright).toHaveAttribute('aria-valuenow', '50');
+  await press(page, 'ArrowRight', 'ArrowRight');
+  await expect(upright).toHaveAttribute('aria-valuenow', '60');
+  await expect.poll(async () => (await box('TB-102')).width).toBeGreaterThan(left.width + 50);
+  const level = page.getByRole('separator', { name: 'Divider between TB-101 and TB-90' });
+  await tabTo(page, level);
+  await press(page, 'ArrowUp');
+  await expect(level).toHaveAttribute('aria-valuenow', '45');
+  await expect.poll(async () => (await box('TB-101')).height).toBeLessThan(right.height);
+
+  await focusMenu('TB-90');
+  await press(page, 'Escape');
+  await expect(menuOf('TB-90')).toBeFocused();
+  await press(page, 'Enter');
+  await expect(item('Split left')).toBeFocused();
+  await press(page, 'End', 'Enter');
+  await expect(panes).toHaveCount(3);
+  await expect(page.locator('sy-pane-menu button:focus')).toHaveCount(1);
+});
+
+test('the side panel is resized and a tab is moved with nothing but the keyboard', async ({ page }) => {
+  await openTask(page, 'Add login');
+  await openTask(page, 'Order export');
+  const edge = page.getByRole('separator', { name: 'Side panel width' });
+  const panel = page.getByRole('complementary', { name: 'Details of TB-102' });
+  const width = async () => (await panel.boundingBox())!.width;
+  const before = await width();
+  await tabTo(page, edge);
+  await press(page, 'ArrowLeft', 'ArrowLeft');
+  await expect.poll(width).toBe(before + 40);
+
+  const order = () => page.locator('[data-tab]').getByRole('tab').allInnerTexts();
+  const menu = page.getByRole('button', { name: 'Move TB-102' });
+  expect(await order()).toEqual(['TB-101', 'TB-102']);
+  await tabTo(page, menu);
+  await press(page, 'Enter');
+  await expect(page.getByRole('menuitem', { name: 'Move left' })).toBeFocused();
+  await press(page, 'Enter');
+  await expect.poll(order).toEqual(['TB-102', 'TB-101']);
+  await expect(menu).toBeFocused();
+});
+
+test('a menu works with the mouse, and a click elsewhere closes it', async ({ page }) => {
+  await openTask(page, 'Add login');
+  await openTask(page, 'Order export');
+  const menu = page.getByRole('button', { name: 'Pane menu for TB-102' });
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Split down' }).click();
+  await expect(page.getByRole('menuitem', { name: 'TB-101 Add login' })).toBeInViewport({ ratio: 1 });
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Split down' }).click();
+  await page.getByRole('menuitem', { name: 'TB-101 Add login' }).click();
+  await expect(page.locator('[data-pane]')).toHaveCount(2);
+  await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
 test('a ghost chat is opened and closed from the sidebar with the keys', async ({ page }) => {

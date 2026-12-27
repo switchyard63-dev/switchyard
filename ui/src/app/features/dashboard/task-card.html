@@ -1,9 +1,9 @@
 @let c = facts();
 @let t = c.task;
 <button class="cover head" (click)="navigation.openTask(t.id)">
-  <i class="dot" [class.pulse]="t.status === 'WORKING'" [style.background]="statuses.dot(t) | statusColour"></i>
+  <sy-dot class="dot" [class.pulse]="t.status === 'WORKING'" [style.background]="statuses.dot(t) | statusColour" />
   <b>{{ t.ticket }}</b>&ngsp;<span class="tt">{{ t.title }}</span
-  >&ngsp;<span class="chip">{{ statuses.label(t) }}</span>
+  >&ngsp;<sy-chip>{{ statuses.label(t) }}</sy-chip>
 </button>
 <div class="about">
   <span>{{ t.agentLabel.replace(' CLI', '') }}</span>
@@ -15,7 +15,7 @@
 
 <div class="db-now" [class.quiet]="!c.live">
   @if (c.live) {
-    <span class="spin"></span><span class="text">{{ c.live }}</span>
+    <sy-spinner class="spin" /><span class="text">{{ c.live }}</span>
   } @else {
     <span class="text">{{ c.quiet }}</span>
   }
@@ -36,7 +36,7 @@
   <ul class="recent" aria-label="Last steps">
     @for (r of c.recent; track r.id) {
       <li>
-        <i [class]="'ts ' + r.status"></i>
+        <sy-step-dot [status]="r.status" />
         <span [class.sr-only]="r.status !== 'failed'">{{ stepState(r.status) }}:</span>&ngsp;<span class="text">{{
           r.title || r.toolKind
         }}</span>

@@ -15,7 +15,7 @@ import { HookFileDto } from '../../core/models/settings';
   template: `<sy-dialog-shell #shell heading="Settings" [unsaved]="unsaved" (closed)="closed()">
     <div class="k">Theme</div>
     <sy-segmented
-      class="themes"
+      look="themes"
       label="Theme"
       [options]="themes"
       [value]="preferences.theme()"
@@ -24,7 +24,7 @@ import { HookFileDto } from '../../core/models/settings';
     <div class="k">Commands in chat</div>
     <div class="bar">
       <sy-segmented
-        class="ps-seg"
+        look="pill"
         label="Command view"
         [options]="toolViews"
         [value]="preferences.toolView()"
@@ -88,11 +88,11 @@ import { HookFileDto } from '../../core/models/settings';
     </div>
     @if (files().length) {
       @for (f of files(); track f.path) {
-        <div class="mu" style="margin-top:8px">{{ f.path }}</div>
+        <div class="mu file">{{ f.path }}</div>
         <pre>{{ f.content }}</pre>
       }
     }
-    <div class="bar" style="margin-top:10px">
+    <div class="bar hooks">
       <button class="out" (click)="preview()">Show files</button><span class="sp"></span>
       @if (hooks()?.installed) {
         <button class="dng" (click)="toggle('hooksUninstall')">Uninstall hooks</button>
@@ -100,10 +100,17 @@ import { HookFileDto } from '../../core/models/settings';
         <button class="pri" (click)="toggle('hooksInstall')">Enable status hooks</button>
       }
     </div>
-    <div class="bar" style="margin-top:14px">
-      <span class="sp"></span><button (click)="shell.dismiss()">Close</button>
-    </div>
+    <div class="bar buttons"><span class="sp"></span><button (click)="shell.dismiss()">Close</button></div>
   </sy-dialog-shell>`,
+  styleUrl: '../../shared/ui/dialog-form.css',
+  styles: `
+    .file {
+      margin-top: 8px;
+    }
+    .hooks {
+      margin-top: 10px;
+    }
+  `,
 })
 export class SettingsDialog {
   private readonly app = inject(AppStore);

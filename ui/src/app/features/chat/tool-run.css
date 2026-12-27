@@ -3,7 +3,7 @@
 }
 .trf {
   flex: none;
-  color: #e08a8a;
+  color: var(--failed);
   font-size: 11.5px;
 }
 
@@ -19,6 +19,7 @@
   --focus-offset: -2px;
 }
 .trh {
+  --press: none;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -31,6 +32,13 @@
   text-align: left;
   font-size: 12.5px;
   cursor: pointer;
+}
+.chev {
+  display: inline-block;
+  width: 12px;
+  flex: none;
+  color: var(--mfg);
+  transition: transform 0.12s;
 }
 .trun.open .chev {
   transform: rotate(90deg);
@@ -79,7 +87,7 @@
   border-radius: 999px;
   padding: 3px 11px;
   font-size: 12px;
-  color: var(--fg);
+  color: var(--kt, var(--fg));
 }
 .chip2:hover {
   background: color-mix(in srgb, var(--kc) 24%, var(--card));
@@ -88,9 +96,6 @@
   border-color: var(--kc);
   background: color-mix(in srgb, var(--kc) 30%, var(--card));
 }
-:host-context(html[data-theme='neon']) .chip2 {
-  color: var(--kt, var(--fg));
-}
 .ci {
   color: var(--kc);
 }
@@ -98,27 +103,27 @@
   font-weight: 600;
 }
 .k-read {
-  --kt: var(--kind-read);
+  --kt: var(--chip-fg-read);
   --kc: var(--chip-read);
 }
 .k-find {
-  --kt: var(--kind-find);
+  --kt: var(--chip-fg-find);
   --kc: var(--chip-find);
 }
 .k-edit {
-  --kt: var(--kind-edit);
+  --kt: var(--chip-fg-edit);
   --kc: var(--kind-edit);
 }
 .k-new {
-  --kt: var(--kind-new);
+  --kt: var(--chip-fg-new);
   --kc: var(--kind-new);
 }
 .k-run {
-  --kt: var(--kind-run);
+  --kt: var(--chip-fg-run);
   --kc: var(--chip-run);
 }
 .k-web {
-  --kt: var(--kind-web);
+  --kt: var(--chip-fg-web);
   --kc: var(--kind-web);
 }
 .tcl {

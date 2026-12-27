@@ -57,6 +57,9 @@
   align-items: center;
   margin: 6px 0 2px;
 }
+.ghostrow sy-segmented {
+  margin-right: 6px;
+}
 .ghostrow .out {
   flex: 1;
 }
@@ -73,4 +76,17 @@
 }
 .instr-link:hover:not(:disabled) {
   color: var(--fg);
+}
+.ic {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wsm {
+  flex: 1;
+  min-width: 0;
 }

@@ -30,6 +30,14 @@ import { Composer } from './composer';
       min-width: 0;
       min-height: 0;
     }
+    @keyframes fade {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
     .dropzone {
       position: absolute;
       inset: 0;
@@ -37,12 +45,12 @@ import { Composer } from './composer';
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(10, 10, 10, 0.8);
+      background: var(--under-drop);
       border: 2px dashed var(--bd2);
       border-radius: 12px;
       font-size: 14px;
       pointer-events: none;
-      animation: sy-fade 0.12s ease-out both;
+      animation: fade 0.12s ease-out both;
     }
   `,
 })

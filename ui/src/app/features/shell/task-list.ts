@@ -6,11 +6,14 @@ import { Navigation } from '../../core/state/navigation';
 import { TaskGroups } from '../../core/state/task-groups';
 import { TaskStatuses } from '../../core/state/task-statuses';
 import { RelativeTimePipe } from '../../shared/format/relative-time';
+import { StatusDot } from '../../shared/ui/status-dot';
+import { Badge } from '../../shared/ui/badge';
+import { Empty } from '../../shared/ui/empty';
 
 /** The Tasks of the Workspace in the sidebar, by how they stand with the person. A row opens its Task, and can be dragged to a pane. */
 @Component({
   selector: 'sy-task-list',
-  imports: [DraggableTask, RelativeTimePipe],
+  imports: [Badge, DraggableTask, Empty, RelativeTimePipe, StatusDot],
   templateUrl: './task-list.html',
   styleUrl: './task-list.css',
 })

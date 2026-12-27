@@ -6,14 +6,14 @@
         <button ngTab class="one" value="progress">
           Progress
           @if (progress(); as p) {
-            <span class="badge">{{ p.done }}/{{ p.total }}</span>
+            <sy-badge>{{ p.done }}/{{ p.total }}</sy-badge>
           }
         </button>
         <button ngTab class="two" value="changes">Changes</button>
         <button ngTab class="three" value="review">
           Review
           @if (unsent()) {
-            <span class="badge">{{ unsent() }}</span>
+            <sy-badge>{{ unsent() }}</sy-badge>
           }
         </button>
         <button ngTab class="four" value="repos">Repos</button>
@@ -21,14 +21,14 @@
         <button ngTab class="six" value="run">
           Run
           @if (reposRunning()) {
-            <span class="badge">{{ reposRunning() }}</span>
+            <sy-badge>{{ reposRunning() }}</sy-badge>
           }
         </button>
         <button ngTab class="one" value="models">Models</button>
         <button ngTab class="two" value="agents">
           Agents
           @if (agentsRunning()) {
-            <span class="badge">{{ agentsRunning() }}</span>
+            <sy-badge>{{ agentsRunning() }}</sy-badge>
           }
         </button>
         <button ngTab class="three" value="stats">Stats</button>
@@ -47,7 +47,12 @@
     </div>
     <div class="rb2" ngTabPanel value="review">
       <ng-template ngTabContent>
-        <sy-review-panel [task]="task()" [comments]="comments()" (changed)="load()" />
+        <sy-review-panel
+          [task]="task()"
+          [comments]="comments()"
+          (removed)="removeComment($event)"
+          (sent)="sendReview()"
+        />
       </ng-template>
     </div>
     <div class="rb2" ngTabPanel value="repos">

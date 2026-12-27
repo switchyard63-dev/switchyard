@@ -80,7 +80,7 @@ import { ListGroup } from './md-structure';
     .md-box.on {
       background: var(--ok);
       border-color: var(--ok);
-      color: #0b1a10;
+      color: var(--on-ok);
     }
     .done {
       color: var(--mfg);

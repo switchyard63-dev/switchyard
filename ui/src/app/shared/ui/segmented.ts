@@ -10,15 +10,18 @@ export interface Choice<T extends string = string> {
   swatch?: readonly string[];
 }
 
+/** One frame around all of them, a chip for each, equal shares of the row, or a card for each. */
+export type SegmentedLook =
+  'pill' | 'pill-small' | 'joined' | 'small' | 'quiet' | 'round' | 'round-small' | 'even' | 'cards' | 'themes';
+
 let groups = 0;
 
 /**
  * Pick one of a few choices that are all in view. Native radio buttons, so the browser supplies the arrow keys and what is announced.
- * The look comes from a class on the element (`ps-seg`, `seg`, `themes` and so on), which styles `label` and `label:has(:checked)`.
  */
 @Component({
   selector: 'sy-segmented',
-  host: { role: 'radiogroup', '[attr.aria-label]': 'label()' },
+  host: { '[class]': 'look()', role: 'radiogroup', '[attr.aria-label]': 'label()' },
   template: `
     @for (o of options(); track o.id) {
       <label [attr.title]="o.tip || null"
@@ -39,13 +42,14 @@ let groups = 0;
           </span>
         }
         @if (o.note) {
-          <b>{{ o.label }}</b><span class="mu">{{ o.note }}</span>
+          <b>{{ o.label }}</b><span class="mu note">{{ o.note }}</span>
         } @else {
           {{ o.label }}
         }
       </label>
     }
   `,
+  styleUrl: './segmented.css',
 })
 export class Segmented<T extends string> {
   readonly options = input.required<readonly Choice<T>[]>();
@@ -53,6 +57,8 @@ export class Segmented<T extends string> {
   /** What is being chosen, for screen readers. */
   readonly label = input.required<string>();
   readonly disabled = input(false);
+  /** How it is drawn. Space around it is up to the owner. */
+  readonly look = input.required<SegmentedLook>();
   readonly valueChange = output<T>();
 
   protected readonly name = 'segmented-' + groups++;

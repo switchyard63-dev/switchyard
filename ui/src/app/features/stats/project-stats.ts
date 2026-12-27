@@ -14,6 +14,8 @@ import { METRICS, UsageMetric, peakOf, startedAndFinished, tasksByStatus, usageC
 import { dayFigures, groupUsage, projectTotals, withUsage } from './project-figures';
 import { TaskTable } from './task-table';
 import { UsageTable } from './usage-table';
+import { Page } from '../../shared/ui/page';
+import { Chip } from '../../shared/ui/chip';
 
 const KINDS: Choice<'bars' | 'line'>[] = [
   { id: 'bars', label: 'Bars' },
@@ -23,7 +25,7 @@ const KINDS: Choice<'bars' | 'line'>[] = [
 /** What all the Tasks of the Workspace took: time, tokens and money, in total, over time and for each Task. */
 @Component({
   selector: 'sy-project-stats',
-  imports: [Chart, DayTable, DurationPipe, MoneyPipe, Segmented, TaskTable, TokensPipe, UsageTable],
+  imports: [Chart, Chip, DayTable, DurationPipe, MoneyPipe, Page, Segmented, TaskTable, TokensPipe, UsageTable],
   templateUrl: './project-stats.html',
   styleUrl: './project-stats.css',
 })

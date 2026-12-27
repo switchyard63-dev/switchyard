@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { getByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { aTask, anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
@@ -62,6 +63,30 @@ describe('The divider between two panes', () => {
     pointer('pointermove', 10);
     pointer('pointerup');
     expect(saved()).toBe(0.15);
+  });
+
+  it('moves with the arrow keys, says its place, and is saved each time', async () => {
+    const press = async (key: string) => {
+      divider().dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+      await show();
+    };
+    expect(divider()).toBe(getByRole(page, 'separator', { name: /^Divider between/ }));
+    expect(divider().tabIndex).toBe(0);
+    expect(divider().getAttribute('aria-orientation')).toBe('vertical');
+    expect(divider().getAttribute('aria-valuenow')).toBe('50');
+    await press('ArrowRight');
+    expect(saved()).toBe(0.55);
+    expect(share()).toBe(0.55);
+    await press('ArrowUp'); // the way of the other kind of divider
+    await press('ArrowLeft');
+    await press('ArrowLeft');
+    expect(divider().getAttribute('aria-valuenow')).toBe('45');
+    await press('End');
+    expect(saved()).toBe(0.85);
+    await press('ArrowRight');
+    expect(saved()).toBe(0.85);
+    await press('Home');
+    expect(divider().getAttribute('aria-valuenow')).toBe('15');
   });
 
   it('forgets a drag whose split has gone', async () => {

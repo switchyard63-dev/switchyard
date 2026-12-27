@@ -1,0 +1,201 @@
+/* Radio buttons drawn as buttons. The real control covers its label, unseen, so clicks and focus still land on it. */
+label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--pad);
+  border: var(--edge, 1px) solid var(--edge-colour, transparent);
+  border-radius: var(--round, var(--rs));
+  background: var(--back, transparent);
+  color: var(--mfg);
+  font-size: var(--size, 11px);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform;
+}
+label:hover {
+  background: var(--back, var(--mut));
+}
+label:has(:disabled:not(:checked)) {
+  color: var(--qfg);
+}
+label:has(:disabled) {
+  cursor: not-allowed;
+}
+label:not(:has(:disabled)):active {
+  transform: scale(0.97);
+}
+input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: inherit;
+  /* The frame around them cuts off what sticks out of it. */
+  --focus-offset: -2px;
+}
+
+/* One frame around all of them. */
+:host(.pill),
+:host(.pill-small) {
+  --pad: 3px 11px;
+  --size: 11.5px;
+  --edge: 0;
+  --back: transparent;
+  display: flex;
+  border: 1px solid var(--picked-bd);
+  border-radius: 999px;
+  overflow: hidden;
+}
+:host(.pill-small) {
+  --pad: 3px 8px;
+  --size: 11px;
+}
+:host(.joined),
+:host(.small) {
+  --pad: 3px 11px;
+  --size: 12px;
+  --round: 0;
+  display: inline-flex;
+  border: 1px solid var(--bd2);
+  border-radius: 6px;
+  overflow: hidden;
+}
+/* For beside a button. */
+:host(.small) {
+  --pad: 4px 7px;
+  --size: 11px;
+  --edge: 0;
+  --back: transparent;
+  border-color: var(--quiet-bd);
+}
+
+/* Loose words. */
+:host(.quiet) {
+  --pad: 1px 7px;
+  --round: 5px;
+  display: flex;
+  gap: 2px;
+}
+
+/* A round chip for each. */
+:host(.round),
+:host(.round-small) {
+  --pad: 3px 10px;
+  --round: 999px;
+  --size: 11.5px;
+  --edge-colour: var(--bd2);
+  --back: transparent;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+:host(.round-small) {
+  --pad: 3px 8px;
+  --size: 11px;
+  --edge-colour: var(--bd);
+}
+
+/* Equal shares of the row. */
+:host(.even) {
+  --pad: 5px 2px;
+  --size: 11.5px;
+  --edge-colour: var(--bd);
+  --round: 6px;
+  --back: var(--bg);
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+:host(.even) label {
+  flex: 1 1 0;
+  justify-content: center;
+  text-align: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A card for each, with a second line. */
+:host(.cards),
+:host(.themes) {
+  --pad: 10px 12px;
+  --edge-colour: var(--bd2);
+  --round: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+:host(.themes) {
+  gap: 8px;
+}
+:host(.cards) label,
+:host(.themes) label {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  color: inherit;
+  font-size: inherit;
+  text-align: left;
+  white-space: normal;
+}
+:host(.themes) label {
+  gap: 6px;
+  background: var(--card);
+}
+:host(.themes) label:hover {
+  background: var(--mut);
+}
+.note {
+  font-size: 11.5px;
+}
+:host(.themes) b {
+  font-weight: 600;
+  font-size: 12.5px;
+}
+:host(.themes) .note {
+  line-height: 1.45;
+}
+.theme-sw {
+  display: flex;
+  gap: 4px;
+}
+.theme-sw i {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  display: block;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* The chosen one. */
+label:has(:checked) {
+  background: var(--picked-bg);
+  color: var(--picked-fg);
+}
+:host(.small) label:has(:checked) {
+  background: var(--quiet-bg);
+}
+:host(.round) label:has(:checked),
+:host(.round-small) label:has(:checked),
+:host(.cards) label:has(:checked) {
+  background: var(--mut);
+  color: var(--fg);
+  border-color: var(--fg);
+}
+:host(.even) label:has(:checked),
+:host(.round-small) label:has(:checked),
+:host(.themes) label:has(:checked) {
+  border-color: var(--highlight);
+}
+:host(.themes) label:has(:checked) {
+  box-shadow: inset 0 0 0 1px var(--highlight);
+}

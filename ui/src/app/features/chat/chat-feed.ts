@@ -26,6 +26,7 @@ import { ToolCall } from './tool-call';
 import { Row, groupRows } from './tool-rows';
 import { ToolRun } from './tool-run';
 import { UserMessage } from './user-message';
+import { Spinner } from '../../shared/ui/spinner';
 
 /** Empty thoughts, empty messages and tool calls with nothing to show would only add blank gaps. */
 function isWorthShowing(it: ChatItemDto): boolean {
@@ -40,7 +41,7 @@ function isWorthShowing(it: ChatItemDto): boolean {
  */
 @Component({
   selector: 'sy-chat-feed',
-  imports: [AgentMessage, ElapsedPipe, ImagePreview, SideThread, Thought, ToolCall, ToolRun, UserMessage],
+  imports: [AgentMessage, ElapsedPipe, ImagePreview, SideThread, Spinner, Thought, ToolCall, ToolRun, UserMessage],
   templateUrl: './chat-feed.html',
   styleUrl: './chat-feed.css',
 })

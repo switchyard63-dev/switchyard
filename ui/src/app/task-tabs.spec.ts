@@ -78,6 +78,26 @@ describe('Task tabs', () => {
     expect(TestBed.inject(LayoutStore).focused()).toBe('t2');
   });
 
+  it('move left and right with the menu of the open one, which keeps the focus', async () => {
+    const order = () => [...page.querySelectorAll('[data-tab] [role=tab]')].map((t) => t.textContent.trim());
+    const menu = () => getByRole(page, 'button', { name: 'Move TB-2' });
+    const item = (name: string) => getByRole(page, 'menuitem', { name });
+    expect(queryByRole(page, 'button', { name: 'Move TB-1' })).toBeNull();
+    menu().click();
+    await settle(fixture);
+    expect(item('Move right').getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(item('Move left'));
+    await press('Enter');
+    expect(order()).toEqual(['TB-2', 'TB-1']);
+    expect(document.activeElement).toBe(menu());
+    menu().click();
+    await settle(fixture);
+    expect(item('Move left').getAttribute('aria-disabled')).toBe('true');
+    item('Move right').click();
+    await settle(fixture);
+    expect(order()).toEqual(['TB-1', 'TB-2']);
+  });
+
   it('close with a real button beside them, and with Delete, and hand focus on', async () => {
     getByRole(page, 'button', { name: 'Close TB-1' }).click();
     await settle(fixture);

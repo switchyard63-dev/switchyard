@@ -4,13 +4,15 @@ import { LayoutStore } from '../../core/state/layout-store';
 import { Navigation } from '../../core/state/navigation';
 import { TaskDrag } from '../../core/state/task-drag';
 import { TaskStatuses } from '../../core/state/task-statuses';
+import { MenuButton, MenuChoice, MenuEntry } from '../../shared/ui/menu-button';
 import { TabStrip } from '../../shared/ui/tab-strip';
 import { BOARD_TAB, shownTab, taskTab } from './shown-tab';
+import { StatusDot } from '../../shared/ui/status-dot';
 
 /** The row of tabs above the page: the board, and each open Task. */
 @Component({
   selector: 'sy-tab-bar',
-  imports: [DraggableTask, TabStrip],
+  imports: [DraggableTask, MenuButton, StatusDot, TabStrip],
   templateUrl: './tab-bar.html',
   styleUrl: './tab-bar.css',
 })
@@ -31,6 +33,19 @@ export class TabBar {
   /** The one tab the Tab key stops at; the arrow keys reach the rest. */
   protected readonly stop = computed(() => this.shown() ?? BOARD_TAB);
   protected readonly ids = computed(() => [BOARD_TAB, ...this.layout.openTasks().map((t) => taskTab(t.id))].join(' '));
+
+  protected moves(at: number): MenuEntry[] {
+    return [
+      { id: 'left', label: 'Move left', disabled: at === 0 },
+      { id: 'right', label: 'Move right', disabled: at === this.layout.openTasks().length - 1 },
+    ];
+  }
+
+  protected move(id: string, { id: way }: MenuChoice, menu: MenuButton): void {
+    this.layout.shiftTab(id, way === 'left' ? -1 : 1);
+    // Moving an element takes focus away from it.
+    afterNextRender(() => menu.focus(), { injector: this.injector });
+  }
 
   /** Closing removes the focused button, so focus moves to the tab that takes its place instead of being lost. */
   protected close(id: string): void {

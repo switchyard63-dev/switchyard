@@ -12,9 +12,9 @@ import { Discards } from './discards';
       {{ discards.isRunning(task().id) ? 'Discarding…' : 'Discard task' }}
     </button>
     @if (asking()) {
-      <sy-dialog-shell #ask [heading]="heading()" look="dlg ask" (closed)="asking.set(false)">
+      <sy-dialog-shell #ask [heading]="heading()" look="question" (closed)="asking.set(false)">
         <div class="sub">Its unmerged work will be lost. This cannot be undone.</div>
-        <div class="bar">
+        <div class="bar buttons">
           <span class="sp"></span>
           <!-- eslint-disable-next-line @angular-eslint/template/no-autofocus -->
           <button autofocus (click)="ask.close()">Cancel</button>
@@ -23,6 +23,7 @@ import { Discards } from './discards';
       </sy-dialog-shell>
     }
   `,
+  styleUrl: '../../shared/ui/dialog-form.css',
   styles: `
     :host {
       display: block;
@@ -30,9 +31,6 @@ import { Discards } from './discards';
     }
     :host > button {
       padding: 4px 10px;
-    }
-    .bar {
-      margin-top: 14px;
     }
   `,
 })

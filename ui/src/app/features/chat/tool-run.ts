@@ -5,11 +5,12 @@ import { Preferences } from '../../core/state/preferences';
 import { Thought } from './thought';
 import { ChipKind, ICON, LABEL, Run, counts, failedCount, kindOf, needsYou, summarise } from './tool-rows';
 import { ToolStep } from './tool-step';
+import { Spinner } from '../../shared/ui/spinner';
 
 /** Tool calls in a row, with the thoughts between them, drawn as Settings says: a summary card, a timeline or chips. */
 @Component({
   selector: 'sy-tool-run',
-  imports: [NgTemplateOutlet, Thought, ToolStep],
+  imports: [NgTemplateOutlet, Spinner, Thought, ToolStep],
   template: `
     @switch (view()) {
       @case ('timeline') {
@@ -40,7 +41,7 @@ import { ToolStep } from './tool-step';
             <sy-tool-step [chatId]="chatId()" [agentLabel]="agentLabel()" [step]="s" />
           }
           @if (current(); as step) {
-            <div class="tnow"><span class="spin"></span>{{ step.verb }} {{ step.target }}</div>
+            <div class="tnow"><sy-spinner class="spin" />{{ step.verb }} {{ step.target }}</div>
           }
         </div>
       }

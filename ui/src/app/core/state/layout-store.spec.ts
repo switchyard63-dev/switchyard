@@ -257,6 +257,25 @@ describe('Tabs and panes', () => {
     expect(now()).toEqual({ tabs: ['a', 'b'], tree: null, focused: null });
   });
 
+  it('move one place at a time, and stay put at either end', () => {
+    start(['a', 'gone', 'b', 'c']);
+    tasksAre('a', 'b', 'c');
+    layout.shiftTab('c', -1);
+    expect(layout.openTabs()).toEqual(['a', 'c', 'b']);
+    layout.shiftTab('a', 1);
+    expect(layout.openTabs()).toEqual(['c', 'a', 'b']);
+    layout.shiftTab('c', -1);
+    layout.shiftTab('b', 1);
+    layout.shiftTab('nobody', 1);
+    expect(layout.openTabs()).toEqual(['c', 'a', 'b']);
+  });
+
+  it('name the open Tasks that no pane shows', () => {
+    start(['a', 'b', 'c'], split(leaf('a'), leaf('c')));
+    tasksAre('a', 'b', 'c', 'd');
+    expect(layout.tasksNotShown().map((t) => t.id)).toEqual(['b']);
+  });
+
   it('show the side panel until told otherwise, and hold a request for one of its tabs', () => {
     start();
     expect(layout.sidePanel()).toBe(true);

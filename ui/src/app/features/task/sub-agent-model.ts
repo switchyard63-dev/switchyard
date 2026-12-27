@@ -45,6 +45,7 @@ import { OptionPicker } from '../../shared/ui/option-picker';
       </div>
     }
   `,
+  styleUrl: './section.css',
   styles: `
     .head {
       margin-top: 12px;

@@ -3,11 +3,15 @@ import { TaskDto } from '../../core/models/task';
 import { Navigation } from '../../core/state/navigation';
 import { Requests } from '../../core/state/requests';
 import { TaskStatuses } from '../../core/state/task-statuses';
+import { PaneMenu } from './pane-menu';
 import { RunSettings } from './run-settings';
+import { StatusDot } from '../../shared/ui/status-dot';
+import { Badge } from '../../shared/ui/badge';
 
 /** The bar above a Task's chat: what the Task is, how it stands, and what can be done with it as a whole. */
 @Component({
   selector: 'sy-task-header',
+  imports: [Badge, PaneMenu, StatusDot],
   templateUrl: './task-header.html',
   styleUrl: './task-header.css',
 })

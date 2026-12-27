@@ -12,16 +12,10 @@ import { PlanDto } from '../../core/models/task';
 @Component({
   selector: 'sy-new-task',
   imports: [DialogShell, Segmented],
-  template: `<sy-dialog-shell #shell heading="New task" look="dlg nt" [unsaved]="unsaved" (closed)="closed()">
+  template: `<sy-dialog-shell #shell heading="New task" look="form" [unsaved]="unsaved" (closed)="closed()">
     <div class="sub">One worktree per repo you edit, all on the same branch, and one agent session.</div>
 
-    <sy-segmented
-      class="nt-agents"
-      label="Agent"
-      [options]="agents"
-      [value]="agent()"
-      (valueChange)="pickAgent($event)"
-    />
+    <sy-segmented look="cards" label="Agent" [options]="agents" [value]="agent()" (valueChange)="pickAgent($event)" />
 
     <div class="nt-two">
       <div>
@@ -62,7 +56,7 @@ import { PlanDto } from '../../core/models/task';
             <button
               type="button"
               class="nt-start"
-              [class.on]="primary() === r.id"
+              [attr.aria-pressed]="primary() === r.id"
               title="The agent starts in this repo"
               (click)="primary.set(r.id)"
             >
@@ -70,7 +64,7 @@ import { PlanDto } from '../../core/models/task';
             </button>
           }
           <sy-segmented
-            class="seg"
+            look="joined"
             [label]="'Use of ' + r.name"
             [options]="repoModes"
             [value]="mode(r.id)"
@@ -82,7 +76,7 @@ import { PlanDto } from '../../core/models/task';
             <span role="alert"
               ><b>{{ r.name }} has no commits yet</b>, so there is nothing for a task to branch from.</span
             >
-            <div class="bar" style="margin-top:6px">
+            <div class="bar above">
               @if (e.files > 0) {
                 <button type="button" class="out" [disabled]="fixing() === r.id" (click)="firstCommit(r.id, true)">
                   Make first commit with its {{ e.files }} files
@@ -124,7 +118,6 @@ import { PlanDto } from '../../core/models/task';
         <button
           type="button"
           class="nt-switch"
-          [class.on]="db()"
           role="switch"
           aria-label="Database access"
           [attr.aria-checked]="db()"
@@ -135,15 +128,14 @@ import { PlanDto } from '../../core/models/task';
       </div>
       @if (db()) {
         <input
-          class="w"
-          style="margin-top:8px"
+          class="w source"
           aria-label="Data source name"
           placeholder="Data source name in WebStorm (optional)"
           [value]="dbHint()"
           (input)="dbHint.set(val($event))"
         />
         @if (!app.state()?.hooks?.ideMcpUrl) {
-          <div class="err" role="alert" style="margin-top:6px">
+          <div class="err above" role="alert">
             No WebStorm MCP server URL is set yet. Add it in Settings, or the agent will not get the tools.
           </div>
         }
@@ -165,6 +157,7 @@ import { PlanDto } from '../../core/models/task';
       </button>
     </div>
   </sy-dialog-shell>`,
+  styleUrls: ['../../shared/ui/dialog-form.css', './new-task-dialog.css'],
 })
 export class NewTaskDialog {
   protected readonly app = inject(AppStore);

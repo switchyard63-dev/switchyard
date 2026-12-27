@@ -27,8 +27,8 @@ import { baseName, dirName, statusName } from './change-groups';
                   <span class="fd">{{ folder(f.path) }}</span>
                 }
               }</span
-            >&ngsp;<span class="pl">+{{ f.added }}</span
-            >&ngsp;<span class="mi">-{{ f.removed }}</span>
+            >&ngsp;<span class="ok">+{{ f.added }}</span
+            >&ngsp;<span class="bad">-{{ f.removed }}</span>
           </button>
         </li>
       }
@@ -53,6 +53,7 @@ import { baseName, dirName, statusName } from './change-groups';
       font-family: var(--mono);
       font-size: 11.5px;
       transition: none;
+      --press: none;
       --focus-offset: -2px;
     }
     :host(.indented) .fr {

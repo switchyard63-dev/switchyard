@@ -56,6 +56,12 @@ export class LayoutStore {
       .filter((t): t is TaskDto => !!t),
   );
 
+  /** The open Tasks that no pane shows, so the ones a split can show. */
+  readonly tasksNotShown = computed(() => {
+    const shown = leaves(this.tree());
+    return this.openTasks().filter((t) => !shown.includes(t.id));
+  });
+
   private readonly sidePanelShown = signal(true);
   /** Whether a Task that has the whole page shows its side panel. */
   readonly sidePanel = this.sidePanelShown.asReadonly();
@@ -142,6 +148,16 @@ export class LayoutStore {
     const rest = tabs.filter((x) => x !== id);
     rest.splice(rest.indexOf(before), 0, id);
     this.preferences.setOpenTabs(rest);
+  }
+
+  /** Moves a tab one place to the left (-1) or to the right (1), if there is a place. */
+  shiftTab(id: string, by: -1 | 1): void {
+    const tabs = [...this.openTabs()];
+    const at = tabs.indexOf(id);
+    const to = at + by;
+    if (at < 0 || to < 0 || to >= tabs.length) return;
+    [tabs[at], tabs[to]] = [tabs[to], tabs[at]];
+    this.preferences.setOpenTabs(tabs);
   }
 
   /** Sets how a split shares its space. [path] is the way to it from the root: see setRatioAt. */

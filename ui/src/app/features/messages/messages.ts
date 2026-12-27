@@ -21,7 +21,6 @@ import { OpenDialogs } from '../../shared/ui/open-dialogs';
  */
 @Component({
   selector: 'sy-messages',
-  host: { style: 'display:contents' },
   template: `
     <div class="sr-only" role="status" aria-atomic="false">
       @for (a of polite(); track a.id) {
@@ -50,6 +49,48 @@ import { OpenDialogs } from '../../shared/ui/open-dialogs';
           </div>
         }
       </div>
+    }
+  `,
+  styles: `
+    :host {
+      display: contents;
+    }
+    .toasts {
+      position: fixed;
+      inset: auto 16px 36px auto;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      color: inherit;
+      background: none;
+      width: max-content;
+      max-width: min(420px, calc(100vw - 32px));
+      max-height: calc(100vh - 72px);
+      overflow: auto;
+    }
+    .toasts:popover-open {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .toast {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      overflow-wrap: anywhere;
+      background: var(--card);
+      border: 1px solid var(--bd2);
+      border-radius: var(--r);
+      padding: 8px 12px;
+    }
+    .toast.er {
+      border-color: var(--er);
+    }
+    .toast button {
+      --focus-offset: -2px;
+      flex: none;
+      margin: -4px -6px -4px 0;
     }
   `,
 })

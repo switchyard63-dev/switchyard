@@ -1,8 +1,8 @@
 @let t = task();
 <div class="hd" [class.compact]="compact()">
-  <span [class]="'dot ' + statuses.dot(t)"></span>
+  <sy-dot [status]="statuses.dot(t)" />
   <h1>{{ t.ticket }} {{ t.title }}</h1>
-  <span class="badge">{{ t.agentLabel }}</span>
+  <sy-badge>{{ t.agentLabel }}</sy-badge>
   <span class="mu st">{{ statuses.label(t) }} · via {{ statuses.source(t) }}</span>
   <span class="sp"></span>
   @if (t.status !== 'DONE') {
@@ -41,6 +41,10 @@
         Panel
       </button>
     }
+  }
+  @if (!compact()) {
+    <!-- A pane that shares the page has this in the bar it is dragged by. -->
+    <sy-pane-menu [task]="t" />
   }
 </div>
 @if (designUrl()) {

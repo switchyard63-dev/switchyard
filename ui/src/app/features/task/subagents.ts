@@ -8,7 +8,6 @@ import { TaskDto } from '../../core/models/task';
 
 @Component({
   selector: 'sy-subagents',
-  host: { style: 'display:block' },
   imports: [NgTemplateOutlet, DurationPipe],
   template: `
     @if (!chat() || (chat()!.state === 'STOPPED' && !chat()!.items.length)) {
@@ -100,6 +99,7 @@ import { TaskDto } from '../../core/models/task';
       </ng-template>
     }
   `,
+  styleUrl: './subagents.css',
 })
 export class Subagents {
   readonly task = input.required<TaskDto>();

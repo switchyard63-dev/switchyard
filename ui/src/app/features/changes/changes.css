@@ -4,8 +4,6 @@
   align-items: center;
   flex-wrap: wrap;
   margin-bottom: 8px;
-  --seg-pad: 3px 8px;
-  --seg-size: 11px;
 }
 .chv-q {
   flex: 1;

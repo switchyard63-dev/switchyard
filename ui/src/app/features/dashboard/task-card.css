@@ -21,7 +21,7 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 :host(.need) {
-  border-color: #d9b866;
+  border-color: var(--attention);
 }
 @keyframes appear {
   from {
@@ -43,7 +43,11 @@ ul {
   width: 100%;
 }
 .head .tt {
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--mfg);
 }
 .head b {
@@ -55,10 +59,10 @@ ul {
 @keyframes pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(91, 134, 255, 0.6);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pulse) 60%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 5px rgba(91, 134, 255, 0);
+    box-shadow: 0 0 0 5px transparent;
   }
 }
 .dot {
@@ -124,7 +128,7 @@ ul {
 .track i {
   display: block;
   height: 100%;
-  background: #7fb592;
+  background: var(--steps-done);
   transition: width 0.4s ease;
 }
 .recent {
@@ -172,6 +176,6 @@ ul {
   color: var(--fg);
 }
 .repos .dirty em {
-  background: #d9b86633;
-  color: #d9b866;
+  background: color-mix(in srgb, var(--attention) 20%, transparent);
+  color: var(--attention);
 }

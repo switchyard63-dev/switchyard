@@ -5,6 +5,7 @@ import { CommentDto, RepoChangesDto } from '../../core/models/changes';
 import { FileProgressDto, TaskDto } from '../../core/models/task';
 import { ChatStore } from '../../core/state/chat-store';
 import { Clock } from '../../core/state/clock';
+import { Notifications } from '../../core/state/notifications';
 import { Preferences } from '../../core/state/preferences';
 import { Requests } from '../../core/state/requests';
 import { Changes } from '../changes/changes';
@@ -18,6 +19,7 @@ import { RunPanel } from './run-panel';
 import { Stats } from './stats';
 import { Subagents } from './subagents';
 import { fileProgress, isBeingTimed, planOf, planProgress } from './task-progress';
+import { Badge } from '../../shared/ui/badge';
 
 const SIDE_TABS = ['progress', 'changes', 'review', 'repos', 'docs', 'run', 'models', 'agents', 'stats'] as const;
 export type SidePanelTab = (typeof SIDE_TABS)[number];
@@ -29,6 +31,7 @@ const FILES_AFTER = 350;
 @Component({
   selector: 'sy-side-panel',
   imports: [
+    Badge,
     Changes,
     Documents,
     Models,
@@ -54,6 +57,7 @@ export class SidePanel {
   readonly tab = model.required<SidePanelTab>();
 
   private readonly requests = inject(Requests);
+  private readonly notifications = inject(Notifications);
   /** For what is read again on every push. */
   private readonly refreshes = this.requests.repeating();
   private readonly chats = inject(ChatStore);
@@ -120,6 +124,22 @@ export class SidePanel {
 
   protected openDiff(repoId: string, path: string): void {
     this.requests.tell('openDiff', { taskId: this.taskId(), repoId, path });
+  }
+
+  protected async removeComment(id: string): Promise<void> {
+    await this.requests.run('removeComment', { id });
+    await this.load();
+  }
+
+  protected async sendReview(): Promise<void> {
+    const sent = await this.requests.run('sendReview', { taskId: this.taskId() });
+    if (sent)
+      this.notifications.info(
+        sent.via === 'chat'
+          ? 'Sent to the agent in the chat.'
+          : 'Typed into the agent terminal. Press Enter there to send.',
+      );
+    await this.load();
   }
 
   protected async load(): Promise<void> {

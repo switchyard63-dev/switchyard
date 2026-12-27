@@ -2,7 +2,7 @@
   display: block;
 }
 .first {
-  --tone: var(--blue2);
+  --tone: var(--highlight);
 }
 .second {
   --tone: var(--ok);
@@ -69,7 +69,7 @@ svg.wide {
   fill: transparent;
 }
 .hit:hover {
-  fill: rgba(128, 128, 128, 0.12);
+  fill: color-mix(in srgb, var(--neutral) 12%, transparent);
 }
 .axis {
   position: relative;

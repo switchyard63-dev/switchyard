@@ -24,6 +24,7 @@ import { PaneTree } from './features/task/pane-tree';
 import { InstructionsDialog } from './features/workspace/instructions-dialog';
 import { RepoDialog } from './features/workspace/repo-dialog';
 import { WorkspaceDialog } from './features/workspace/workspace-dialog';
+import { DropPreview } from './shared/ui/drop-preview';
 
 /** The frame of the app: what is around the page, the page itself, and the dialog that is open. */
 @Component({
@@ -31,6 +32,7 @@ import { WorkspaceDialog } from './features/workspace/workspace-dialog';
   imports: [
     Board,
     Dashboard,
+    DropPreview,
     GhostView,
     InstructionsDialog,
     Messages,

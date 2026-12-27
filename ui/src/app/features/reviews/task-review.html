@@ -8,8 +8,8 @@
         <div class="rvw-tot">
           <b>{{ x.n }}</b> {{ x.n === 1 ? 'file' : 'files' }} changed in {{ x.repos }}
           {{ x.repos === 1 ? 'repo' : 'repos' }}
-          <span class="pl">+{{ x.added }}</span
-          >&ngsp;<span class="mi">-{{ x.removed }}</span>
+          <span class="ok">+{{ x.added }}</span
+          >&ngsp;<span class="bad">-{{ x.removed }}</span>
           <sy-change-counts [counts]="x.counts" />
         </div>
       }

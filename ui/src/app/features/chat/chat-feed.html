@@ -104,8 +104,7 @@
   @if (chat(); as c) {
     @if (c.state === 'WORKING' || c.state === 'STARTING') {
       <div class="working" [class.level]="toolView() === 'classic'">
-        <span class="spin"></span
-        >{{
+        <sy-spinner class="spin" />{{
           c.state === 'STARTING'
             ? 'Starting ' + task().agentLabel + '…'
             : 'Working for ' + (c.turnStartedAt | elapsed: now())

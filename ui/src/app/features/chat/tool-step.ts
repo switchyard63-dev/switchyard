@@ -2,22 +2,23 @@ import { Component, computed, inject, input } from '@angular/core';
 import { DraftStore } from '../../core/state/draft-store';
 import { ToolCall } from './tool-call';
 import { ICON, Step, statusName } from './tool-rows';
+import { StepDot } from '../../shared/ui/step-dot';
 
 /** One tool call within a run, in plain words: "Edited orders.ts". Opened, it shows the call itself. */
 @Component({
   selector: 'sy-tool-step',
-  imports: [ToolCall],
+  imports: [StepDot, ToolCall],
   host: { '[class]': "'stp k-' + step().k", '[class.fail]': 'failed()', '[class.tl]': 'timeline()' },
   template: `
     <button class="stpb" [title]="step().raw" [attr.aria-expanded]="isOpen()" (click)="toggle()">
       @if (step().it.status !== 'completed') {
-        <span [class]="'ts ' + step().it.status" role="img" [attr.aria-label]="status()"></span>&ngsp;
+        <sy-step-dot class="ts" [status]="step().it.status" role="img" [attr.aria-label]="status()" />&ngsp;
       }
       <span class="sic" aria-hidden="true">{{ icon() }}</span>
       <span class="sv">{{ step().verb }}</span>&ngsp;<span class="stg">{{ step().target }}</span>
       @for (d of step().it.diffs; track d.path) {
-        <span class="pl">+{{ d.added }}</span
-        ><span class="mi">-{{ d.removed }}</span>
+        <span class="ok">+{{ d.added }}</span
+        ><span class="bad">-{{ d.removed }}</span>
       }
     </button>
     @if (isOpen()) {
