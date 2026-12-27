@@ -21,7 +21,15 @@
   --bd2: rgba(255, 255, 255, 0.13);
   --pri: #e5e5e5;
   --pfg: #171717;
+  --pri-hov: #fff;
   --blue2: #5b86ff;
+  /* Text on a --blue2 background. */
+  --on-blue: #0a0a0a;
+  /* The quietest text there is: disabled controls and finished things. Still 4.5:1 on --mut, so use this and not opacity. */
+  --qfg: #949494;
+  /* The ring around whatever the keyboard is on. At least 3:1 on every background. */
+  --focus: #7aa2ff;
+  --focus-offset: 1px;
   --r: 10px;
   --rs: 6px;
   --mono: 'Geist Mono', ui-monospace, Consolas, monospace;
@@ -53,6 +61,22 @@ body {
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+/* These cut off what sticks out of them, so their controls get the ring on the inside. */
+.seg,
+.ps-seg,
+.trun,
+.tool,
+.pst {
+  --focus-offset: -2px;
+}
+/* A ring on the inside would not stand out from the button's own colour. */
+button.pri {
+  --focus-offset: 1px;
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
@@ -75,10 +99,6 @@ button {
 button:hover {
   background: var(--mut);
 }
-button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
 button.out {
   border-color: var(--bd2);
 }
@@ -88,7 +108,7 @@ button.pri {
   font-weight: 500;
 }
 button.pri:hover {
-  background: #fff;
+  background: var(--pri-hov);
 }
 button.ghost {
   color: var(--mfg);
@@ -98,6 +118,16 @@ button.ghost:hover {
 }
 button.dng {
   color: var(--er);
+}
+button:disabled,
+button:disabled:hover {
+  background: transparent;
+  color: var(--qfg);
+  cursor: not-allowed;
+}
+button.pri:disabled {
+  background: var(--mut);
+  box-shadow: none;
 }
 /* Radio buttons drawn as buttons. The real control covers its label, unseen, so clicks and focus still land on it. */
 :where(sy-segmented) label {
@@ -114,13 +144,11 @@ button.dng {
 :where(sy-segmented) label:hover {
   background: var(--mut);
 }
-:where(sy-segmented) label:has(:disabled) {
-  opacity: 0.4;
+:where(sy-segmented) label:has(:disabled),
+:where(sy-segmented) label:has(:disabled):hover {
+  background: transparent;
+  color: var(--qfg);
   cursor: not-allowed;
-}
-sy-segmented label:has(:focus-visible) {
-  outline: 2px solid var(--fg);
-  outline-offset: -2px;
 }
 sy-segmented input[type='radio'] {
   appearance: none;
@@ -130,8 +158,11 @@ sy-segmented input[type='radio'] {
   height: 100%;
   margin: 0;
   padding: 0;
-  opacity: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
   cursor: inherit;
+  --focus-offset: -2px;
 }
 input,
 select,
@@ -142,12 +173,15 @@ textarea {
   border: 1px solid var(--bd2);
   border-radius: var(--rs);
   padding: 5px 9px;
-  outline: none;
+  --focus-offset: -1px;
 }
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: #6a6a6a;
+::placeholder {
+  color: var(--qfg);
+  opacity: 1;
+}
+select:disabled {
+  opacity: 1;
+  color: var(--qfg);
 }
 select {
   background: var(--card);
@@ -310,6 +344,16 @@ code,
   border-radius: var(--rs);
   padding: 0 8px;
   color: var(--mfg);
+}
+/* These two boxes have no edge of their own, so the frame around them shows the focus. */
+.srch input,
+.pbox2 textarea {
+  outline: none;
+}
+.srch:has(input:focus-visible),
+.pbox2:has(> textarea:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
 }
 .srch input {
   border: 0;
@@ -976,10 +1020,7 @@ pre {
 }
 .trow2:disabled {
   cursor: default;
-  opacity: 1;
-}
-.trow2:disabled:hover {
-  background: transparent;
+  color: var(--mfg);
 }
 .tt {
   flex: 1;
@@ -1088,9 +1129,6 @@ pre {
   max-height: 180px;
   line-height: 1.45;
 }
-.pbox2 textarea:focus {
-  border: 0;
-}
 .pf2 {
   display: flex;
   align-items: center;
@@ -1126,18 +1164,18 @@ pre {
   color: inherit;
   background: transparent;
 }
-/* The whole pill opens the Task, not only its text. */
+/* The whole pill opens the Task, not only its text, and shows the focus. */
 .tab-b::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: var(--rs);
 }
-.tab-b:focus-visible {
+.tab-b {
   outline: none;
 }
-.tab-b:focus-visible::after {
-  outline: 2px solid var(--fg);
+.tab:has(> .tab-b:focus-visible) {
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 .tab .tl {
@@ -1162,7 +1200,7 @@ pre {
   line-height: 1;
 }
 .tab:hover .x,
-.tab .x:focus-visible,
+.tab:has(:focus-visible) .x,
 .tab:has([aria-selected='true']) .x {
   opacity: 1;
 }
@@ -1660,8 +1698,7 @@ body.dragging-any * {
   color: var(--fg);
 }
 .pg-step.dn .pg-tx {
-  text-decoration: line-through;
-  opacity: 0.7;
+  color: var(--qfg);
 }
 .pg-dot {
   flex: none;
@@ -1841,7 +1878,7 @@ button.mo:not(:disabled):hover {
   background: var(--mut);
 }
 button.mo:disabled {
-  opacity: 1;
+  color: var(--fg);
   cursor: default;
 }
 .mo.cur {
@@ -1867,7 +1904,7 @@ button.mo:disabled {
   padding: 1px 6px;
   border-radius: 9px;
   background: var(--blue2);
-  color: #fff;
+  color: var(--on-blue);
   margin-left: 4px;
   vertical-align: 1px;
 }
@@ -1933,7 +1970,7 @@ button.mo:disabled {
   border-color: var(--blue2);
 }
 .ef label:has(:disabled:not(:checked)) {
-  opacity: 0.55;
+  color: var(--qfg);
 }
 .slash .tag {
   margin-left: auto;
@@ -2181,7 +2218,7 @@ button.mo:disabled {
   padding: 1px 7px;
   border-radius: 9px;
   background: var(--blue2);
-  color: #fff;
+  color: var(--on-blue);
 }
 .sa {
   border: 1px solid var(--bd);
@@ -2425,7 +2462,8 @@ button.mo:disabled {
   gap: 6px;
 }
 .rn.merged {
-  opacity: 0.55;
+  --mfg: var(--qfg);
+  color: var(--qfg);
 }
 .rn-h {
   display: flex;
@@ -2500,8 +2538,7 @@ button.mo:disabled {
   background: var(--mut);
 }
 .pk-b:disabled {
-  opacity: 0.5;
-  cursor: default;
+  color: var(--qfg);
 }
 .pk-b svg {
   transition: transform 0.12s;
@@ -2543,7 +2580,7 @@ button.mo:disabled {
 }
 .pk-b.keys ~ .pk-m [data-active='true'],
 .wsm-b.keys ~ .wsm-l [data-active='true'] {
-  outline: 2px solid var(--fg);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 .pk-o:hover {
@@ -2632,7 +2669,7 @@ button.mo:disabled {
 }
 .mo-rk .hash {
   margin-right: 3px;
-  opacity: 0.7;
+  color: var(--qfg);
 }
 .mo-rk .sc {
   text-decoration: none;
@@ -3308,8 +3345,6 @@ html {
   position: sticky;
   top: 6px;
   display: flex;
-  opacity: 0.4;
-  transition: opacity 0.15s;
 }
 .amsg .act button {
   white-space: nowrap;
@@ -3319,9 +3354,8 @@ html {
   background: rgba(128, 128, 128, 0.07);
   border-left-color: var(--bd2);
 }
-.amsg:hover .act,
-.amsg.sel .act {
-  opacity: 1;
+.amsg:not(:hover, .sel) .act button {
+  color: var(--qfg);
 }
 .amsg.sel {
   border-left-color: #a78bfa;
@@ -3364,7 +3398,8 @@ html {
   opacity: 0;
   margin-left: auto;
 }
-.rep:hover .pin {
+.rep:hover .pin,
+.rep:has(:focus-visible) .pin {
   opacity: 1;
 }
 .rrow {
@@ -3407,7 +3442,11 @@ html {
   font-weight: 600;
 }
 .sctx.sent {
-  opacity: 0.55;
+  color: var(--mfg);
+  background: none;
+}
+.sctx.sent b {
+  color: inherit;
 }
 
 /* Ghost chat */
@@ -3429,15 +3468,14 @@ html {
 .ghostrow .seg label {
   background: none;
   border: 0;
-  color: inherit;
+  color: var(--mfg);
   padding: 4px 7px;
   font-size: 11px;
   cursor: pointer;
-  opacity: 0.65;
 }
 .ghostrow .seg label:has(:checked) {
   background: rgba(127, 127, 127, 0.25);
-  opacity: 1;
+  color: var(--fg);
 }
 .grow {
   display: flex;
@@ -3457,12 +3495,11 @@ html {
 .grow .x {
   background: none;
   border: 0;
-  color: inherit;
-  opacity: 0.5;
+  color: var(--qfg);
   cursor: pointer;
 }
 .grow .x:hover {
-  opacity: 1;
+  color: var(--fg);
 }
 .ghostview {
   display: flex;
@@ -3487,7 +3524,6 @@ html {
 }
 .ghosthd .mu {
   font-size: 12px;
-  opacity: 0.7;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3542,11 +3578,10 @@ html {
 .rvw-n {
   font-size: 12px;
   margin-top: 6px;
-  opacity: 0.85;
+  color: var(--mfg);
 }
 .rvw-n.err {
   color: #e5534b;
-  opacity: 1;
 }
 .rvw .ad {
   color: #3fb950;
@@ -4201,6 +4236,7 @@ sy-md {
   border: 0;
   background: transparent;
   color: inherit;
+  min-height: 24px;
   padding: 3px 4px;
   border-radius: var(--rs);
   cursor: pointer;
@@ -4506,8 +4542,16 @@ html[data-theme='neon'] {
   --fg: #f4f4f8;
   --mfg: #9c9cab;
   --pri: #3d8bff;
-  --pfg: #ffffff;
+  --pri-hov: #449cff;
+  --pfg: #07070a;
   --blue2: #3d8bff;
+  --on-blue: #07070a;
+  --qfg: #8a8a99;
+  --focus: #00e5ff;
+  /* Lighter blue, violet and pink, for text on a tint of the same colour. */
+  --blue-tx: #66a3ff;
+  --violet-tx: #c57dff;
+  --pink-tx: #ff66b0;
   --ok: #19e68c;
   --warn: #ffb020;
   --hov: rgba(61, 139, 255, 0.07);
@@ -4520,18 +4564,6 @@ html[data-theme='neon'] {
 }
 :where(html[data-theme='neon']) .sb {
   background: #0b0b10;
-}
-:where(html[data-theme='neon']) button.pri {
-  background: #3d8bff;
-  color: #ffffff;
-}
-:where(html[data-theme='neon']) button.pri:hover {
-  filter: brightness(1.12);
-}
-:where(html[data-theme='neon']) input:focus,
-:where(html[data-theme='neon']) select:focus,
-:where(html[data-theme='neon']) textarea:focus {
-  border-color: #3d8bff;
 }
 :where(html[data-theme='neon']) .sec {
   font-weight: 600;
@@ -4595,7 +4627,7 @@ html[data-theme='neon'] {
 }
 :where(html[data-theme='neon']) .rs .rt button:nth-of-type(1)[aria-selected='true'] {
   background: rgba(61, 139, 255, 0.2);
-  color: #3d8bff;
+  color: var(--blue-tx);
 }
 :where(html[data-theme='neon']) .rs .rt button:nth-of-type(2)[aria-selected='true'] {
   background: rgba(255, 176, 32, 0.2);
@@ -4603,7 +4635,7 @@ html[data-theme='neon'] {
 }
 :where(html[data-theme='neon']) .rs .rt button:nth-of-type(3)[aria-selected='true'] {
   background: rgba(177, 77, 255, 0.2);
-  color: #b14dff;
+  color: var(--violet-tx);
 }
 :where(html[data-theme='neon']) .rs .rt button:nth-of-type(4)[aria-selected='true'] {
   background: rgba(25, 230, 140, 0.2);
@@ -4615,11 +4647,11 @@ html[data-theme='neon'] {
 }
 :where(html[data-theme='neon']) .rs .rt button:nth-of-type(6)[aria-selected='true'] {
   background: rgba(255, 61, 154, 0.2);
-  color: #ff3d9a;
+  color: var(--pink-tx);
 }
 :where(html[data-theme='neon']) .rs .rt button:nth-of-type(7)[aria-selected='true'] {
   background: rgba(61, 139, 255, 0.2);
-  color: #3d8bff;
+  color: var(--blue-tx);
 }
 :where(html[data-theme='neon']) .rs .rt button:nth-of-type(8)[aria-selected='true'] {
   background: rgba(255, 176, 32, 0.2);
@@ -4627,7 +4659,7 @@ html[data-theme='neon'] {
 }
 :where(html[data-theme='neon']) .rs .rt button:nth-of-type(9)[aria-selected='true'] {
   background: rgba(177, 77, 255, 0.2);
-  color: #b14dff;
+  color: var(--violet-tx);
 }
 :where(html[data-theme='neon']) .tab:has([aria-selected='true']),
 :where(html[data-theme='neon']) .ps-seg label:has(:checked),
@@ -4636,7 +4668,7 @@ html[data-theme='neon'] {
 :where(html[data-theme='neon']) .st-chips label:has(:checked),
 :where(html[data-theme='neon']) .ghostrow .seg label:has(:checked) {
   background: rgba(61, 139, 255, 0.2);
-  color: #3d8bff;
+  color: var(--blue-tx);
 }
 :where(html[data-theme='neon']) .ps-seg {
   border-color: rgba(61, 139, 255, 0.4);
@@ -4647,7 +4679,7 @@ html[data-theme='neon'] {
   background: rgba(0, 229, 255, 0.1);
 }
 :where(html[data-theme='neon']) .trow .b .badge {
-  color: #b14dff;
+  color: var(--violet-tx);
   border-color: rgba(177, 77, 255, 0.4);
   background: rgba(177, 77, 255, 0.1);
 }
@@ -4679,10 +4711,10 @@ html[data-theme='neon'] {
   color: #3d8bff;
 }
 :where(html[data-theme='neon']) .k-read {
-  color: #3d8bff;
+  color: var(--blue-tx);
 }
 :where(html[data-theme='neon']) .k-find {
-  color: #ff3d9a;
+  color: var(--pink-tx);
 }
 :where(html[data-theme='neon']) .k-edit {
   color: #ffb020;
@@ -4691,7 +4723,7 @@ html[data-theme='neon'] {
   color: #19e68c;
 }
 :where(html[data-theme='neon']) .k-run {
-  color: #b14dff;
+  color: var(--violet-tx);
 }
 :where(html[data-theme='neon']) .k-web {
   color: #00e5ff;

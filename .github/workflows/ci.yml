@@ -55,3 +55,5 @@ jobs:
         run: npm run test:keyboard
       - name: Accessibility scan (axe)
         run: npm run test:axe
+      - name: Contrast and focus checks
+        run: npm run test:contrast

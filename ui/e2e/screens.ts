@@ -26,7 +26,7 @@ const dialog = (name: string, opener: string, heading: string): Screen => ({
   },
 });
 
-const openTask = async (page: Page) => {
+export const openTask = async (page: Page) => {
   await page.locator('.trow', { hasText: 'Order export' }).click();
   // The chat arrives after the Task does, and it is on every one of these screens.
   await expect(page.locator('.amsg').first()).toBeVisible();
