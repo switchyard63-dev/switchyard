@@ -10,7 +10,14 @@ declare global {
 }
 
 /** An event the plugin pushes, or its reply to the request with the same id. */
-interface PluginMessage { event?: string; payload?: unknown; id?: number; ok?: boolean; result?: unknown; error?: string }
+interface PluginMessage {
+  event?: string;
+  payload?: unknown;
+  id?: number;
+  ok?: boolean;
+  result?: unknown;
+  error?: string;
+}
 
 const CONNECT_WITHIN_MS = 10_000;
 
@@ -28,7 +35,10 @@ export class NativeBridge extends Bridge {
     super();
     window.__switchyardReceive = (m) => this.receive(m);
     this.waited = new Promise((done) => {
-      const giveUp = setTimeout(() => { this.current.set('unavailable'); done(); }, CONNECT_WITHIN_MS);
+      const giveUp = setTimeout(() => {
+        this.current.set('unavailable');
+        done();
+      }, CONNECT_WITHIN_MS);
       const connect = () => {
         if (!window.switchyardNative) return;
         clearTimeout(giveUp);

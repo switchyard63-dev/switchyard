@@ -15,7 +15,10 @@ describe('InstructionsDialog', () => {
   const repo = (id: string, name: string) => ({ id, name, path: '/' + name, defaultBranch: 'main', instructions: '' });
 
   beforeEach(async () => {
-    const state = anAppState({ activeWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'Shop', repos: [repo('r1', 'api'), repo('r2', 'web')] }] });
+    const state = anAppState({
+      activeWorkspaceId: 'w1',
+      workspaces: [{ id: 'w1', name: 'Shop', repos: [repo('r1', 'api'), repo('r2', 'web')] }],
+    });
     bridge = new FakeBridge().answer('getState', state).answer('setRepoInstructions', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     store = TestBed.inject(Store);
@@ -42,7 +45,10 @@ describe('InstructionsDialog', () => {
     saveButton().click();
     await settle(fixture);
   }
-  const refuseFor = (...ids: string[]) => bridge.answer('setRepoInstructions', (p) => (ids.includes(String(p['repoId'])) ? Promise.reject(new Error('Disk is full')) : null));
+  const refuseFor = (...ids: string[]) =>
+    bridge.answer('setRepoInstructions', (p) =>
+      ids.includes(String(p['repoId'])) ? Promise.reject(new Error('Disk is full')) : null,
+    );
   const sentTo = () => bridge.callsTo('setRepoInstructions').map((p) => p['repoId']);
 
   it('saves every changed repo, says so and closes', async () => {
@@ -109,7 +115,10 @@ describe('InstructionsDialog', () => {
 
   it('reports a failure in a message, and leaves other dialogs alone, when closed while saving', async () => {
     let fail: () => void = () => {};
-    bridge.answer('setRepoInstructions', () => new Promise<null>((_, no) => (fail = () => no(new Error('Disk is full')))));
+    bridge.answer(
+      'setRepoInstructions',
+      () => new Promise<null>((_, no) => (fail = () => no(new Error('Disk is full')))),
+    );
     await write('api', 'Be terse.');
     await save();
     getByRole(page, 'button', { name: 'Cancel' }).click();

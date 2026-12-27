@@ -9,7 +9,9 @@ describe('FakeBridge', () => {
   });
 
   it('fails a refused request with the given message', async () => {
-    await expect(new FakeBridge().refuse('chatSend', 'Agent has stopped').call('chatSend')).rejects.toThrow('Agent has stopped');
+    await expect(new FakeBridge().refuse('chatSend', 'Agent has stopped').call('chatSend')).rejects.toThrow(
+      'Agent has stopped',
+    );
   });
 
   it('names the request a test forgot to answer', async () => {
@@ -17,7 +19,8 @@ describe('FakeBridge', () => {
   });
 
   it('pushes an event to everything listening for it', () => {
-    const bridge = new FakeBridge(), heard: string[] = [];
+    const bridge = new FakeBridge(),
+      heard: string[] = [];
     bridge.on('state', (s) => heard.push('first ' + s.ide));
     bridge.on('state', (s) => heard.push('second ' + s.ide));
     bridge.on('chat', () => heard.push('chat'));

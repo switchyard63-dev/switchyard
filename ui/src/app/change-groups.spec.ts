@@ -1,5 +1,16 @@
 import { aFile } from '../testing/fixtures';
-import { buildTree, dirName, extOf, filterFiles, groupFiles, groupKeys, isChangeView, kindOf, statusCounts, totals } from './change-groups';
+import {
+  buildTree,
+  dirName,
+  extOf,
+  filterFiles,
+  groupFiles,
+  groupKeys,
+  isChangeView,
+  kindOf,
+  statusCounts,
+  totals,
+} from './change-groups';
 import { ChangedFileDto } from './types';
 
 const paths = (files: ChangedFileDto[]) => files.map((f) => f.path);
@@ -18,33 +29,62 @@ describe('paths', () => {
 
 describe('kindOf', () => {
   it.each([
-    ['src/app/login.ts', 'Code'], ['src/latest.ts', 'Code'], ['src/contest/entry.ts', 'Code'],
-    ['src/login.spec.ts', 'Tests'], ['tests/helper.ts', 'Tests'], ['Api/OrderTests.cs', 'Tests'], ['py/test_login.py', 'Tests'], ['Api\\Tests\\Order.cs', 'Tests'],
-    ['README.md', 'Documentation'], ['docs/flow.png', 'Documentation'], ['LICENSE', 'Documentation'],
-    ['package.json', 'Config and dependencies'], ['Dockerfile', 'Config and dependencies'], ['.github/run.sh', 'Config and dependencies'],
+    ['src/app/login.ts', 'Code'],
+    ['src/latest.ts', 'Code'],
+    ['src/contest/entry.ts', 'Code'],
+    ['src/login.spec.ts', 'Tests'],
+    ['tests/helper.ts', 'Tests'],
+    ['Api/OrderTests.cs', 'Tests'],
+    ['py/test_login.py', 'Tests'],
+    ['Api\\Tests\\Order.cs', 'Tests'],
+    ['README.md', 'Documentation'],
+    ['docs/flow.png', 'Documentation'],
+    ['LICENSE', 'Documentation'],
+    ['package.json', 'Config and dependencies'],
+    ['Dockerfile', 'Config and dependencies'],
+    ['.github/run.sh', 'Config and dependencies'],
   ])('%s is %s', (path, kind) => expect(kindOf(path)).toBe(kind));
 });
 
 describe('groupFiles', () => {
   it('groups by change in a fixed order, sorts by path and leaves out empty groups', () => {
-    const groups = groupFiles([aFile('z.ts', { kind: 'D' }), aFile('b.ts'), aFile('a.ts'), aFile('n.ts', { kind: 'A' })], 'status');
-    expect(groups.map((g) => [g.label, paths(g.files)])).toEqual([['Added', ['n.ts']], ['Modified', ['a.ts', 'b.ts']], ['Deleted', ['z.ts']]]);
+    const groups = groupFiles(
+      [aFile('z.ts', { kind: 'D' }), aFile('b.ts'), aFile('a.ts'), aFile('n.ts', { kind: 'A' })],
+      'status',
+    );
+    expect(groups.map((g) => [g.label, paths(g.files)])).toEqual([
+      ['Added', ['n.ts']],
+      ['Modified', ['a.ts', 'b.ts']],
+      ['Deleted', ['z.ts']],
+    ]);
   });
 
   it('keeps a file whose change it does not know', () => {
-    expect(groupFiles([aFile('a.ts', { kind: 'U' })], 'status')).toMatchObject([{ label: 'Other', files: [{ path: 'a.ts' }] }]);
+    expect(groupFiles([aFile('a.ts', { kind: 'U' })], 'status')).toMatchObject([
+      { label: 'Other', files: [{ path: 'a.ts' }] },
+    ]);
   });
 
   it('groups by type with the largest group first and names the types', () => {
     const groups = groupFiles([aFile('Makefile'), aFile('a.zig'), aFile('b.ts'), aFile('a.ts')], 'type');
-    expect(groups.map((g) => [g.label, g.tag, paths(g.files)])).toEqual([['TypeScript', '.ts', ['a.ts', 'b.ts']], ['No extension', '', ['Makefile']], ['ZIG', '.zig', ['a.zig']]]);
+    expect(groups.map((g) => [g.label, g.tag, paths(g.files)])).toEqual([
+      ['TypeScript', '.ts', ['a.ts', 'b.ts']],
+      ['No extension', '', ['Makefile']],
+      ['ZIG', '.zig', ['a.zig']],
+    ]);
   });
 
   it('groups by kind with code first', () => {
-    expect(groupFiles([aFile('README.md'), aFile('a.spec.ts'), aFile('a.ts')], 'kind').map((g) => g.label)).toEqual(['Code', 'Tests', 'Documentation']);
+    expect(groupFiles([aFile('README.md'), aFile('a.spec.ts'), aFile('a.ts')], 'kind').map((g) => g.label)).toEqual([
+      'Code',
+      'Tests',
+      'Documentation',
+    ]);
   });
 
-  it.each(['status', 'type', 'kind'] as const)('has no %s groups for no files', (view) => expect(groupFiles([], view)).toEqual([]));
+  it.each(['status', 'type', 'kind'] as const)('has no %s groups for no files', (view) =>
+    expect(groupFiles([], view)).toEqual([]),
+  );
 
   it('does not reorder the list it was given', () => {
     const files = [aFile('b.ts'), aFile('a.ts')];
@@ -56,7 +96,12 @@ describe('groupFiles', () => {
 
 describe('buildTree', () => {
   it('joins folders that hold only one folder, and stops where files or branches begin', () => {
-    const tree = buildTree([aFile('src/app/orders/list.ts'), aFile('src/app/orders/edit/form.ts'), aFile('docs/a.md'), aFile('top.ts')]);
+    const tree = buildTree([
+      aFile('src/app/orders/list.ts'),
+      aFile('src/app/orders/edit/form.ts'),
+      aFile('docs/a.md'),
+      aFile('top.ts'),
+    ]);
     expect(paths(tree.files)).toEqual(['top.ts']);
     expect(tree.dirs.map((d) => d.label)).toEqual(['docs', 'src/app/orders']);
     const orders = tree.dirs[1];
@@ -93,7 +138,10 @@ describe('filtering and counting', () => {
   it('adds up lines, and counts changes without zeros', () => {
     expect(totals(files)).toEqual({ n: 2, added: 6, removed: 1 });
     expect(totals([])).toEqual({ n: 0, added: 0, removed: 0 });
-    expect(statusCounts(files)).toEqual([{ k: 'M', n: 1 }, { k: 'R', n: 1 }]);
+    expect(statusCounts(files)).toEqual([
+      { k: 'M', n: 1 },
+      { k: 'R', n: 1 },
+    ]);
   });
 
   it('recognises only its own views in saved settings', () => {

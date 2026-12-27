@@ -1,4 +1,15 @@
-import { TreeNode, leaf, leaves, mapLeaf, previewStyle, prune, removeLeaf, setRatioAt, swapLeaves, zoneAt } from './layouts';
+import {
+  TreeNode,
+  leaf,
+  leaves,
+  mapLeaf,
+  previewStyle,
+  prune,
+  removeLeaf,
+  setRatioAt,
+  swapLeaves,
+  zoneAt,
+} from './layouts';
 
 const split = (dir: 'h' | 'v', a: TreeNode, b: TreeNode, ratio = 0.5): TreeNode => ({ t: 'split', dir, ratio, a, b });
 
@@ -25,7 +36,9 @@ describe('the pane layout tree', () => {
   });
 
   it('replaces one pane, for example with a split', () => {
-    expect(mapLeaf(tree, 'x', (l) => split('v', l, leaf('new')))).toEqual(split('h', split('v', leaf('x'), leaf('new')), split('v', leaf('y'), leaf('z'), 0.3), 0.6));
+    expect(mapLeaf(tree, 'x', (l) => split('v', l, leaf('new')))).toEqual(
+      split('h', split('v', leaf('x'), leaf('new')), split('v', leaf('y'), leaf('z'), 0.3), 0.6),
+    );
     expect(mapLeaf(tree, 'nope', () => leaf('new'))).toEqual(tree);
   });
 
@@ -48,17 +61,29 @@ describe('the pane layout tree', () => {
 
   it('never changes the tree it was given', () => {
     const before = structuredClone(tree);
-    removeLeaf(tree, 'y'); mapLeaf(tree, 'x', () => leaf('q')); swapLeaves(tree, 'x', 'y'); setRatioAt(tree, 'b', 0.9); prune(tree, (id) => id === 'y');
+    removeLeaf(tree, 'y');
+    mapLeaf(tree, 'x', () => leaf('q'));
+    swapLeaves(tree, 'x', 'y');
+    setRatioAt(tree, 'b', 0.9);
+    prune(tree, (id) => id === 'y');
     expect(tree).toEqual(before);
   });
 });
 
 describe('dropping on a pane', () => {
-  it.each([[0.1, 0.5, 'left'], [0.9, 0.5, 'right'], [0.5, 0.1, 'top'], [0.5, 0.9, 'bottom'], [0.5, 0.5, 'center'], [0.1, 0.05, 'top']] as const)('at %f, %f lands on the %s', (x, y, zone) => {
+  it.each([
+    [0.1, 0.5, 'left'],
+    [0.9, 0.5, 'right'],
+    [0.5, 0.1, 'top'],
+    [0.5, 0.9, 'bottom'],
+    [0.5, 0.5, 'center'],
+    [0.1, 0.05, 'top'],
+  ] as const)('at %f, %f lands on the %s', (x, y, zone) => {
     expect(zoneAt(x, y, true)).toBe(zone);
   });
 
-  it('only offers the centre when there is no room for another pane', () => expect(zoneAt(0.01, 0.5, false)).toBe('center'));
+  it('only offers the centre when there is no room for another pane', () =>
+    expect(zoneAt(0.01, 0.5, false)).toBe('center'));
 
   it('previews the half that will be used, or the whole pane', () => {
     expect(previewStyle('right')).toEqual({ left: '50%', top: '0', width: '50%', height: '100%' });

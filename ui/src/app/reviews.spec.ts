@@ -11,17 +11,20 @@ describe('Reviews', () => {
   let fixture: ComponentFixture<Reviews>;
 
   /** Two open Tasks with one repo each; `second` changes the second Task's repo. */
-  const state = (second: Partial<TaskRepoDto> = {}): AppState => anAppState({
-    activeWorkspaceId: 'w1',
-    workspaces: [{ id: 'w1', name: 'Shop', repos: [] }],
-    tasks: [
-      aTask({ id: 't1', title: 'Add login', repos: [aTaskRepo({ changed: 1 })] }),
-      aTask({ id: 't2', title: 'Fix basket', repos: [aTaskRepo({ changed: 1, ...second })] }),
-    ],
-  });
+  const state = (second: Partial<TaskRepoDto> = {}): AppState =>
+    anAppState({
+      activeWorkspaceId: 'w1',
+      workspaces: [{ id: 'w1', name: 'Shop', repos: [] }],
+      tasks: [
+        aTask({ id: 't1', title: 'Add login', repos: [aTaskRepo({ changed: 1 })] }),
+        aTask({ id: 't2', title: 'Fix basket', repos: [aTaskRepo({ changed: 1, ...second })] }),
+      ],
+    });
 
   beforeEach(async () => {
-    bridge = new FakeBridge().answer('getState', state()).answer('getChanges', [{ repoId: 'r1', merged: false, files: [aFile('src/a.ts')] }]);
+    bridge = new FakeBridge()
+      .answer('getState', state())
+      .answer('getChanges', [{ repoId: 'r1', merged: false, files: [aFile('src/a.ts')] }]);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     fixture = TestBed.createComponent(Reviews);
     await settle(fixture);
@@ -32,7 +35,7 @@ describe('Reviews', () => {
     await settle(fixture);
   }
 
-  it('asks for each Task\'s changes once when it opens', () => {
+  it("asks for each Task's changes once when it opens", () => {
     expect(getByText(fixture.nativeElement, 'TB-1 Fix basket')).toBeTruthy();
     expect(bridge.callsTo('getChanges')).toEqual([{ taskId: 't1' }, { taskId: 't2' }]);
   });
@@ -56,7 +59,7 @@ describe('Reviews', () => {
     expect(getByText(fixture.nativeElement, /^2 files ·/)).toBeTruthy();
   });
 
-  it('asks for a new Task\'s changes when it appears', async () => {
+  it("asks for a new Task's changes when it appears", async () => {
     const opened = bridge.callsTo('getChanges').length;
     const s = state();
     await push({ ...s, tasks: [...s.tasks, aTask({ id: 't3', repos: [aTaskRepo()] })] });

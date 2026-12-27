@@ -1,0 +1,5 @@
+# Commits that only change layout. GitHub skips them in blame by itself; locally run
+# git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# ui: reformat with Prettier, one statement and one member per line
+f26db365e8269abee76d55b2113728b233850c30

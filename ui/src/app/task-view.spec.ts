@@ -15,8 +15,13 @@ describe('Discarding a Task', () => {
   let store: Store;
 
   beforeEach(async () => {
-    bridge = new FakeBridge().answer('getChanges', []).answer('getComments', []).answer('fileProgress', null).answer('discardTask', null)
-      .answer('chatGet', null).answer('chatOpen', null);
+    bridge = new FakeBridge()
+      .answer('getChanges', [])
+      .answer('getComments', [])
+      .answer('fileProgress', null)
+      .answer('discardTask', null)
+      .answer('chatGet', null)
+      .answer('chatOpen', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     store = TestBed.inject(Store);
     store.view.set('task');
@@ -42,7 +47,9 @@ describe('Discarding a Task', () => {
 
   it('asks first, naming the Task, with focus on Cancel', async () => {
     await press('Discard task');
-    expect(getByRole(page, 'dialog', { name: 'Discard TB-1 Add login?' }).textContent).toContain('unmerged work will be lost');
+    expect(getByRole(page, 'dialog', { name: 'Discard TB-1 Add login?' }).textContent).toContain(
+      'unmerged work will be lost',
+    );
     expect(document.activeElement).toBe(getByRole(page, 'button', { name: 'Cancel' }));
     expect(bridge.callsTo('discardTask')).toEqual([]);
   });
@@ -121,7 +128,9 @@ describe('TaskView', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const bridge = new FakeBridge()
       .answer('chatGet', { state: 'READY', sessionId: 's1', turnStartedAt: 0, error: null, items: [], commands: [] })
-      .answer('getChanges', []).answer('listComments', []).answer('fileProgress', null);
+      .answer('getChanges', [])
+      .answer('listComments', [])
+      .answer('fileProgress', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     const before = vi.getTimerCount();
 
