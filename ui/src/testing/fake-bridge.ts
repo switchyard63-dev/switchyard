@@ -1,5 +1,6 @@
+import { signal } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
-import { Bridge } from '../app/bridge';
+import { Bridge, BridgeStatus } from '../app/bridge';
 import { AppState, ChatDto } from '../app/types';
 import { anAppState } from './fixtures';
 
@@ -17,9 +18,10 @@ interface BridgeEvents {
  * Stands in for the plugin in tests: `{ provide: Bridge, useValue: new FakeBridge() }`.
  * A test says how each request is answered, then checks `callsTo()` or pushes an event with `send()`.
  */
-export class FakeBridge implements Pick<Bridge, 'call' | 'on' | 'state' | 'ready' | 'mocked'> {
-  readonly ready = Promise.resolve();
-  readonly mocked = false;
+export class FakeBridge implements Pick<Bridge, 'call' | 'on' | 'state' | 'status' | 'retry'> {
+  /** Connected unless a test sets it otherwise. */
+  readonly status = signal<BridgeStatus>('ready');
+  retries = 0;
   private readonly requests: { type: string; payload: Payload }[] = [];
   private readonly answers = new Map<string, Answer>([['getState', () => anAppState()]]);
   private readonly listeners = new Map<string, Listener[]>();
@@ -43,6 +45,10 @@ export class FakeBridge implements Pick<Bridge, 'call' | 'on' | 'state' | 'ready
   /** Pushes an event from the plugin to the UI. */
   send<E extends keyof BridgeEvents>(event: E, payload: BridgeEvents[E]): void {
     for (const l of this.listeners.get(event) ?? []) l(structuredClone(payload));
+  }
+
+  retry(): void {
+    this.retries++;
   }
 
   on(event: string, l: Listener): void {

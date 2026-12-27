@@ -26,7 +26,7 @@ See `CONTEXT.md` for the vocabulary, `SPEC.md` for the build plan and `docs/adr/
 | ![Merge requests](marketplace/screenshots/4-merge-requests.png) | ![New task](marketplace/screenshots/5-new-task.png) |
 | ![Stats](marketplace/screenshots/6-stats.png) | ![Models](marketplace/screenshots/7-models.png) |
 
-Screenshots use the UI's built-in fake data: `cd ui && python e2e/screenshots.py`.
+Screenshots use the mock build's fake data: `cd ui && npm run build:mock && python e2e/screenshots.py`.
 
 ## Build and run
 
@@ -38,8 +38,17 @@ Needs JDK 21 and Node 22. Gradle downloads the IDE on first run.
 ./gradlew buildPlugin   # zip in build/distributions
 ```
 
-UI only, in a normal browser with fake data: `cd ui && npm install && npm start`.
-UI against the real plugin: start `ng serve`, then `SWITCHYARD_DEV_URL=http://localhost:4200 ./gradlew runWebStorm`.
+The UI has two start commands. Run `npm install` in `ui/` first.
+
+- `npm start`: the UI on its own, in a normal browser at http://localhost:4200, with fake data.
+- `npm run start:plugin`: the UI for the real plugin, with live reload. Leave it running, then `SWITCHYARD_DEV_URL=http://localhost:4200 ./gradlew runWebStorm`. It has no fake data, so in a normal browser it only says "Can't reach the IDE".
+
+Likewise, `npm run build` makes the UI that ships in the plugin and `npm run build:mock` makes the one with fake data, in `ui/dist/mock`. The browser checks need Playwright for Python:
+
+```
+npm run build:mock && python e2e/regression.py    # the screens, with fake data
+npm run build && python e2e/plugin_build.py       # the shipped build: connecting, and no fake data in it
+```
 
 ## Data
 

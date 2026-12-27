@@ -25,7 +25,11 @@
               "budgets": [{ "type": "initial", "maximumWarning": "600kB", "maximumError": "1MB" }],
               "outputHashing": "none"
             },
-            "development": { "optimization": false, "extractLicenses": false, "sourceMap": true }
+            "development": { "optimization": false, "extractLicenses": false, "sourceMap": true },
+            "mock": {
+              "outputPath": "dist/mock",
+              "fileReplacements": [{ "replace": "src/app/bridge.provider.ts", "with": "src/app/bridge.provider.mock.ts" }]
+            }
           },
           "defaultConfiguration": "production"
         },
@@ -33,7 +37,8 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": { "buildTarget": "switchyard:build:production" },
-            "development": { "buildTarget": "switchyard:build:development" }
+            "development": { "buildTarget": "switchyard:build:development" },
+            "mock": { "buildTarget": "switchyard:build:development,mock" }
           },
           "defaultConfiguration": "development"
         },

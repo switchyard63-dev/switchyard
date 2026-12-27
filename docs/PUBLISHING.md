@@ -50,4 +50,4 @@ The signed zip is in `build\distributions` (`*-signed.zip`). Install it from dis
 - Employment contract: confirm you may publish this, and put the correct owner in `LICENSE`.
 - Search the Marketplace for the name "Switchyard".
 - Vendor name on your Marketplace profile (this is public).
-- Screenshots (at least 2, 1280x800 or similar) and the repository URL. Regenerate them with `cd ui && npm run build && python e2e/screenshots.py`; they are written to `marketplace/screenshots/`.
+- Screenshots (at least 2, 1280x800 or similar) and the repository URL. Regenerate them with `cd ui && npm run build:mock && python e2e/screenshots.py`; they are written to `marketplace/screenshots/`.

@@ -1,14 +1,14 @@
 """
-Product-page screenshots (1280x800) taken from the built UI with its fake data, so no real code, paths or names appear.
+Product-page screenshots (1280x800) taken from the mock build with its fake data, so no real code, paths or names appear.
 
-    cd ui && npm run build
+    cd ui && npm run build:mock
     python e2e/screenshots.py --out ../marketplace/screenshots [--chrome /usr/bin/google-chrome]
 """
 import re, argparse, functools, http.server, os, socketserver, threading
 from playwright.sync_api import sync_playwright
 
 ap = argparse.ArgumentParser(); ap.add_argument('--chrome'); ap.add_argument('--out', default='../marketplace/screenshots')
-ap.add_argument('--dist', default=os.path.join(os.path.dirname(__file__), '..', 'dist', 'switchyard', 'browser'))
+ap.add_argument('--dist', default=os.path.join(os.path.dirname(__file__), '..', 'dist', 'mock', 'browser'))
 args = ap.parse_args(); os.makedirs(args.out, exist_ok=True)
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
