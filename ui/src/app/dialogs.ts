@@ -4,12 +4,10 @@ import { TOOL_VIEWS } from './tool-rows';
 import { THEMES } from './themes';
 import { FolderInfoDto, HookFileDto, PlanDto } from './types';
 
-const SHELL = `<div class="ov" (click)="close()"><div class="dlg" (click)="$event.stopPropagation()">`;
-
 @Component({
   selector: 'sy-workspace-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `${SHELL}<h2>New Workspace</h2><div class="sub">A named group of repos that belong together.</div>
+  template: `<div class="ov" (click)="close()"><div class="dlg" (click)="$event.stopPropagation()"><h2>New Workspace</h2><div class="sub">A named group of repos that belong together.</div>
     <input class="w" placeholder="Name, for example Shop" [value]="name()" (input)="name.set(val($event))" />
     <div class="bar" style="margin-top:14px"><span class="sp"></span><button (click)="close()">Cancel</button>
     <button class="pri" [disabled]="!name().trim()" (click)="save()">Create</button></div></div></div>`,
@@ -25,7 +23,7 @@ export class WorkspaceDialog {
 @Component({
   selector: 'sy-repo-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `${SHELL}<h2>Add repo</h2>
+  template: `<div class="ov" (click)="close()"><div class="dlg" (click)="$event.stopPropagation()"><h2>Add repo</h2>
     <div class="bar"><span class="ps-seg" role="group" aria-label="What to add">
       <button [class.on]="mode() === 'add'" (click)="setMode('add')">Existing folder</button>
       <button [class.on]="mode() === 'new'" (click)="setMode('new')">New project</button>
@@ -258,7 +256,7 @@ export class NewTaskDialog {
 @Component({
   selector: 'sy-settings-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `${SHELL}<h2>Settings</h2>
+  template: `<div class="ov" (click)="close()"><div class="dlg" (click)="$event.stopPropagation()"><h2>Settings</h2>
     <label class="k">Theme</label>
     <div class="themes" role="radiogroup" aria-label="Theme">
       @for (t of themes; track t.id) {
