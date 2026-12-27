@@ -73,8 +73,8 @@ import { Inline, parseMd } from './md';
             </table>
           </div>
         }
-        @default {
-          <p><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: $any(b).inl }" /></p>
+        @case ('p') {
+          <p><ng-container [ngTemplateOutlet]="inl" [ngTemplateOutletContext]="{ list: b.inl }" /></p>
         }
       }
     }

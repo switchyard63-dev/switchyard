@@ -1,34 +1,43 @@
 import { Signal } from '@angular/core';
+import { CommandName, EventName, Events, Req, Res } from './bridge-commands';
 import { AppState } from './types';
 
 export type BridgeStatus = 'connecting' | 'ready' | 'unavailable';
 
-type Listener = (payload: any) => void;
+type Listener<E extends EventName> = (payload: Events[E]) => void;
 
-/**
- * The UI's side of the JSON bridge to the plugin (ADR 0001). Inject this; the build decides what answers it (bridge.provider.ts).
- * Commands and events stay untyped for now, and this class is the one place that has to change to type them.
- */
+/** The UI's side of the JSON bridge to the plugin (ADR 0001). Inject this; the build decides what answers it (bridge.provider.ts). */
 export abstract class Bridge {
-  private readonly listeners = new Map<string, Listener[]>();
+  /** Wrapped, so that a function listening twice can stop once. */
+  private readonly listeners: { [E in EventName]: Set<{ hear: Listener<E> }> } = {
+    state: new Set(),
+    chat: new Set(),
+    reviewProgress: new Set(),
+  };
 
   abstract readonly status: Signal<BridgeStatus>;
 
   /** Waits while connecting, and fails if the IDE cannot be reached. */
-  abstract call<T = any>(type: string, payload?: Record<string, unknown>): Promise<T>;
+  abstract call<K extends CommandName>(type: K, payload: Req<K>): Promise<Res<K>>;
 
   /** Tries again to reach the IDE. */
   abstract retry(): void;
 
-  on(event: string, l: Listener) {
-    this.listeners.set(event, [...(this.listeners.get(event) ?? []), l]);
+  /** Returns a function that stops listening. */
+  on<E extends EventName>(event: E, hear: Listener<E>): () => void {
+    const listeners: Set<{ hear: Listener<E> }> = this.listeners[event];
+    const entry = { hear };
+    listeners.add(entry);
+    return () => {
+      listeners.delete(entry);
+    };
   }
 
-  protected emit(event: string, payload: unknown) {
-    (this.listeners.get(event) ?? []).forEach((l) => l(payload));
+  protected emit<E extends EventName>(event: E, payload: Events[E]) {
+    for (const l of this.listeners[event]) l.hear(payload);
   }
 
   state(): Promise<AppState> {
-    return this.call<AppState>('getState');
+    return this.call('getState', {});
   }
 }

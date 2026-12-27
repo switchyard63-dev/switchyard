@@ -1,4 +1,18 @@
-import { ChatItemDto, StatsDto, AppState, ChatDto, TaskDto } from './types';
+import { CommandName, EventName, Events, Req, Res } from './bridge-commands';
+import {
+  ChatItemDto,
+  StatsDto,
+  AppState,
+  ChatDto,
+  PushResultDto,
+  RepoDto,
+  SettingsDto,
+  Status,
+  TaskDto,
+} from './types';
+
+/** A command with its own payload, so that each case below knows what it was sent. */
+type Call = { [K in CommandName]: { type: K; p: Req<K> } }[CommandName];
 
 /** Fake plugin for running the UI in a normal browser. Only the calls the screens need. */
 const CF = (path: string, kind: string, added: number, removed: number) => ({
@@ -9,6 +23,34 @@ const CF = (path: string, kind: string, added: number, removed: number) => ({
   untracked: false,
   oldPath: null,
 });
+const REPO = (id: string, name: string, path: string, defaultBranch: string): RepoDto => ({
+  id,
+  name,
+  path,
+  defaultBranch,
+  instructions: '',
+  runCommand: '',
+  setupCommand: '',
+  runUrl: '',
+});
+/** A chat row with nothing in it; each kind of row fills in its own part. */
+const BLANK: Omit<ChatItemDto, 'id' | 'kind'> = {
+  text: '',
+  title: '',
+  toolKind: '',
+  status: '',
+  output: '',
+  diffs: [],
+  locations: [],
+  entries: [],
+  permission: null,
+  startedAt: 0,
+  doneAt: null,
+  subagent: false,
+  agentType: '',
+  desc: '',
+  parentId: null,
+};
 /** More changed files for the browser preview, so the Changes tab layouts have something to group. */
 const MORE_CHANGES = {
   web: [
@@ -45,15 +87,15 @@ export class MockBackend {
         id: 'w1',
         name: 'Shop',
         repos: [
-          { id: 'r1', name: 'web-ui', path: 'C:/src/web-ui', defaultBranch: 'main' },
-          { id: 'r2', name: 'orders-api', path: 'C:/src/orders-api', defaultBranch: 'main' },
-          { id: 'r3', name: 'orders-db', path: 'C:/src/orders-db', defaultBranch: 'develop' },
+          REPO('r1', 'web-ui', 'C:/src/web-ui', 'main'),
+          REPO('r2', 'orders-api', 'C:/src/orders-api', 'main'),
+          REPO('r3', 'orders-db', 'C:/src/orders-db', 'develop'),
         ],
       },
       {
         id: 'w2',
         name: 'Internal tools',
-        repos: [{ id: 'r9', name: 'admin-portal', path: 'C:/src/admin-portal', defaultBranch: 'main' }],
+        repos: [REPO('r9', 'admin-portal', 'C:/src/admin-portal', 'main')],
       },
     ],
     tasks: [],
@@ -65,7 +107,9 @@ export class MockBackend {
       claudeAcp: 'npx -y @agentclientprotocol/claude-agent-acp',
       claudeExe: 'claude',
       ideMcpUrl: '',
+      subagentModel: '',
     },
+    ghosts: [],
   };
   private chats: Record<string, ChatDto> = {};
   private chatFor(id: string): ChatDto {
@@ -74,15 +118,16 @@ export class MockBackend {
       sessionId: 's1',
       turnStartedAt: Date.now() - 42000,
       error: null,
+      sides: {},
       stats: mockStats(id === 't1' ? 5 : id === 't2' ? 9 : 3),
       usage: {
         effortId: 'medium',
         efforts: [
-          { id: 'low', name: 'Low' },
-          { id: 'medium', name: 'Medium' },
-          { id: 'high', name: 'High' },
-          { id: 'xhigh', name: 'Extra high' },
-          { id: 'max', name: 'Max' },
+          { id: 'low', name: 'Low', description: null },
+          { id: 'medium', name: 'Medium', description: null },
+          { id: 'high', name: 'High', description: null },
+          { id: 'xhigh', name: 'Extra high', description: null },
+          { id: 'max', name: 'Max', description: null },
         ],
         model: 'Claude Sonnet 4.5',
         modelId: 'sonnet',
@@ -306,14 +351,14 @@ export class MockBackend {
       ).filter((i) => !(id === 't3' && i.kind === 'plan')), // the Done task has no agent plan, so its Progress comes from ticket files
     });
   }
-  constructor(private emit: (e: string, p: unknown) => void) {
+  constructor(private emit: <E extends EventName>(e: E, p: Events[E]) => void) {
     this.s.tasks = [
       this.task('t1', 'TB-101', 'Add login', 'WORKING', 'Working', [3, 1, 0]),
       this.task('t2', 'TB-102', 'Order export', 'WAITING', 'Waiting on you', [2, 0, 0]),
       this.task('t3', 'TB-90', 'Fix footer', 'DONE', 'Done', [0, 0, 0]),
     ];
   }
-  private task(id: string, ticket: string, title: string, status: any, label: string, n: number[]): TaskDto {
+  private task(id: string, ticket: string, title: string, status: Status, label: string, n: number[]): TaskDto {
     return {
       id,
       workspaceId: 'w1',
@@ -333,7 +378,7 @@ export class MockBackend {
       readOnlyRepos: id === 't1' ? [{ repoId: 'r9', name: 'shop-db', path: 'C:/repos/shop-db' }] : [],
       source: 'HOOKS',
       createdAt: Date.now() - (id === 't3' ? 86400000 * 3 : id === 't2' ? 3600000 : 600000),
-      doneAt: id === 't3' ? Date.now() - 86400000 * 2 : undefined,
+      doneAt: id === 't3' ? Date.now() - 86400000 * 2 : 0,
       portOffset: 100,
       unsentComments: id === 't1' ? 2 : 0,
       repos: this.s.workspaces[0].repos.map((r, i) => ({
@@ -342,6 +387,11 @@ export class MockBackend {
         worktreePath: r.path + '.switchyard/' + ticket.toLowerCase(),
         baseBranch: r.defaultBranch,
         merged: status === 'DONE',
+        pushed: false,
+        mrUrl: '',
+        running: false,
+        setupDone: false,
+        runUrl: null,
         isPrimary: i === 0,
         changed: n[i],
         ahead: n[i] ? 1 : 0,
@@ -350,7 +400,14 @@ export class MockBackend {
       })),
     };
   }
-  async handle(type: string, p: Record<string, any>): Promise<any> {
+  private settings(): SettingsDto {
+    return { copilotExe: 'copilot', claudeAcp: '', claudeExe: 'claude', ideMcpUrl: '', subagentModel: this.sub };
+  }
+  // The browser tests replace this method to watch or refuse a command.
+  async handle<K extends CommandName>(type: K, p: Req<K>): Promise<unknown> {
+    return this.answer({ type, p } as Call);
+  }
+  private answer({ type, p }: Call): Res<CommandName> {
     switch (type) {
       case 'getState':
         return this.s;
@@ -367,7 +424,7 @@ export class MockBackend {
               .replace(/[^A-Za-z0-9._\/-]+/g, '-')
               .replace(/-{2,}/g, '-')
               .replace(/^-|-$/g, '') || 'task',
-          worktrees: (p['repoIds'] as string[]).map((id) => ({
+          worktrees: p['repoIds'].map((id) => ({
             repoId: id,
             repoName: id,
             path: 'C:/src/' + id + '.switchyard/x',
@@ -408,7 +465,7 @@ export class MockBackend {
                 : [],
         }));
       case 'dailyStats': {
-        const o: Record<string, unknown> = {};
+        const o: Res<'dailyStats'> = {};
         const n = new Date();
         for (let i = 0; i < 400; i++) {
           if (i % 4 === 3) continue;
@@ -479,6 +536,7 @@ export class MockBackend {
           fetchedAt: Date.now(),
           stale: false,
           arena: {
+            fetchedAt: Date.now(),
             date: '2026-11-09',
             boards: {
               overall: [
@@ -591,7 +649,7 @@ export class MockBackend {
         const c = this.chatFor(p['taskId']);
         const anchor = String(p['anchorId']);
         const q = String(p['text']);
-        const sd = ((c.sides ??= {})[anchor] ??= { state: 'READY', error: null, items: [] });
+        const sd = (c.sides[anchor] ??= { state: 'READY', error: null, items: [] });
         if (sd.state !== 'READY') throw new Error('This thread is still answering. Wait for it, then ask again.');
         sd.items.push({ id: 'q' + Date.now(), kind: 'user', text: q });
         sd.state = 'WORKING';
@@ -650,12 +708,7 @@ export class MockBackend {
           this.emit('state', this.s);
           return this.s;
         }
-        ws.repos.push({
-          id: 'n' + Date.now(),
-          name: String(p['name'] || '') || path.split(/[\\/]/).pop()!,
-          path,
-          defaultBranch: 'main',
-        });
+        ws.repos.push(REPO('n' + Date.now(), String(p['name'] || '') || path.split(/[\\/]/).pop()!, path, 'main'));
         this.emit('state', this.s);
         return this.s;
       }
@@ -665,7 +718,7 @@ export class MockBackend {
         const name = String(p['name']).trim();
         if (!name || /[\\/:*?"<>|]/.test(name)) throw new Error('A project name cannot contain \\ / : * ? " < > |');
         this.prepared.push({ path: p['parent'] + '/' + name, includeFiles: false, prepare: true });
-        ws.repos.push({ id: 'n' + Date.now(), name, path: p['parent'] + '/' + name, defaultBranch: 'main' });
+        ws.repos.push(REPO('n' + Date.now(), name, p['parent'] + '/' + name, 'main'));
         this.emit('state', this.s);
         return this.s;
       }
@@ -677,7 +730,7 @@ export class MockBackend {
       case 'reviewPush': {
         const t = this.s.tasks.find((x) => x.id === p['taskId']);
         if (!t) return { results: [] };
-        const results = t.repos.map((r) =>
+        const results = t.repos.map((r): PushResultDto =>
           r.changed > 0
             ? {
                 repoId: r.repoId,
@@ -737,7 +790,7 @@ export class MockBackend {
           agentLabel: agent === 'claude' ? 'Claude Code' : 'GitHub Copilot CLI',
           createdAt: Date.now(),
         });
-        this.chats[id] = { ...this.chatFor('t3'), state: 'READY', items: [], stats: undefined } as unknown as ChatDto;
+        this.chats[id] = { ...this.chatFor('t3'), state: 'READY', items: [], stats: undefined, sides: {} };
         this.emit('state', { ...this.s });
         return { id };
       }
@@ -749,7 +802,7 @@ export class MockBackend {
       }
       case 'sideClose': {
         const c = this.chatFor(p['taskId']);
-        if (c.sides) delete c.sides[String(p['anchorId'])];
+        delete c.sides[String(p['anchorId'])];
         this.emit('chat', { taskId: p['taskId'], chat: c });
         return null;
       }
@@ -758,36 +811,12 @@ export class MockBackend {
         return this.chatFor(p['taskId']);
       case 'chatSend': {
         const c = this.chatFor(p['taskId']);
-        c.items.push({
-          id: 'u' + Date.now(),
-          kind: 'user',
-          text: p['text'],
-          title: '',
-          toolKind: '',
-          status: '',
-          output: '',
-          diffs: [],
-          locations: [],
-          entries: [],
-          permission: null,
-        });
+        c.items.push({ ...BLANK, id: 'u' + Date.now(), kind: 'user', text: p['text'] });
         c.state = 'WORKING';
         c.turnStartedAt = Date.now();
         this.emit('chat', { taskId: p['taskId'], chat: c });
         setTimeout(() => {
-          c.items.push({
-            id: 'a' + Date.now(),
-            kind: 'agent',
-            text: 'Done. (mock reply)',
-            title: '',
-            toolKind: '',
-            status: '',
-            output: '',
-            diffs: [],
-            locations: [],
-            entries: [],
-            permission: null,
-          });
+          c.items.push({ ...BLANK, id: 'a' + Date.now(), kind: 'agent', text: 'Done. (mock reply)' });
           c.state = 'READY';
           this.emit('chat', { taskId: p['taskId'], chat: c });
         }, 1200);
@@ -905,10 +934,10 @@ export class MockBackend {
       case 'openFile':
         return null;
       case 'getSettings':
-        return { copilotExe: 'copilot', claudeAcp: '', claudeExe: 'claude', ideMcpUrl: '', subagentModel: this.sub };
+        return this.settings();
       case 'setSettings':
         if (p['subagentModel'] !== undefined) this.sub = String(p['subagentModel']);
-        return { subagentModel: this.sub };
+        return this.settings();
       case 'chatRestart':
         return this.chatFor(p['taskId']);
       case 'detectRun':
@@ -993,26 +1022,15 @@ function mockStats(n = 9): StatsDto {
       ]);
     t = end + 240_000;
   }
-  return { turns, current: null, samples, toolCalls: 31 };
+  return { turns, current: null, samples, toolCalls: 31, subagents: 2 };
 }
 
 /** Two sub-agents for the browser preview: one finished with three calls, one still running. */
 function mockSubagents(): ChatItemDto[] {
-  const base = {
-    text: '',
-    title: '',
-    toolKind: '',
-    status: '',
-    output: '',
-    diffs: [],
-    locations: [],
-    entries: [],
-    permission: null,
-  };
   const t = Date.now();
   return [
     {
-      ...base,
+      ...BLANK,
       id: 'sa1',
       kind: 'tool',
       title: 'Task',
@@ -1028,7 +1046,7 @@ function mockSubagents(): ChatItemDto[] {
         'Looks right. Two notes: the route is missing the auth guard, and values starting with = should be escaped.',
     },
     {
-      ...base,
+      ...BLANK,
       id: 'sa1a',
       kind: 'tool',
       title: 'Read orders-api/src/routes/orders.ts',
@@ -1037,7 +1055,7 @@ function mockSubagents(): ChatItemDto[] {
       parentId: 'sa1',
     },
     {
-      ...base,
+      ...BLANK,
       id: 'sa1b',
       kind: 'tool',
       title: 'Grep requireAuth',
@@ -1046,7 +1064,7 @@ function mockSubagents(): ChatItemDto[] {
       parentId: 'sa1',
     },
     {
-      ...base,
+      ...BLANK,
       id: 'sa1c',
       kind: 'tool',
       title: 'Read orders-api/src/lib/csv.ts',
@@ -1055,7 +1073,7 @@ function mockSubagents(): ChatItemDto[] {
       parentId: 'sa1',
     },
     {
-      ...base,
+      ...BLANK,
       id: 'sa2',
       kind: 'tool',
       title: 'Task',
@@ -1068,7 +1086,7 @@ function mockSubagents(): ChatItemDto[] {
       startedAt: t - 45000,
     },
     {
-      ...base,
+      ...BLANK,
       id: 'sa2a',
       kind: 'tool',
       title: 'Read web-ui/src/app/orders.page.ts',
@@ -1077,7 +1095,7 @@ function mockSubagents(): ChatItemDto[] {
       parentId: 'sa2',
     },
     {
-      ...base,
+      ...BLANK,
       id: 'sa2b',
       kind: 'tool',
       title: 'Edit web-ui/src/app/orders.page.spec.ts',

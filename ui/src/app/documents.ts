@@ -3,19 +3,9 @@ import { ReplyOrder } from './reply-order';
 import { FileSizePipe } from './shared/format/file-size';
 import { RelativeTimePipe } from './shared/format/relative-time';
 import { Store } from './store';
-import { TaskDto } from './types';
+import { AgentDocDto, AttachmentDto, TaskDto } from './types';
 
-interface Doc {
-  source?: 'agent' | 'you';
-  repoId?: string;
-  repoName?: string;
-  file: string;
-  name: string;
-  path: string;
-  size: number;
-  createdAt: number;
-  kind: 'image' | 'pdf' | 'text' | 'file';
-}
+type Doc = AgentDocDto | (AttachmentDto & { source: 'you'; repoId?: undefined });
 
 /** Everything sent in this Task's chat, newest first, with ways to open it. */
 @Component({
@@ -25,7 +15,7 @@ interface Doc {
     <div class="rn-top">
       <b>Documents</b><span class="mu">{{ docs().length }} {{ docs().length === 1 ? 'file' : 'files' }}</span>
     </div>
-    @for (d of docs(); track (d.source ?? '') + (d.repoId ?? '') + d.file) {
+    @for (d of docs(); track d.source + (d.repoId ?? '') + d.file) {
       <div class="doc">
         @if (d.kind === 'image' && thumbs()[d.file]) {
           <img class="dth" [src]="thumbs()[d.file]" [alt]="d.name" (click)="open(d, 'ide')" />
@@ -71,8 +61,8 @@ export class Documents {
       const id = this.task().id,
         isNewest = this.order.ask(id);
       const [mine, theirs] = await Promise.all([
-        this.store.run<Doc[]>('attachments', { taskId: id }),
-        this.store.run<Doc[]>('agentDocs', { taskId: id }),
+        this.store.run('attachments', { taskId: id }),
+        this.store.run('agentDocs', { taskId: id }),
       ]);
       if (!mine && !theirs) return;
       if (this.task().id !== id || !isNewest()) return;
@@ -82,7 +72,7 @@ export class Documents {
       this.docs.set(list);
       for (const d of list)
         if (d.source === 'you' && d.kind === 'image' && !this.thumbs()[d.file]) {
-          const url = await this.store.run<string | null>('attachmentData', { taskId: id, name: d.name, file: d.file });
+          const url = await this.store.run('attachmentData', { taskId: id, name: d.name, file: d.file });
           if (this.task().id !== id) return;
           if (url) this.thumbs.update((m) => ({ ...m, [d.file]: url }));
         }
