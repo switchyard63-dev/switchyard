@@ -1,7 +1,11 @@
-import { Service, inject, signal } from '@angular/core';
+import { Injector, Service, inject, linkedSignal, signal, untracked } from '@angular/core';
+import { FieldTree, form } from '@angular/forms/signals';
+import { Bridge } from '../../core/backend/bridge';
 import { TaskDto, TaskRepoDto } from '../../core/models/task';
 import { AppStore } from '../../core/state/app-store';
+import { Notifications } from '../../core/state/notifications';
 import { Requests } from '../../core/state/requests';
+import { webAddress } from '../../shared/ui/form';
 
 /** How one repo is run. Several commands stand on lines of their own. */
 export interface RunCommands {
@@ -9,6 +13,7 @@ export interface RunCommands {
   command: string;
   url: string;
 }
+const FIELDS = ['setup', 'command', 'url'] as const;
 
 /**
  * The run settings of each repo as they are on screen, saved or not, and what starts with them.
@@ -17,10 +22,12 @@ export interface RunCommands {
 @Service({ autoProvided: false })
 export class RunSettings {
   private readonly app = inject(AppStore);
+  private readonly bridge = inject(Bridge);
   private readonly requests = inject(Requests);
+  private readonly notifications = inject(Notifications);
+  private readonly injector = inject(Injector);
 
-  /** What was typed or filled in and is not saved yet, by repo ID. */
-  private readonly drafts = signal<Partial<Record<string, Partial<RunCommands>>>>({});
+  private readonly forms = new Map<string, FieldTree<RunCommands>>();
   /** Where the commands that nobody typed came from, by repo ID. */
   private readonly sources = signal<Partial<Record<string, string>>>({});
   private readonly looked = new Set<string>();
@@ -34,18 +41,37 @@ export class RunSettings {
     };
   }
 
-  current(repoId: string): RunCommands {
-    return { ...this.saved(repoId), ...this.drafts()[repoId] };
+  /** The form for a repo, made when it is first asked for. */
+  form(repoId: string): FieldTree<RunCommands> {
+    const known = this.forms.get(repoId);
+    if (known) return known;
+    const made = untracked(() => this.makeForm(repoId));
+    this.forms.set(repoId, made);
+    return made;
   }
 
-  edit(repoId: string, change: Partial<RunCommands>): void {
-    this.drafts.update((all) => ({ ...all, [repoId]: { ...all[repoId], ...change } }));
+  private makeForm(repoId: string): FieldTree<RunCommands> {
+    // What was typed or filled in stays when the plugin pushes other settings; the rest follows them.
+    const commands = linkedSignal<RunCommands, RunCommands>({
+      source: () => this.saved(repoId),
+      computation: (saved, before) => {
+        const now = { ...saved };
+        for (const f of FIELDS) if (before && before.value[f] !== before.source[f]) now[f] = before.value[f];
+        return now;
+      },
+      equal: (a, b) => FIELDS.every((f) => a[f] === b[f]),
+    });
+    return form(commands, (p) => webAddress(p.url), { injector: this.injector });
+  }
+
+  private current(repoId: string): RunCommands {
+    return this.form(repoId)().value();
   }
 
   isUnsaved(repoId: string): boolean {
     const saved = this.saved(repoId);
     const now = this.current(repoId);
-    return (['setup', 'command', 'url'] as const).some((field) => now[field].trim() !== saved[field]);
+    return FIELDS.some((f) => now[f].trim() !== saved[f]);
   }
 
   /** The file the commands were filled in from, if they were. */
@@ -64,16 +90,15 @@ export class RunSettings {
     return able.find((r) => r.isPrimary) ?? able.at(0) ?? null;
   }
 
-  /** Returns false when it could not be saved. The error is shown, and what was typed stays. */
-  async save(repoId: string): Promise<boolean> {
-    const workspaceId = this.app.workspace()?.id;
-    if (workspaceId === undefined) return false;
-    const sent = this.drafts()[repoId];
-    const payload = { workspaceId, repoId, ...this.current(repoId) };
-    if (!(await this.requests.run('setRepoRun', payload, 'Run settings saved.'))) return false;
-    // What was typed while it was being saved is still unsaved.
-    this.drafts.update((all) => (all[repoId] === sent ? { ...all, [repoId]: undefined } : all));
-    return true;
+  /** Rejects when it could not be saved. What was typed stays. */
+  async save(repoId: string): Promise<void> {
+    if (!this.isUnsaved(repoId)) return;
+    const { value } = this.form(repoId)();
+    const sent = value();
+    await this.bridge.call('setRepoRun', { workspaceId: this.app.workspace()!.id, repoId, ...sent });
+    this.notifications.info('Run settings saved.');
+    // The plugin tidies what it saves, so show that. What was typed while it was being saved is still unsaved.
+    if (value() === sent) value.set(this.saved(repoId));
   }
 
   /** Fills in empty commands from what the project's own files suggest. They can be started straight away: starting saves them first. */
@@ -82,15 +107,20 @@ export class RunSettings {
     if (this.looked.has(key) || this.saved(repoId).command) return;
     this.looked.add(key);
     const found = await this.requests.run('detectRun', { taskId, repoId });
-    if (!found || this.saved(repoId).command || this.drafts()[repoId]?.command !== undefined) return;
-    this.edit(repoId, { command: found.command, url: found.url });
+    if (!found || this.saved(repoId).command || this.current(repoId).command) return;
+    this.form(repoId)().value.update((now) => ({ ...now, command: found.command, url: found.url }));
     this.sources.update((all) => ({ ...all, [repoId]: found.source }));
   }
 
-  /** Saves what was typed first. If that fails nothing starts, as it would be the old commands. */
+  /** Saves what was typed first. If that fails it rejects and nothing starts, as it would be the old commands. */
   async start(taskId: string, repoId: string, redoSetup = false): Promise<void> {
-    if (this.isUnsaved(repoId) && !(await this.save(repoId))) return;
+    await this.save(repoId);
     await this.requests.run('runRepo', { taskId, repoId, redoSetup });
+  }
+
+  /** The same from where the form is not on screen, so a failure is shown as a message. */
+  startFromAfar(taskId: string, repoId: string): void {
+    this.start(taskId, repoId).catch((e: unknown) => this.notifications.error((e as Error).message));
   }
 
   restart(taskId: string, repoId: string): void {

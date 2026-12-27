@@ -212,7 +212,8 @@ with sync_playwright() as p:
     pg = fresh(b); open_task(pg, 'Add login'); pg.get_by_role('button', name='Run').first.click(); pg.wait_for_timeout(300)
     pg.locator('.rn-ta').nth(1).fill('ng serve'); pg.get_by_role('button', name='Save').first.click(); pg.wait_for_timeout(300)
     pg.get_by_role('button', name='Start').first.click(); pg.wait_for_timeout(500)
-    addr = pg.locator('.rn input[placeholder^="for example http"]').first.input_value()
+    # In grey: it is not a setting, so it is not saved.
+    addr = pg.locator('.rn').first.get_by_label('Browser address').get_attribute('placeholder')
     check('a running command with no saved address shows its live address', addr.startswith('http://localhost:'), addr)
     pg.close()
 
@@ -320,7 +321,7 @@ with sync_playwright() as p:
 
     # Run: a "set up once" box and several run-every-time commands, each in its own labelled box.
     pg = fresh(b); open_task(pg, 'Add login'); pg.get_by_role('button', name='Run').first.click(); pg.wait_for_timeout(600)
-    labels = pg.locator('.rn-l').first.evaluate("e => [...e.parentElement.querySelectorAll('.rn-l')].map(x => x.textContent)")
+    labels = pg.locator('.rn').first.locator('label').all_inner_texts()
     check('the run card has labelled Set up once, Run every time and Browser address boxes', len(labels) >= 3 and 'Set up once' in labels[0] and 'Run every time' in labels[1] and 'Browser address' in labels[2], labels)
     check('both command boxes start at least three lines tall so the hint is readable', pg.locator('.rn-ta').nth(0).evaluate('e => e.rows') >= 3 and pg.locator('.rn-ta').nth(1).evaluate('e => e.rows') >= 3 and pg.locator('.rn-ta').nth(0).bounding_box()['height'] >= 50, str(pg.locator('.rn-ta').nth(0).bounding_box()))
     check('the commands boxes are multi-line', pg.locator('.rn-ta').count() >= 2 and pg.locator('.rn-ta').nth(1).evaluate('e => e.tagName') == 'TEXTAREA')

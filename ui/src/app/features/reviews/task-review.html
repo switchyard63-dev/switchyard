@@ -22,27 +22,23 @@
   @for (r of repos(); track r.repo.repoId) {
     <sy-repo-review class="rvw-r" [task]="t" [repo]="r.repo" [changes]="r.changes" />
   }
-  <div class="rvw-f2">
-    <label class="k" [attr.for]="'review-message-' + t.id">Commit message and merge request title</label
-    ><input
-      #message
-      class="w"
-      [id]="'review-message-' + t.id"
-      [value]="actions.messageFor(t)"
-      (input)="actions.message.set(message.value)"
-    />
+  <form class="rvw-f2" [syForm]="review" [send]="push">
+    <sy-field label="Commit message and merge request title">
+      <input syControl class="w" [formField]="review.message" />
+    </sy-field>
+    <sy-form-problems />
     <div class="bar">
       <label class="mu"
-        ><input #squash type="checkbox" [checked]="actions.squash()" (change)="actions.squash.set(squash.checked)" />
-        Squash into one commit (before the first push only)</label
+        ><input type="checkbox" [formField]="review.squash" /> Squash into one commit (before the first push
+        only)</label
       >
       <span class="sp"></span>
-      <button class="out" [disabled]="actions.busy() || !canCheck()" (click)="actions.check(t.id)">
+      <button type="button" class="out" [disabled]="actions.busy() || !canCheck()" (click)="actions.check(t.id)">
         Check merge status
       </button>
-      <button class="pri" [disabled]="actions.busy() || !canPush()" (click)="actions.push(t)">
+      <button type="submit" class="pri" [disabled]="actions.busy() || !canPush()">
         {{ actions.busy() ? 'Working…' : canCheck() ? 'Push again' : 'Push for review' }}
       </button>
     </div>
-  </div>
+  </form>
 </article>

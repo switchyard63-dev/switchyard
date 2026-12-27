@@ -10,10 +10,16 @@ let fields = 0;
  */
 @Component({
   selector: 'sy-field',
+  host: { '[class]': 'look()' },
   template: `
-    <label [for]="id">{{ label() }}</label>
+    <div class="top">
+      <label [for]="id" [class.sr-only]="look() === 'bare'">{{ label() }}</label>
+      @if (hint() && look() === 'strong') {
+        <span class="mu" [id]="id + '-hint'">{{ hint() }}</span>
+      }
+    </div>
     <ng-content />
-    @if (hint()) {
+    @if (hint() && look() !== 'strong') {
       <div class="mu hint" [id]="id + '-hint'">{{ hint() }}</div>
     }
     @if (problems().length) {
@@ -25,11 +31,25 @@ let fields = 0;
       display: block;
       margin-top: 10px;
     }
-    label {
-      display: block;
+    .top {
       color: var(--mfg);
       font-size: 11.5px;
       margin-bottom: 4px;
+    }
+    :host(.strong) .top {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 11px;
+    }
+    :host(.strong) label {
+      color: var(--fg);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    :host(.bare),
+    :host(.bare) .top {
+      margin: 0;
     }
     .hint {
       margin-top: 6px;
@@ -43,6 +63,8 @@ let fields = 0;
 export class Field {
   readonly label = input.required<string>();
   readonly hint = input('');
+  /** Strong has the hint beside a bold label. Bare has a label for screen readers only. */
+  readonly look = input<'normal' | 'strong' | 'bare'>('normal');
 
   readonly id = 'field-' + ++fields;
   private readonly form = inject(Form);

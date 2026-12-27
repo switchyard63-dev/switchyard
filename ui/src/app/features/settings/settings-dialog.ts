@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { FieldTree, FormField, form, pattern } from '@angular/forms/signals';
+import { FieldTree, FormField, form } from '@angular/forms/signals';
 import { Preferences } from '../../core/state/preferences';
 import { DialogShell } from '../../shared/ui/dialog-shell';
 import { Segmented } from '../../shared/ui/segmented';
@@ -13,7 +13,7 @@ import { Bridge } from '../../core/backend/bridge';
 import { Notifications } from '../../core/state/notifications';
 import { lateFailure } from '../../core/state/late-failure';
 import { Field, FieldControl, FormProblems } from '../../shared/ui/field';
-import { Form, SendResult } from '../../shared/ui/form';
+import { Form, SendResult, webAddress } from '../../shared/ui/form';
 
 type Commands = Omit<SettingsDto, 'subagentModel'>;
 
@@ -141,9 +141,7 @@ export class SettingsDialog {
   // Each has a Save of its own. A command may be left empty: the plugin then goes back to its default.
   protected readonly copilot = form(signal({ copilotExe: this.saved().copilotExe }));
   protected readonly claude = form(signal({ claudeAcp: this.saved().claudeAcp, claudeExe: this.saved().claudeExe }));
-  protected readonly ide = form(signal({ ideMcpUrl: this.saved().ideMcpUrl }), (p) =>
-    pattern(p.ideMcpUrl, /^\s*(https?:\/\/.*)?$/i, { message: 'The address must start with http:// or https://.' }),
-  );
+  protected readonly ide = form(signal({ ideMcpUrl: this.saved().ideMcpUrl }), (p) => webAddress(p.ideMcpUrl));
   protected readonly unsaved = computed(() => {
     const typed = { ...this.copilot().value(), ...this.claude().value(), ...this.ide().value() };
     const saved = this.saved();

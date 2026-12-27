@@ -1,5 +1,5 @@
 import { Directive, input, linkedSignal, signal } from '@angular/core';
-import { FieldTree, SchemaPath, submit, required, validate } from '@angular/forms/signals';
+import { FieldTree, SchemaPath, pattern, required, submit, validate } from '@angular/forms/signals';
 
 /** Why a form that was filled in properly could not be sent. Without a field it is about the form as a whole. */
 export interface Failure {
@@ -19,7 +19,8 @@ export type SendResult = Failure | readonly Failure[] | void;
  */
 @Directive({
   selector: 'form[syForm]',
-  host: { novalidate: '', '(submit)': '$event.preventDefault(); submitted()' },
+  host: { novalidate: '', '(submit)': '$event.preventDefault(); submit()' },
+  exportAs: 'syForm',
 })
 export class Form {
   readonly tree = input.required<FieldTree<unknown>>({ alias: 'syForm' });
@@ -40,18 +41,19 @@ export class Form {
     return [...invalid.map((e) => e.message ?? ''), ...failed.map((f) => f.message)];
   }
 
-  protected submitted(): void {
-    void this.submit(); // `send` does not reject
+  /** For a button that sends the form in another way than its own does, give that way. */
+  submit(send = this.send()): void {
+    void this.run(send); // `send` does not reject
   }
 
-  private async submit(): Promise<void> {
+  private async run(send: () => Promise<SendResult>): Promise<void> {
     const form = this.tree();
     if (form().submitting()) return;
     this.tried.set(true);
     this.failures.set([]);
     await submit(form, {
       action: async () => {
-        const result = await this.send()();
+        const result = await send();
         this.failures.set(result ? [result].flat() : []);
       },
       onInvalid: () => form().errorSummary()[0]?.fieldTree().focusBoundControl(),
@@ -61,6 +63,11 @@ export class Form {
       ?.field?.()
       .focusBoundControl();
   }
+}
+
+/** For an address that a browser can open. It may be left empty. */
+export function webAddress(path: SchemaPath<string>): void {
+  pattern(path, /^\s*(https?:\/\/.*)?$/i, { message: 'The address must start with http:// or https://.' });
 }
 
 /** For text that may not be left empty. Spaces do not count. */

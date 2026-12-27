@@ -5,7 +5,12 @@
     <h3>{{ r.name }}</h3>
     <span class="mu">{{ status() }}</span>
     <span class="sp"></span>
-    <button class="ghost" title="Show this task's worktree folder in your file manager" (click)="openFolder()">
+    <button
+      type="button"
+      class="ghost"
+      title="Show this task's worktree folder in your file manager"
+      (click)="openFolder()"
+    >
       Open folder
     </button>
   </div>
@@ -13,77 +18,79 @@
     <div class="mu filled">Filled in from {{ source }}. Edit it if needed, then press Start.</div>
   }
   @if (!r.merged) {
-    <label class="rn-l" [for]="id('setup')"
-      >Set up once <span class="mu">runs the first time only, in this task's worktree</span></label
-    >
-    <textarea
-      #setup
-      class="rn-ta"
-      [id]="id('setup')"
-      [rows]="rows(commands().setup)"
-      placeholder="One command per line, for example&#10;pnpm install"
-      [value]="commands().setup"
-      (input)="settings.edit(r.repoId, { setup: setup.value })"
-    ></textarea>
-    <label class="rn-l" [for]="id('command')"
-      >Run every time <span class="mu">one command per line, in order; it stops if one fails</span></label
-    >
-    <textarea
-      #command
-      class="rn-ta"
-      [id]="id('command')"
-      [rows]="rows(commands().command)"
-      placeholder="One command per line, for example&#10;pnpm build&#10;pnpm run dev"
-      [value]="commands().command"
-      (input)="settings.edit(r.repoId, { command: command.value })"
-    ></textarea>
-    <label class="rn-l" [for]="id('url')"
-      >Browser address <span class="mu">optional, opened once the app answers</span></label
-    >
-    <input
-      #url
-      [id]="id('url')"
-      placeholder="for example http://localhost:4200"
-      [value]="commands().url || (r.running ? (r.runUrl ?? '') : '')"
-      (input)="settings.edit(r.repoId, { url: url.value })"
-    />
-    <div class="rn-b">
-      @if (r.running) {
-        <button class="out" title="Stop it and start it again" (click)="settings.restart(taskId(), r.repoId)">
-          Restart
-        </button>
-        <button class="out" (click)="settings.stop(taskId(), r.repoId)">Stop</button>
-      } @else {
-        <button
-          class="pri"
-          [disabled]="!commands().command.trim()"
-          title="Run the commands in a terminal tab in this task's worktree"
-          (click)="settings.start(taskId(), r.repoId)"
-        >
-          Start
-        </button>
-        @if (r.setupDone && commands().setup.trim()) {
+    <form #form="syForm" [syForm]="commands()" [send]="save">
+      <sy-field look="strong" label="Set up once" hint="runs the first time only, in this task's worktree">
+        <textarea
+          syControl
+          class="rn-ta"
+          [rows]="rows(commands().setup().value())"
+          placeholder="One command per line, for example&#10;pnpm install"
+          [formField]="commands().setup"
+        ></textarea>
+      </sy-field>
+      <sy-field look="strong" label="Run every time" hint="one command per line, in order; it stops if one fails">
+        <textarea
+          syControl
+          class="rn-ta"
+          [rows]="rows(commands().command().value())"
+          placeholder="One command per line, for example&#10;pnpm build&#10;pnpm run dev"
+          [formField]="commands().command"
+        ></textarea>
+      </sy-field>
+      <sy-field look="strong" label="Browser address" hint="optional, opened once the app answers">
+        <input
+          syControl
+          [placeholder]="(r.running && r.runUrl) || 'for example http://localhost:4200'"
+          [formField]="commands().url"
+        />
+      </sy-field>
+      <sy-form-problems />
+      <div class="rn-b">
+        @if (r.running) {
           <button
-            class="ghost"
-            title="Run the set up commands again, then start"
-            (click)="settings.start(taskId(), r.repoId, true)"
+            type="button"
+            class="out"
+            title="Stop it and start it again"
+            (click)="settings.restart(taskId(), r.repoId)"
           >
-            Set up again
+            Restart
           </button>
+          <button type="button" class="out" (click)="settings.stop(taskId(), r.repoId)">Stop</button>
+        } @else {
+          <button
+            type="button"
+            class="pri"
+            [disabled]="!commands().command().value().trim()"
+            title="Run the commands in a terminal tab in this task's worktree"
+            (click)="form.submit(start)"
+          >
+            Start
+          </button>
+          @if (r.setupDone && commands().setup().value().trim()) {
+            <button
+              type="button"
+              class="ghost"
+              title="Run the set up commands again, then start"
+              (click)="form.submit(startWithSetup)"
+            >
+              Set up again
+            </button>
+          }
         }
-      }
-      <button
-        class="ghost"
-        [disabled]="!(r.runUrl || settings.saved(r.repoId).url)"
-        title="Open the browser address now"
-        (click)="openUrl()"
-      >
-        Open in browser
-      </button>
-      <span class="sp"></span>
-      @if (settings.isUnsaved(r.repoId)) {
-        <button class="out" (click)="settings.save(r.repoId)">Save</button>
-      }
-    </div>
+        <button
+          type="button"
+          class="ghost"
+          [disabled]="!(r.runUrl || settings.saved(r.repoId).url)"
+          title="Open the browser address now"
+          (click)="openUrl()"
+        >
+          Open in browser
+        </button>
+        <span class="sp"></span>
+        @if (settings.isUnsaved(r.repoId)) {
+          <button type="submit" class="out" [disabled]="commands()().submitting()">Save</button>
+        }
+      </div>
+    </form>
   }
 </div>

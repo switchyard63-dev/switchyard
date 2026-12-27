@@ -34,7 +34,7 @@ export class RunPanel {
   protected readonly stopped = computed(() => this.task().repos.filter((r) => !r.running && this.settings.canRun(r)));
 
   protected startAll(): void {
-    for (const r of this.stopped()) void this.settings.start(this.task().id, r.repoId); // each shows its own error
+    for (const r of this.stopped()) this.settings.startFromAfar(this.task().id, r.repoId);
   }
 
   protected stopAll(): void {
