@@ -4,10 +4,10 @@ export interface RepoDto {
   name: string;
   path: string;
   defaultBranch: string;
-  instructions?: string;
-  runCommand?: string;
-  setupCommand?: string;
-  runUrl?: string;
+  instructions: string;
+  runCommand: string;
+  setupCommand: string;
+  runUrl: string;
 }
 export interface WorkspaceDto {
   id: string;
@@ -21,11 +21,12 @@ export interface TaskRepoDto {
   baseBranch: string;
   merged: boolean;
   isPrimary: boolean;
-  pushed?: boolean;
-  mrUrl?: string;
-  running?: boolean;
-  setupDone?: boolean;
-  runUrl?: string | null;
+  pushed: boolean;
+  /** Empty until a push prints a merge request link. */
+  mrUrl: string;
+  running: boolean;
+  setupDone: boolean;
+  runUrl: string | null;
   changed: number;
   ahead: number;
   uncommitted: boolean;
@@ -54,30 +55,49 @@ export interface TaskDto {
   }[];
   source: 'CHAT' | 'HOOKS' | 'POLLING';
   createdAt: number;
-  doneAt?: number;
+  /** 0 until the Task is done. */
+  doneAt: number;
   portOffset: number;
   unsentComments: number;
   repos: TaskRepoDto[];
-  /** A ghost chat: no repos, no context, not a real Task. */
-  ghost?: boolean;
 }
-export interface HooksDto {
+export interface HookStatusDto {
   installed: boolean;
   disabledBySettings: boolean;
   configFile: string;
+}
+export interface SettingsDto {
   copilotExe: string;
   claudeAcp: string;
   claudeExe: string;
   ideMcpUrl: string;
+  /** Empty when sub-agents use the main model. */
+  subagentModel: string;
 }
+/** In the state, the plugin sends both as one object. */
+export type HooksDto = HookStatusDto & SettingsDto;
 export interface GhostDto {
   id: string;
   agent: 'copilot' | 'claude';
   agentLabel: string;
   createdAt: number;
 }
+/** What the chat needs to know about whatever it is showing: a Task, or a ghost chat. */
+export interface ChatSubject {
+  id: string;
+  agentLabel: string;
+  /** No repos, no context, and not a Task. */
+  ghost?: boolean;
+  status?: Status;
+  inTerminal?: boolean;
+}
+/** A ghost chat as the UI shows it, named after its first question. */
+export interface GhostChat extends GhostDto, ChatSubject {
+  title: string;
+  ghost: true;
+}
 export interface AppState {
-  ghosts?: GhostDto[];
+  ghosts: GhostDto[];
   ide: string;
   activeWorkspaceId: string | null;
   workspaces: WorkspaceDto[];
@@ -86,6 +106,7 @@ export interface AppState {
 }
 export interface ChangedFileDto {
   path: string;
+  /** The letter git gives the change: A, M, D or R, and rarely another such as T. */
   kind: string;
   added: number;
   removed: number;
@@ -129,7 +150,7 @@ export interface PermissionOption {
 }
 export interface DiffDto {
   path: string;
-  line?: number;
+  line: number;
   added: number;
   removed: number;
   isNew: boolean;
@@ -151,24 +172,25 @@ export interface ChatItemDto {
   entries: {
     content: string;
     status: string;
-    startedAt?: number | null;
-    doneAt?: number | null;
+    startedAt: number | null;
+    doneAt: number | null;
   }[];
   permission: {
     requestId: string | number;
     options: PermissionOption[];
   } | null;
-  startedAt?: number;
-  doneAt?: number | null;
-  subagent?: boolean;
-  agentType?: string;
-  desc?: string;
-  parentId?: string | null;
+  /** 0 for anything but a tool call. */
+  startedAt: number;
+  doneAt: number | null;
+  subagent: boolean;
+  agentType: string;
+  desc: string;
+  parentId: string | null;
 }
 export interface ModelOpt {
   id: string;
   name: string;
-  description?: string | null;
+  description: string | null;
 }
 export interface CatalogModel {
   provider: string;
@@ -191,6 +213,8 @@ export interface ArenaRow {
   votes: number;
 }
 export interface ArenaDto {
+  /** 0 when the rankings could never be loaded. */
+  fetchedAt: number;
   date: string;
   boards: Record<string, ArenaRow[]>;
   error?: string;
@@ -200,7 +224,7 @@ export interface CatalogDto {
   models: CatalogModel[];
   stale: boolean;
   error?: string;
-  arena?: ArenaDto;
+  arena: ArenaDto;
 }
 export interface UsageDto {
   effortId?: string;
@@ -214,7 +238,7 @@ export interface UsageDto {
   outputTokens?: number;
   totalTokens?: number;
   cost?: number;
-  currency?: string;
+  currency?: string | null;
 }
 export interface TurnStat {
   n: number;
@@ -228,18 +252,21 @@ export interface TurnStat {
   ctxUsed: number | null;
 }
 export interface TaskUsageDto {
-  inputTokens?: number;
-  outputTokens?: number;
-  totalTokens?: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  /** Left out when no session reported one. */
   cost?: number;
-  workingMs?: number;
-  waitingMs?: number;
-  turns?: number;
-  toolCalls?: number;
-  subagents?: number;
+  workingMs: number;
+  waitingMs: number;
+  turns: number;
+  toolCalls: number;
+  subagents: number;
   model?: string;
-  sessions?: number;
+  sessions: number;
 }
+/** One day's usage across all Tasks. Only the figures that grew that day are sent. */
+export type DailyUsageDto = Partial<Omit<TaskUsageDto, 'model' | 'sessions'>>;
 export interface StatsDto {
   turns: TurnStat[];
   current: {
@@ -249,7 +276,7 @@ export interface StatsDto {
   } | null;
   samples: [number, number | null, number, number | null][];
   toolCalls: number;
-  subagents?: number;
+  subagents: number;
 }
 /** A side thread: a read-only agent session answering questions about one chat message. */
 export interface SideDto {
@@ -261,8 +288,10 @@ export interface SideDto {
     text: string;
   }[];
 }
+/** While no agent has run for the chat, the plugin leaves out `commands`, `usage` and `stats`. */
 export interface ChatDto {
-  sides?: Record<string, SideDto>;
+  /** By the id of the message each thread branches from. */
+  sides: Record<string, SideDto>;
   stats?: StatsDto;
   usage?: UsageDto;
   state: ChatState;
@@ -270,7 +299,7 @@ export interface ChatDto {
   turnStartedAt: number;
   error: string | null;
   items: ChatItemDto[];
-  commands: {
+  commands?: {
     name: string;
     description: string;
     hint: string;
@@ -284,7 +313,7 @@ export interface FileProgressDto {
   kind: 'tickets' | 'checklist';
   steps: {
     content: string;
-    status: string;
+    status: 'pending' | 'in_progress' | 'completed';
     path: string;
     line: number;
   }[];
@@ -296,5 +325,43 @@ export interface FolderInfoDto {
   branch: string;
   files: number;
   hasGitignore: boolean;
-  added?: string | null;
+  /** The name it already has in this Workspace, if it is there. */
+  added: string | null;
+}
+
+/** A file sent in a Task's chat. */
+export interface AttachmentDto {
+  /** The stored name, which starts with the time it was saved. */
+  file: string;
+  name: string;
+  path: string;
+  size: number;
+  createdAt: number;
+  kind: 'image' | 'pdf' | 'text' | 'file';
+}
+/** A document or image the agent added to one of the Task's worktrees. */
+export interface AgentDocDto {
+  source: 'agent';
+  repoId: string;
+  repoName: string;
+  file: string;
+  name: string;
+  path: string;
+  size: number;
+  createdAt: number;
+  kind: 'image' | 'pdf' | 'text';
+}
+
+export type PushOutcome = 'PUSHED' | 'NOTHING_TO_PUSH' | 'NO_REMOTE' | 'FAILED' | 'ALREADY_MERGED';
+export interface PushResultDto {
+  repoId: string;
+  outcome: PushOutcome;
+  message: string;
+  url: string;
+  committed: boolean;
+}
+export interface UpdateResultDto {
+  outcome: 'CONFLICT' | 'FAILED' | 'UP_TO_DATE' | 'UPDATED';
+  message: string;
+  conflictFiles: string[];
 }

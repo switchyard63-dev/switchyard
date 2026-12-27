@@ -33,11 +33,12 @@ import { ChangedFileDto, RepoChangesDto } from './types';
         }
       </span>
       <input
+        #filter
         class="chv-q"
         placeholder="Filter files…"
         aria-label="Filter changed files"
         [value]="query()"
-        (input)="query.set($any($event.target).value)"
+        (input)="query.set(filter.value)"
       />
     </div>
     @if (all().n) {

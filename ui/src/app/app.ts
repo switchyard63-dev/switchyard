@@ -1,7 +1,8 @@
 import { Dashboard } from './dashboard';
 import { ProjectStats } from './project-stats';
 import { Reviews } from './reviews';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { RelativeTimePipe } from './shared/format/relative-time';
 import { Store } from './store';
 import { PaneNode } from './pane-tree';
 import { Chat } from './chat';
@@ -22,6 +23,7 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
     SettingsDialog,
     InstructionsDialog,
     Unreachable,
+    RelativeTimePipe,
   ],
   template: `
     @if (store.bridge.status() === 'unavailable') {
@@ -150,7 +152,7 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
                   <circle cx="11" cy="11" r="7" />
                   <path d="m20 20-3.5-3.5" />
                 </svg>
-                <input placeholder="Search tasks" [value]="query()" (input)="query.set($any($event.target).value)"
+                <input #search placeholder="Search tasks" [value]="query()" (input)="query.set(search.value)"
               /></label>
               <div class="sbrow">
                 <button class="pri" [disabled]="!store.workspace()" (click)="store.dialog.set('newTask')">
@@ -229,7 +231,7 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
                     >
                       <span class="g"><span [class]="'dot ' + store.dot(t)"></span></span>
                       <span class="t">{{ t.ticket }} {{ t.title }}</span>
-                      <span class="tm">{{ ago(t.createdAt) }}</span>
+                      <span class="tm">{{ t.createdAt | relativeTime: now() : 'short' }}</span>
                       <span class="b"
                         ><span>{{ t.branch }}</span
                         ><span class="badge">{{ t.repos.length }} repos</span></span
@@ -386,6 +388,13 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
 export class App {
   readonly store = inject(Store);
   readonly query = signal('');
+  readonly now = signal(Date.now());
+
+  constructor() {
+    const t = setInterval(() => this.now.set(Date.now()), 10_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(t));
+  }
+
   ghostLabel(id: string) {
     return this.store.tasks().find((t) => t.id === id)?.ticket ?? '';
   }
@@ -400,11 +409,6 @@ export class App {
       { name: 'In progress', items: this.store.inProgress().filter((t) => this.match(t)) },
       { name: 'Done', items: this.store.done().filter((t) => this.match(t)) },
     ];
-  }
-  ago(ms: number) {
-    if (!ms) return '';
-    const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
-    return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd';
   }
   readonly wsOpen = signal(false);
   pick(id: string) {

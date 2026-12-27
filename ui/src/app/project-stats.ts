@@ -1,4 +1,8 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { DurationPipe, ElapsedPipe, duration } from './shared/format/duration';
+import { MoneyPipe, money } from './shared/format/money';
+import { StatusColourPipe, statusColour } from './shared/format/status-colour';
+import { TokensPipe, tokens } from './shared/format/tokens';
 import { Store } from './store';
 import { TaskDto, TaskUsageDto } from './types';
 
@@ -7,6 +11,7 @@ const W = 600,
 
 @Component({
   selector: 'sy-project-stats',
+  imports: [DurationPipe, ElapsedPipe, MoneyPipe, StatusColourPipe, TokensPipe],
   template: `
     <div class="page">
       <div class="pg">
@@ -20,22 +25,24 @@ const W = 600,
             <b>{{ tasks().length }}</b><span>tasks · {{ doneCount() }} done · {{ activeCount() }} active</span>
           </div>
           <div>
-            <b>{{ dur(sum('workingMs')) }}</b><span>agent working time</span>
+            <b>{{ sum('workingMs') | duration }}</b><span>agent working time</span>
           </div>
           <div>
-            <b>{{ sum('totalTokens') ? tok(sum('totalTokens')) : '–' }}</b><span
+            <b>{{ sum('totalTokens') ? (sum('totalTokens') | tokens) : '–' }}</b><span
               >tokens{{
                 sum('totalTokens')
-                  ? ' · ' + tok(sum('inputTokens')) + ' in, ' + tok(sum('outputTokens')) + ' out'
+                  ? ' · ' + (sum('inputTokens') | tokens) + ' in, ' + (sum('outputTokens') | tokens) + ' out'
                   : ' (none reported)'
               }}</span
             >
           </div>
           <div>
-            <b>{{ anyCost() ? money(sum('cost')) : '–' }}</b><span>cost{{ anyCost() ? '' : ' (none reported)' }}</span>
+            <b>{{ anyCost() ? (sum('cost') | money) : '–' }}</b><span
+              >cost{{ anyCost() ? '' : ' (none reported)' }}</span
+            >
           </div>
           <div>
-            <b>{{ avgCycle() ? dur(avgCycle()!) : '–' }}</b><span>average time from start to done</span>
+            <b>{{ avgCycle() ? (avgCycle()! | duration) : '–' }}</b><span>average time from start to done</span>
           </div>
           <div>
             <b>{{ sum('turns') }}</b><span
@@ -94,13 +101,13 @@ const W = 600,
             <h3>Where tasks are now</h3>
             <div class="st-stack" style="height:14px">
               @for (s of statuses(); track s.name) {
-                <i [style.flex]="s.n" [style.background]="s.color" [title]="s.name + ': ' + s.n"></i>
+                <i [style.flex]="s.n" [style.background]="s.colour" [title]="s.name + ': ' + s.n"></i>
               }
             </div>
             <div class="st-leg" style="margin-top:10px">
               @for (s of statuses(); track s.name) {
                 <span
-                  ><i [style.background]="s.color"></i>{{ s.name }} <b>{{ s.n }}</b></span
+                  ><i [style.background]="s.colour"></i>{{ s.name }} <b>{{ s.n }}</b></span
                 >
               }
             </div>
@@ -108,9 +115,9 @@ const W = 600,
             @for (a of byAgent(); track a.name) {
               <div class="ps-row">
                 <span>{{ a.name }}</span><span class="mu">{{ a.tasks }} {{ a.tasks === 1 ? 'task' : 'tasks' }}</span
-                ><span>{{ dur(a.working) }}</span
-                ><span>{{ a.tokens ? tok(a.tokens) : '–' }}</span
-                ><span>{{ a.cost != null ? money(a.cost) : '–' }}</span>
+                ><span>{{ a.working | duration }}</span
+                ><span>{{ a.tokens ? (a.tokens | tokens) : '–' }}</span
+                ><span>{{ a.cost != null ? (a.cost | money) : '–' }}</span>
               </div>
             }
             @if (byModel().length) {
@@ -118,8 +125,8 @@ const W = 600,
               @for (m of byModel(); track m.name) {
                 <div class="ps-row">
                   <span>{{ m.name }}</span><span class="mu">{{ m.tasks }} {{ m.tasks === 1 ? 'task' : 'tasks' }}</span
-                  ><span></span><span>{{ m.tokens ? tok(m.tokens) : '–' }}</span
-                  ><span>{{ m.cost != null ? money(m.cost) : '–' }}</span>
+                  ><span></span><span>{{ m.tokens ? (m.tokens | tokens) : '–' }}</span
+                  ><span>{{ m.cost != null ? (m.cost | money) : '–' }}</span>
                 </div>
               }
             }
@@ -190,9 +197,9 @@ const W = 600,
                 ><b>{{ r.label }}</b></span
               ><span>{{ r.made || '–' }}</span
               ><span>{{ r.done || '–' }}</span
-              ><span>{{ r.tokens ? tok(r.tokens) : '–' }}</span
-              ><span>{{ r.cost ? money(r.cost) : '–' }}</span
-              ><span>{{ r.working ? dur(r.working) : '–' }}</span
+              ><span>{{ r.tokens ? (r.tokens | tokens) : '–' }}</span
+              ><span>{{ r.cost ? (r.cost | money) : '–' }}</span
+              ><span>{{ r.working ? (r.working | duration) : '–' }}</span
               ><span>{{ r.turns || '–' }}</span
               ><span>{{ r.tools || '–' }}</span>
             </div>
@@ -215,15 +222,15 @@ const W = 600,
           @for (r of rows(); track r.t.id) {
             <div class="ps-tr" (click)="store.open(r.t)">
               <span class="ps-name"
-                ><i class="ps-dot" [style.background]="color(r.t.status)"></i><b>{{ r.t.ticket }}</b>
+                ><i class="ps-dot" [style.background]="r.t.status | statusColour"></i><b>{{ r.t.ticket }}</b>
                 {{ r.t.title }}</span
               >
               <span>{{ r.t.agentLabel.replace(' CLI', '') }}</span>
-              <span>{{ dur((r.t.doneAt || now) - r.t.createdAt) }}</span>
-              <span>{{ r.u?.workingMs ? dur(r.u!.workingMs!) : '–' }}</span>
+              <span>{{ r.t.createdAt | elapsed: r.t.doneAt || now }}</span>
+              <span>{{ r.u?.workingMs ? (r.u!.workingMs! | duration) : '–' }}</span>
               <span>{{ r.u?.turns || '–' }}</span>
-              <span>{{ r.u?.totalTokens ? tok(r.u!.totalTokens!) : '–' }}</span>
-              <span>{{ r.u?.cost != null ? money(r.u!.cost!) : '–' }}</span>
+              <span>{{ r.u?.totalTokens ? (r.u!.totalTokens! | tokens) : '–' }}</span>
+              <span>{{ r.u?.cost != null ? (r.u!.cost! | money) : '–' }}</span>
             </div>
           } @empty {
             <div class="ps-tr"><span class="mu">No tasks in this workspace yet.</span></div>
@@ -271,7 +278,7 @@ export class ProjectStats {
   readonly anyCost = computed(() => this.rows().some((r) => r.u?.cost != null));
   readonly avgCycle = computed(() => {
     const d = this.tasks().filter((t) => t.status === 'DONE' && t.doneAt && t.doneAt > t.createdAt);
-    return d.length ? d.reduce((a, t) => a + (t.doneAt! - t.createdAt), 0) / d.length : null;
+    return d.length ? d.reduce((a, t) => a + (t.doneAt - t.createdAt), 0) / d.length : null;
   });
 
   readonly metrics = [
@@ -331,11 +338,11 @@ export class ProjectStats {
   readonly tableRows = computed(() => this.dayRows().slice(0, 45));
   private fmt(k: string, v: number) {
     return k === 'totalTokens'
-      ? this.tok(v)
+      ? tokens(v)
       : k === 'cost'
-        ? this.money(v)
+        ? money(v)
         : k === 'workingMs'
-          ? this.dur(v)
+          ? duration(v)
           : String(Math.round(v));
   }
   readonly ranges = [
@@ -495,24 +502,13 @@ export class ProjectStats {
     ]);
   });
 
-  private readonly palette: Record<string, string> = {
-    WORKING: '#5b86ff',
-    WAITING: '#d9b866',
-    DONE: '#7fb592',
-    ERROR: '#c98383',
-    STOPPED: '#6b6b6b',
-    IDLE: '#8a8a8a',
-  };
-  color(s: string) {
-    return this.palette[s] ?? '#6b6b6b';
-  }
   readonly statuses = computed(() => {
     const c = new Map<string, number>();
     for (const t of this.tasks()) c.set(t.status, (c.get(t.status) ?? 0) + 1);
     return [...c].map(([name, n]) => ({
       name: name.charAt(0) + name.slice(1).toLowerCase(),
       n,
-      color: this.color(name),
+      colour: statusColour(name),
     }));
   });
   private group(key: (t: TaskDto, u?: TaskUsageDto) => string | undefined) {
@@ -531,23 +527,4 @@ export class ProjectStats {
   }
   readonly byAgent = computed(() => this.group((t) => t.agentLabel));
   readonly byModel = computed(() => this.group((_, u) => u?.model));
-
-  tok(n: number) {
-    return n >= 1_000_000
-      ? (n / 1_000_000).toFixed(1) + 'M'
-      : n >= 1000
-        ? (n / 1000).toFixed(n >= 100_000 ? 0 : 1) + 'k'
-        : String(Math.round(n));
-  }
-  money(n: number) {
-    return '$' + n.toFixed(n < 1 ? 3 : 2);
-  }
-  dur(ms: number) {
-    const s = Math.max(0, Math.round(ms / 1000));
-    if (s < 60) return s + 's';
-    const m = Math.floor(s / 60);
-    if (m < 60) return m + 'm';
-    const h = Math.floor(m / 60);
-    return h < 48 ? h + 'h ' + String(m % 60).padStart(2, '0') + 'm' : Math.floor(h / 24) + 'd ' + (h % 24) + 'h';
-  }
 }

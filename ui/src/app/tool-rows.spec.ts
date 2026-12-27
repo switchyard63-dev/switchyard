@@ -12,7 +12,7 @@ import {
 import { ChatItemDto, DiffDto } from './types';
 
 const tool = (title: string, over: Partial<ChatItemDto> = {}) => aChatItem({ id: title, kind: 'tool', title, ...over });
-const diff = (path: string, isNew = false): DiffDto => ({ path, isNew, added: 1, removed: 0, lines: [] });
+const diff = (path: string, isNew = false): DiffDto => ({ path, isNew, line: 1, added: 1, removed: 0, lines: [] });
 const step = (it: ChatItemDto) => {
   const s = describeStep(it);
   return [s.k, s.verb, s.target];

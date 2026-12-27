@@ -60,6 +60,13 @@ describe('Documents', () => {
     expect(bridge.callsTo('attachments')).toEqual([{ taskId: 't7' }]);
   });
 
+  it('says how old and how big each file is', async () => {
+    const threeDaysAgo = Date.now() - 3 * 86_400_000;
+    bridge.answer('attachments', [{ ...sent, createdAt: threeDaysAgo }]);
+    await show();
+    expect(getByText(page, /3d ago · 2 KB/)).toBeTruthy();
+  });
+
   it('opens each kind of file with its own request', async () => {
     bridge
       .answer('attachments', [sent])

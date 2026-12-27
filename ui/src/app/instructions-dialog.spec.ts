@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
-import { anAppState } from '../testing/fixtures';
+import { anAppState, aRepo } from '../testing/fixtures';
 import { Bridge } from './bridge';
 import { InstructionsDialog } from './dialogs';
 import { Store } from './store';
@@ -12,7 +12,7 @@ describe('InstructionsDialog', () => {
   let fixture: ComponentFixture<InstructionsDialog>;
   let page: HTMLElement;
 
-  const repo = (id: string, name: string) => ({ id, name, path: '/' + name, defaultBranch: 'main', instructions: '' });
+  const repo = (id: string, name: string) => aRepo({ id, name });
 
   beforeEach(async () => {
     const state = anAppState({
