@@ -9,13 +9,13 @@ export interface Rgba {
   a: number;
 }
 export interface Colours {
-  parse(css: string): Rgba;
-  over(top: Rgba, under: Rgba): Rgba;
-  contrast(one: Rgba, two: Rgba): number;
+  parse: (css: string) => Rgba;
+  over: (top: Rgba, under: Rgba) => Rgba;
+  contrast: (one: Rgba, two: Rgba) => number;
   /** What is behind the contents of an element, with every see-through layer mixed in. */
-  behind(el: Element | null): Rgba;
+  behind: (el: Element | null) => Rgba;
   /** A short way to find an element again when a check names it. */
-  name(el: Element): string;
+  name: (el: Element) => string;
 }
 declare global {
   interface Window {
