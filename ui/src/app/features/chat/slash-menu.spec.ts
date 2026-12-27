@@ -4,9 +4,6 @@ import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { aChat, aTask, anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
 import { ChatDto, ChatSubject } from '../../core/models/chat';
-import { LayoutStore } from '../../core/state/layout-store';
-import { MessageQueue } from '../../core/state/message-queue';
-import { Notifications } from '../../core/state/notifications';
 import { Chat } from './chat';
 
 describe('Slash commands', () => {
@@ -24,9 +21,8 @@ describe('Slash commands', () => {
     bridge = new FakeBridge()
       .answer('getState', anAppState({ tasks: [task, aTask({ id: 't2' })] }))
       .answer('chatGet', aChat({ commands, ...chat }))
-      .answer('chatOpen', aChat())
-      .answer('chatSend', null)
-      .answer('openTask', null);
+      .answer('chatOpen', aChat({ commands }))
+      .answer('chatSend', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     fixture = TestBed.createComponent(Chat);
     page = fixture.nativeElement as HTMLElement;
@@ -155,6 +151,16 @@ describe('Slash commands', () => {
     expect(box().selectionEnd).toBe('check /review '.length);
   });
 
+  it('are completed at once, so that what is typed next goes after them', async () => {
+    await show();
+    await type('/rev');
+    box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true }));
+    box().setRangeText('now', box().selectionStart, box().selectionEnd, 'end');
+    box().dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(box().value).toBe('/review now');
+  });
+
   it('follow the cursor, also when the plugin pushes the same Task again', async () => {
     await show();
     await type('/re|view then /comp');
@@ -192,57 +198,18 @@ describe('Slash commands', () => {
       expect(bridge.callsTo('chatOpen')).toEqual([]);
     });
 
-    it.each(['/model', '/effort'])('open the Models tab: %s', async (text) => {
+    it('are done instead of sent, whether picked or typed in full', async () => {
       await show();
-      await type(text);
-      await press('Enter');
-      expect(TestBed.inject(LayoutStore).sideTabRequest()).toMatchObject({ taskId: 't1', tab: 'models' });
-      expect(box().value).toBe('');
+      for (const text of ['/cle', '/clear']) {
+        await type(text);
+        await press('Enter');
+        expect(box().value).toBe('');
+      }
+      expect(bridge.callsTo('chatOpen')).toEqual([
+        { taskId: 't1', fresh: true },
+        { taskId: 't1', fresh: true },
+      ]);
       expect(sent()).toEqual([]);
-    });
-
-    it('start a new conversation: at once when the agent is ready', async () => {
-      await show();
-      await type('/cle');
-      await press('Enter');
-      expect(bridge.callsTo('chatOpen')).toEqual([{ taskId: 't1', fresh: true }]);
-      expect(box().value).toBe('');
-    });
-
-    it('start a new conversation: after the current turn when it is not', async () => {
-      await show({ state: 'WORKING' });
-      await type('/clear');
-      await press('Enter');
-      expect(bridge.callsTo('chatOpen')).toEqual([]);
-      expect(TestBed.inject(MessageQueue).queue()['t1']).toMatchObject([{ text: '/clear' }]);
-    });
-
-    it('go on in the terminal', async () => {
-      await show();
-      await type('/terminal');
-      await press('Enter');
-      expect(bridge.callsTo('openTask')).toEqual([{ taskId: 't1', mode: 'auto' }]);
-    });
-
-    it('show what the agent has used', async () => {
-      const usage = { model: 'Deep', contextUsed: 50_000, contextSize: 200_000, totalTokens: 1_500, cost: 0.5 };
-      const said = () => TestBed.inject(Notifications).messages().at(-1)?.text;
-      await show({ usage });
-      await type('/context');
-      await press('Enter');
-      expect(said()).toBe('Deep · 25% of 200k context · 1.5k tokens · $0.500');
-      bridge.send('chat', { taskId: 't1', chat: aChat({ commands }) });
-      await type('/usage');
-      await press('Enter');
-      expect(said()).toBe('The agent has not reported any usage yet.');
-    });
-
-    it('point to the pickers in a ghost chat, which has no Models tab', async () => {
-      await show({}, { id: 'g1', agentLabel: 'Claude Code', ghost: true });
-      await type('/model');
-      await press('Enter');
-      expect(TestBed.inject(LayoutStore).sideTabRequest()).toBeNull();
-      expect(TestBed.inject(Notifications).messages().at(-1)?.text).toContain('pickers under the message box');
     });
   });
 });

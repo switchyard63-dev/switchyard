@@ -363,10 +363,12 @@ test('attachments and queued messages are reached and taken out with the keys', 
   await press(page, 'Shift+Tab');
   await expect(composer.getByRole('button', { name: 'Remove from the queue' })).toBeFocused();
   await press(page, 'Enter');
+  await expect(composer.getByRole('listitem')).toHaveCount(2);
   await expect(box).toBeFocused();
   await press(page, 'Shift+Tab');
   await expect(composer.getByRole('button', { name: 'Remove plan.pdf' })).toBeFocused();
   await press(page, 'Space');
+  await expect(composer.getByRole('listitem')).toHaveCount(1);
   await expect(box).toBeFocused();
   await press(page, 'Shift+Tab');
   await expect(composer.getByRole('button', { name: 'Remove File notes.txt' })).toBeFocused();

@@ -1,8 +1,6 @@
 import {
   Component,
   ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -49,7 +47,6 @@ let composers = 0;
   styleUrl: './composer.css',
 })
 export class Composer {
-  private readonly injector = inject(Injector);
   private readonly attachments = inject(Attachments);
   private readonly chats = inject(ChatStore);
   private readonly drafts = inject(DraftStore);
@@ -145,15 +142,8 @@ export class Composer {
     this.write(text);
     this.chosen.set(0);
     this.cursor.set(cursor);
-    afterNextRender(
-      {
-        write: () => {
-          this.focusBox();
-          this.box().nativeElement.setSelectionRange(cursor, cursor);
-        },
-      },
-      { injector: this.injector },
-    );
+    this.focusBox();
+    this.box().nativeElement.setSelectionRange(cursor, cursor);
   }
 
   protected paste(e: ClipboardEvent): void {
@@ -174,6 +164,7 @@ export class Composer {
     if (!this.canSend() || this.ranOwnCommand()) return;
     const chatId = this.chatId(); // the Task can change while the message is on its way
     const message = this.drafts.takeMessage(chatId);
+    this.showText();
     const text = [message.text.trim(), ...message.pastes.map(asBlock)].filter(Boolean).join('\n\n');
     for (const f of message.files) if (f.mime.startsWith('image/')) this.chats.setThumb(chatId, f.name, f.url);
     const images = message.files.map(({ name, mime, url }) => ({ name, mime, data: url.slice(url.indexOf(',') + 1) }));
@@ -204,5 +195,12 @@ export class Composer {
 
   private write(text: string): void {
     this.drafts.change(this.chatId(), () => ({ text }));
+    this.showText();
+  }
+
+  /** Puts the draft in the box without waiting for the next render, or a key pressed before it would bring the old text back. */
+  private showText(): void {
+    const box = this.box().nativeElement;
+    if (box.value !== this.text()) box.value = this.text();
   }
 }

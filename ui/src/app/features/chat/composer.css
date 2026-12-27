@@ -15,7 +15,7 @@
   outline: 2px solid var(--focus);
   outline-offset: -1px;
 }
-/* An unseen copy of the text sits in the same place as the box and gives it its height, so nothing has to be measured. */
+/* An unseen copy of the text, or of the placeholder, sits in the same place as the box and gives it its height, so nothing has to be measured. */
 .field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -47,8 +47,11 @@ textarea {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 12.5px;
   font-size: 11.5px;
+}
+.sp {
+  flex: 1;
 }
 .foot button {
   flex: none;

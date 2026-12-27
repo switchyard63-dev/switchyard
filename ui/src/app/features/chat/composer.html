@@ -4,7 +4,7 @@
     <sy-slash-menu [menuId]="menuId" [commands]="slash()" [active]="active()" (picked)="pick($event)" />
   }
   <sy-queued-messages [chatId]="chatId()" (left)="focusBox()" />
-  <div class="field" [attr.data-text]="text()">
+  <div class="field" [attr.data-text]="text() || placeholder()">
     <textarea
       #box
       role="combobox"
@@ -27,6 +27,7 @@
   </div>
   <div class="foot">
     <sy-chat-usage [task]="task()" />
+    <span class="sp"></span>
     <button
       class="ghost"
       title="Attach any files (or drop or paste them)"
