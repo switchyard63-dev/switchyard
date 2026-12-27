@@ -36,6 +36,14 @@
             "development": { "buildTarget": "switchyard:build:development" }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "switchyard:build:development",
+            "tsConfig": "tsconfig.spec.json",
+            "setupFiles": ["src/testing/setup.ts"]
+          }
         }
       }
     }
