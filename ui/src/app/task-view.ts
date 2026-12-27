@@ -12,6 +12,8 @@ import { ReplyOrder } from './reply-order';
 import { DurationPipe } from './shared/format/duration';
 import { Stats } from './stats';
 import { Subagents } from './subagents';
+import { LayoutStore } from './core/state/layout-store';
+import { Navigation } from './core/state/navigation';
 import { Store } from './store';
 import { ChatItemDto, CommentDto, FileProgressDto, RepoChangesDto, TaskDto } from './types';
 
@@ -95,7 +97,7 @@ type SideTab = (typeof SIDE_TABS)[number];
           <button
             class="pri"
             title="Review the changes and push them for a merge request"
-            (click)="store.view.set('reviews')"
+            (click)="navigation.goTo('reviews')"
           >
             Review and push
           </button>
@@ -511,6 +513,8 @@ type SideTab = (typeof SIDE_TABS)[number];
 })
 export class TaskView {
   readonly store = inject(Store);
+  private readonly layout = inject(LayoutStore);
+  protected readonly navigation = inject(Navigation);
   private readonly notifications = inject(Notifications);
   private readonly preferences = inject(Preferences);
   readonly task = input.required<TaskDto>();
@@ -518,7 +522,7 @@ export class TaskView {
   readonly compact = input(false);
   readonly side = signal(false);
   showSide() {
-    return this.compact() ? this.side() : this.store.sidebar();
+    return this.compact() ? this.side() : this.layout.sidePanel();
   }
   private readonly taskId = computed(() => this.task().id);
   // Emptied when the Task changes, so one Task's data never stands in for another's while that loads.
@@ -647,10 +651,10 @@ export class TaskView {
       this.fpTimer = setTimeout(() => void this.loadFileProg(), 350); // shows its own error
     });
     effect(() => {
-      const r = this.store.sideTab();
+      const r = this.layout.sideTabRequest();
       if (r && r.taskId === this.task().id) {
         this.tab.set(r.tab);
-        this.store.sideTab.set(null);
+        this.layout.sideTabDone();
       }
     });
     effect(() => {
@@ -880,6 +884,6 @@ export class TaskView {
     const r = await this.store.run('discardTask', { taskId });
     this.discarding.update((id) => (id === taskId ? null : id));
     // undefined means it failed: run() has shown the error, and the Task is still there.
-    if (r !== undefined && this.task().id === taskId) this.store.view.set('board');
+    if (r !== undefined && this.task().id === taskId) this.navigation.goTo('board');
   }
 }

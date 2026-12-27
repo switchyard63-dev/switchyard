@@ -3,6 +3,7 @@ import { Notifications } from './core/state/notifications';
 import { AgentId, Preferences } from './core/state/preferences';
 import { DialogShell } from './dialog-shell';
 import { Choice, Segmented } from './shared/ui/segmented';
+import { Navigation } from './core/state/navigation';
 import { Store } from './store';
 import { PlanDto } from './types';
 
@@ -163,6 +164,7 @@ import { PlanDto } from './types';
 })
 export class NewTaskDialog {
   readonly store = inject(Store);
+  private readonly navigation = inject(Navigation);
   protected readonly agents: readonly Choice<'copilot' | 'claude'>[] = [
     { id: 'copilot', label: 'GitHub Copilot CLI', note: 'Uses your Copilot Enterprise login' },
     { id: 'claude', label: 'Claude Code', note: 'Uses your Claude sign-in' },
@@ -350,7 +352,7 @@ export class NewTaskDialog {
       const r = await this.store.bridge.call('createTask', { ...this.payload(), start: true });
       const t = this.store.state()?.tasks.find((x) => x.id === r.taskId);
       this.shell().close();
-      if (t) this.store.open(t);
+      if (t) this.navigation.openTask(t.id);
     } catch (e) {
       this.error.set((e as Error).message);
     }

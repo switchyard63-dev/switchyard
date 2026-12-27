@@ -16,6 +16,7 @@ import { Clock } from './core/state/clock';
 import { ChatDraft, DraftStore } from './core/state/draft-store';
 import { Notifications } from './core/state/notifications';
 import { Preferences } from './core/state/preferences';
+import { LayoutStore } from './core/state/layout-store';
 import { Store } from './store';
 import { ImagePreview } from './image-preview';
 import { MdView } from './md-view';
@@ -676,6 +677,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
 })
 export class Chat {
   readonly store = inject(Store);
+  private readonly layout = inject(LayoutStore);
   private readonly notifications = inject(Notifications);
   private readonly host = inject(ElementRef);
   readonly task = input.required<ChatSubject>();
@@ -944,7 +946,7 @@ export class Chat {
           this.notifications.info('Use the model and effort pickers under the message box.');
           return true;
         }
-        this.store.sideTab.set({ taskId: id, tab: 'models' });
+        this.layout.requestSideTab(id, 'models');
         return true;
       case 'clear':
       case 'new':

@@ -4,6 +4,7 @@ import { MoneyPipe } from './shared/format/money';
 import { RelativeTimePipe } from './shared/format/relative-time';
 import { StatusColourPipe } from './shared/format/status-colour';
 import { TokensPipe } from './shared/format/tokens';
+import { Navigation } from './core/state/navigation';
 import { Store } from './store';
 import { ChatDto, ChatItemDto, TaskDto } from './types';
 
@@ -41,7 +42,7 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
 
         <div class="db-grid">
           @for (c of cards(); track c.t.id) {
-            <article class="db-card" [class.need]="c.ask" (click)="store.open(c.t)">
+            <article class="db-card" [class.need]="c.ask" (click)="navigation.openTask(c.t.id)">
               <header>
                 <i
                   class="ps-dot"
@@ -128,6 +129,7 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
 })
 export class Dashboard {
   readonly store = inject(Store);
+  protected readonly navigation = inject(Navigation);
   readonly now = inject(Clock).forAges(() => this.active().length > 0);
 
   constructor() {

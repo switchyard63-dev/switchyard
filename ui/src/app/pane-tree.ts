@@ -1,25 +1,28 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { LayoutStore } from './core/state/layout-store';
+import { Navigation } from './core/state/navigation';
 import { Store } from './store';
+import { DraggableTask, TaskDrag } from './task-drag';
 import { TaskView } from './task-view';
-import { TreeNode, Zone, previewStyle } from './layouts';
+import { TreeNode, previewStyle } from './layouts';
 
 /** One node of the tiling tree: a task pane, or a split of two nodes with a draggable divider. */
 @Component({
   selector: 'sy-node',
-  imports: [TaskView],
+  imports: [DraggableTask, TaskView],
   host: { style: 'display:flex;flex:1;min-width:0;min-height:0' },
   template: ` @if (leafId(); as id) {
       <div
         class="pane"
         [attr.data-pane]="id"
-        [class.focus]="multi() && store.focus() === id"
-        (mousedown)="store.focusPane(id)"
+        [class.focus]="multi() && layout.focused() === id"
+        (mousedown)="layout.focus(id)"
       >
         @if (multi()) {
           <div
             class="phead"
             title="Drag to move this task. Drop on an edge of another pane to split it."
-            (pointerdown)="store.press($event, id)"
+            [syDraggableTask]="id"
           >
             <span class="grip">⋮⋮</span><span class="pt">{{ task()?.ticket }}</span
             ><span class="sp"></span>
@@ -27,7 +30,7 @@ import { TreeNode, Zone, previewStyle } from './layouts';
               class="ghost"
               (pointerdown)="$event.stopPropagation()"
               title="Remove this task from the pane (it keeps running)"
-              (click)="store.closePane(id)"
+              (click)="navigation.closePane(id)"
             >
               ×
             </button>
@@ -42,7 +45,7 @@ import { TreeNode, Zone, previewStyle } from './layouts';
       </div>
     } @else if (split(); as s) {
       <div class="tsplit" [class.col]="s.dir === 'v'" #host>
-        <div class="tchild" [style.flex]="s.ratio + ' 1 0'">
+        <div class="tchild" [style.flex]="ratio() + ' 1 0px'">
           <sy-node [node]="s.a" [path]="path() + 'a'" [multi]="multi()" />
         </div>
         <div
@@ -50,16 +53,20 @@ import { TreeNode, Zone, previewStyle } from './layouts';
           [class.col]="s.dir === 'v'"
           (pointerdown)="down($event)"
           (pointermove)="move($event, s.dir, host)"
-          (pointerup)="up($event)"
+          (pointerup)="up()"
+          (pointercancel)="up()"
         ></div>
-        <div class="tchild" [style.flex]="1 - s.ratio + ' 1 0'">
+        <div class="tchild" [style.flex]="1 - ratio() + ' 1 0px'">
           <sy-node [node]="s.b" [path]="path() + 'b'" [multi]="multi()" />
         </div>
       </div>
     }`,
 })
 export class PaneNode {
-  readonly store = inject(Store);
+  private readonly store = inject(Store);
+  protected readonly layout = inject(LayoutStore);
+  protected readonly navigation = inject(Navigation);
+  private readonly drag = inject(TaskDrag);
   readonly node = input.required<TreeNode>();
   readonly path = input('');
   readonly multi = input(false);
@@ -73,22 +80,36 @@ export class PaneNode {
     return n.t === 'split' ? n : null;
   });
   readonly task = computed(() => this.store.tasks().find((t) => t.id === this.leafId()) ?? null);
-  readonly hint = computed<Zone | null>(() => {
-    const h = this.store.dropHint();
+  readonly hint = computed(() => {
+    const h = this.drag.dropHint();
     return h && h.leaf === this.leafId() ? h.zone : null;
   });
   style = previewStyle;
 
+  /** The divider being dragged, and where it has got to. Saved when the drag ends, not on every movement. */
+  private readonly resize = signal<{ ratio: number | null } | null>(null);
+  protected readonly ratio = computed(() => this.resize()?.ratio ?? this.split()?.ratio ?? 0.5);
+
+  constructor() {
+    // One side can close while the divider is held. This component then shows the other side, and may be a split again later.
+    effect(() => {
+      if (!this.split()) this.resize.set(null);
+    });
+  }
+
   down(e: PointerEvent) {
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    (e.target as HTMLElement).setPointerCapture(e.pointerId); // the browser lets go by itself when the button is released
+    this.resize.set({ ratio: null });
   }
   move(e: PointerEvent, dir: 'h' | 'v', host: HTMLElement) {
-    if (!(e.target as HTMLElement).hasPointerCapture(e.pointerId)) return;
+    if (!this.resize()) return;
     const b = host.getBoundingClientRect();
     const r = dir === 'h' ? (e.clientX - b.left) / b.width : (e.clientY - b.top) / b.height;
-    this.store.setRatio(this.path(), Math.min(0.85, Math.max(0.15, r)));
+    this.resize.set({ ratio: Math.min(0.85, Math.max(0.15, r)) });
   }
-  up(e: PointerEvent) {
-    (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+  up() {
+    const ratio = this.resize()?.ratio;
+    this.resize.set(null);
+    if (ratio !== undefined && ratio !== null) this.layout.setRatio(this.path(), ratio);
   }
 }

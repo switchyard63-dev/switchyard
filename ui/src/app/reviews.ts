@@ -3,6 +3,7 @@ import { Changes } from './changes';
 import { STATUS_NAME, statusCounts, totals } from './change-groups';
 import { Notifications } from './core/state/notifications';
 import { ReplyOrder } from './reply-order';
+import { LayoutStore } from './core/state/layout-store';
 import { Store } from './store';
 import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
 
@@ -27,7 +28,7 @@ import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
         <div class="empty">No open tasks to review.</div>
       }
       @for (t of tasks(); track t.id) {
-        <div class="rvw" [class.on]="t.id === store.selectedTaskId()">
+        <div class="rvw" [class.on]="t.id === layout.focused()">
           <div class="rvw-h">
             <div>
               <b>{{ t.ticket }} {{ t.title }}</b>
@@ -135,12 +136,13 @@ import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
 })
 export class Reviews {
   readonly store = inject(Store);
+  protected readonly layout = inject(LayoutStore);
   private readonly notifications = inject(Notifications);
   readonly tasks = computed(() =>
     this.store
       .tasks()
       .filter((t) => t.repos.length && t.status !== 'DONE')
-      .sort((a, b) => Number(b.id === this.store.selectedTaskId()) - Number(a.id === this.store.selectedTaskId())),
+      .sort((a, b) => Number(b.id === this.layout.focused()) - Number(a.id === this.layout.focused())),
   );
   readonly changes = signal<Record<string, RepoChangesDto[]>>({});
   /** One single-repo list per task and repo, so each repo block can show its files in the chosen layout. Kept stable between refreshes. */

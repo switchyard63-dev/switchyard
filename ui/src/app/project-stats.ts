@@ -5,6 +5,7 @@ import { DurationPipe, ElapsedPipe, duration } from './shared/format/duration';
 import { MoneyPipe, money } from './shared/format/money';
 import { StatusColourPipe, statusColour } from './shared/format/status-colour';
 import { TokensPipe, tokens } from './shared/format/tokens';
+import { Navigation } from './core/state/navigation';
 import { Store } from './store';
 import { TaskDto, TaskUsageDto } from './types';
 
@@ -228,7 +229,7 @@ const W = 600,
             ><span>Cost</span>
           </div>
           @for (r of rows(); track r.t.id) {
-            <div class="ps-tr" (click)="store.open(r.t)">
+            <div class="ps-tr" (click)="navigation.openTask(r.t.id)">
               <span class="ps-name"
                 ><i class="ps-dot" [style.background]="r.t.status | statusColour"></i><b>{{ r.t.ticket }}</b>
                 {{ r.t.title }}</span
@@ -255,6 +256,7 @@ const W = 600,
 })
 export class ProjectStats {
   readonly store = inject(Store);
+  protected readonly navigation = inject(Navigation);
   readonly W = W;
   readonly H = H;
   /** A finished Task's age stands still. */

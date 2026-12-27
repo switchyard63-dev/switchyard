@@ -13,19 +13,6 @@ import { GhostStore } from './core/state/ghost-store';
 import { MessageQueue, QueuedMsg } from './core/state/message-queue';
 import { Pin, PinStore } from './core/state/pin-store';
 import { Requests } from './core/state/requests';
-import {
-  MAX_PANES,
-  zoneAt,
-  TreeNode,
-  Zone,
-  leaf,
-  leaves,
-  mapLeaf,
-  prune,
-  removeLeaf,
-  setRatioAt,
-  swapLeaves,
-} from './layouts';
 
 export type Dialog = null | 'newTask' | 'workspace' | 'repo' | 'settings' | 'instructions';
 
@@ -43,7 +30,6 @@ export class Store {
   private readonly ghostStore = inject(GhostStore);
 
   readonly state = this.app.state;
-  readonly selectedTaskId = signal<string | null>(null);
   readonly dialog = signal<Dialog>(null);
   /** Repo to show first when the instructions dialog opens. */
   readonly instrRepo = signal<string | null>(null);
@@ -60,8 +46,6 @@ export class Store {
   wantThumb(taskId: string, name: string) {
     return this.chatStore.wantThumb(taskId, name);
   }
-  /** Asks a task's side panel to show a tab (used by the /model command). */
-  readonly sideTab = signal<{ taskId: string; tab: 'models' | 'repos' } | null>(null);
   // Kept for callers not moved over yet; ticket 19 removes them with this store. New code injects Notifications or Preferences.
   readonly toast = computed(() => this.notifications.current()?.text ?? '');
   readonly changesView = this.preferences.changesView;
@@ -76,29 +60,8 @@ export class Store {
   setToolView(v: ToolView) {
     this.preferences.setToolView(v);
   }
-  readonly view = signal<'board' | 'task' | 'stats' | 'dash' | 'ghost' | 'reviews'>('board');
-  readonly ghostId = this.ghostStore.currentId;
-  readonly ghostAgent = this.ghostStore.agent;
-  readonly ghosts = this.ghostStore.ghosts;
-  readonly ghostCurrent = this.ghostStore.current;
-  setGhostAgent(agent: GhostDto['agent']) {
-    this.ghostStore.useAgent(agent);
-  }
-  ghostTitle(g: GhostDto) {
-    return this.ghostStore.title(g);
-  }
   ghostChat(g: GhostDto) {
     return this.ghostStore.chatOf(g);
-  }
-  async newGhost() {
-    if (await this.ghostStore.create()) this.view.set('ghost');
-  }
-  openGhost(id: string) {
-    this.ghostStore.open(id);
-    this.view.set('ghost');
-  }
-  async closeGhost(id: string) {
-    if (await this.ghostStore.close(id)) this.view.set('board');
   }
   /** Usage per task (tokens, cost, time), recorded by the plugin across sessions and restarts. */
   readonly projectDaily = signal<Record<string, DailyUsageDto>>({});
@@ -111,7 +74,6 @@ export class Store {
     const u = await this.run('projectStats', {});
     if (u) this.projectUsage.set(u);
   }
-  readonly sidebar = signal(true);
   readonly chats = this.chatStore.chats;
   /** Public model specs from models.dev, fetched by the plugin on first use of the Models tab. */
   readonly catalog = signal<CatalogDto | null>(null);
@@ -126,17 +88,6 @@ export class Store {
       this.catalogLoading.set(false);
     }
   }
-  /** Task ids shown as tabs, in tab order. Closing a tab only hides it: the task and its agent keep running. */
-  readonly openIds = this.preferences.openTabs;
-  /** The tiling layout of the task view: a tree of panes. Null until a task is opened. */
-  readonly root = this.preferences.paneTree;
-  readonly layout = computed(() => leaves(this.root()).length);
-  /** The pane that has focus (a task id). Its task is the "selected" one. */
-  readonly focus = signal<string | null>(null);
-  /** Task being dragged (from the task list, a tab or a pane header) and where it would land. */
-  readonly dragging = signal<string | null>(null);
-  readonly dropHint = signal<{ leaf: string | null; zone: Zone } | null>(null);
-
   readonly workspace = this.app.workspace;
   readonly tasks = this.app.tasks;
   /** True when the agent is really asking something (a permission or a question). A finished reply only waits for your next message. */
@@ -162,13 +113,6 @@ export class Store {
     this.tasks().filter((t) => t.status === 'WORKING' || t.status === 'IDLE' || t.status === 'STOPPED'),
   );
   readonly done = computed(() => this.tasks().filter((t) => t.status === 'DONE'));
-  readonly openTasks = computed(() =>
-    this.openIds()
-      .map((id) => this.tasks().find((t) => t.id === id))
-      .filter((t): t is TaskDto => !!t),
-  );
-  readonly selected = computed<TaskDto | null>(() => this.tasks().find((t) => t.id === this.selectedTaskId()) ?? null);
-
   readonly queue = this.messages.queue;
   enqueue(taskId: string, text: string, images: QueuedMsg['images']) {
     this.messages.enqueue(taskId, text, images);
@@ -217,10 +161,6 @@ export class Store {
 
   setState(s: AppState) {
     this.app.receive(s);
-    const ids = new Set(s.tasks.map((t) => t.id));
-    const cur = this.root();
-    const pruned = prune(cur, (id) => ids.has(id));
-    if (pruned !== cur) this.setRoot(pruned);
   }
 
   loadChat(taskId: string) {
@@ -242,185 +182,5 @@ export class Store {
 
   say(msg: string) {
     this.notifications.info(msg);
-  }
-
-  open(t: TaskDto) {
-    if (this.justDragged()) return;
-    if (!this.openIds().includes(t.id)) this.setTabs([...this.openIds(), t.id]);
-    const root = this.root();
-    const shown = leaves(root);
-    if (!root || shown.length <= 1) this.setRoot(leaf(t.id));
-    else if (!shown.includes(t.id)) {
-      const at = shown.includes(this.focus() ?? '') ? this.focus()! : shown[0];
-      this.setRoot(mapLeaf(root, at, () => leaf(t.id)));
-    }
-    this.focus.set(t.id);
-    this.selectedTaskId.set(t.id);
-    this.view.set('task');
-  }
-
-  /** Whether another pane may be created for [dragged] (it may already be one of the panes). */
-  canSplit(dragged: string): boolean {
-    return leaves(this.root()).filter((x) => x !== dragged).length < MAX_PANES;
-  }
-
-  /**
-   * Drops task [id] on [target] (a pane, or null for the empty board). An edge zone splits that pane and puts the task on that side;
-   * the centre swaps with the pane's task if [id] is already shown, otherwise replaces it.
-   */
-  dropTask(id: string, target: string | null, zone: Zone) {
-    if (!this.openIds().includes(id)) this.setTabs([...this.openIds(), id]);
-    let root = this.root();
-    if (!root || target === null || !leaves(root).includes(target)) root = leaf(id);
-    else if (id !== target) {
-      const shown = leaves(root).includes(id);
-      if (zone === 'center') {
-        root = shown ? swapLeaves(root, id, target) : mapLeaf(root, target, () => leaf(id));
-      } else {
-        const without = shown ? removeLeaf(root, id)! : root;
-        const dir = zone === 'left' || zone === 'right' ? 'h' : 'v';
-        const first = zone === 'left' || zone === 'top';
-        root = mapLeaf(without, target, (l) => ({
-          t: 'split',
-          dir,
-          ratio: 0.5,
-          a: first ? leaf(id) : l,
-          b: first ? l : leaf(id),
-        }));
-      }
-    }
-    this.setRoot(root);
-    this.focus.set(id);
-    this.selectedTaskId.set(id);
-    this.view.set('task');
-  }
-
-  /** Takes a task out of the layout. The task and its tab stay. */
-  closePane(id: string) {
-    const root = removeLeaf(this.root(), id);
-    this.setRoot(root);
-    const next = leaves(root)[0] ?? null;
-    this.focus.set(next);
-    this.selectedTaskId.set(next);
-    if (!next) this.view.set('board');
-  }
-
-  focusPane(id: string) {
-    this.focus.set(id);
-    this.selectedTaskId.set(id);
-  }
-
-  setRatio(path: string, ratio: number) {
-    const root = this.root();
-    if (root) this.setRoot(setRatioAt(root, path, ratio));
-  }
-
-  readonly cursor = signal<{ x: number; y: number }>({ x: 0, y: 0 });
-  readonly tabOver = signal<string | null>(null);
-  private suppressUntil = 0;
-
-  /** Mouse-based drag (HTML5 drag-and-drop is unreliable inside the embedded browser). Starts after 6px of movement. */
-  press(e: PointerEvent, id: string) {
-    if (e.button !== 0) return;
-    const sx = e.clientX,
-      sy = e.clientY;
-    let active = false;
-    const move = (m: PointerEvent) => {
-      if (!active) {
-        if (Math.hypot(m.clientX - sx, m.clientY - sy) < 6) return;
-        active = true;
-        this.dragging.set(id);
-        document.body.classList.add('dragging-any');
-      }
-      this.cursor.set({ x: m.clientX, y: m.clientY });
-      this.hover(m.clientX, m.clientY, id);
-    };
-    const up = () => {
-      window.removeEventListener('pointermove', move, true);
-      window.removeEventListener('pointerup', up, true);
-      window.removeEventListener('pointercancel', cancel, true);
-      if (!active) return;
-      this.suppressUntil = Date.now() + 150; // the click that follows a drag must not open/select anything
-      const h = this.dropHint(),
-        over = this.tabOver();
-      if (h) this.dropTask(id, h.leaf, h.zone);
-      else if (over && over !== id && this.openIds().includes(id)) this.moveTab(id, over);
-      this.dragEnd();
-    };
-    const cancel = () => {
-      window.removeEventListener('pointermove', move, true);
-      window.removeEventListener('pointerup', up, true);
-      window.removeEventListener('pointercancel', cancel, true);
-      this.dragEnd();
-    };
-    window.addEventListener('pointermove', move, true);
-    window.addEventListener('pointerup', up, true);
-    window.addEventListener('pointercancel', cancel, true);
-  }
-
-  private hover(x: number, y: number, id: string) {
-    const el = document.elementFromPoint(x, y) as HTMLElement | null;
-    const tab = el?.closest('[data-tab]') as HTMLElement | null;
-    this.tabOver.set(tab ? tab.dataset['tab']! : null);
-    const pane = el?.closest('[data-pane]') as HTMLElement | null;
-    if (pane) {
-      const leafId = pane.dataset['pane']!;
-      if (leafId === id) {
-        this.dropHint.set(null);
-        return;
-      } // dropping a pane on itself does nothing
-      const r = pane.getBoundingClientRect();
-      const zone = zoneAt((x - r.left) / r.width, (y - r.top) / r.height, this.canSplit(id));
-      const cur = this.dropHint();
-      if (!cur || cur.leaf !== leafId || cur.zone !== zone) this.dropHint.set({ leaf: leafId, zone });
-    } else if (!tab && !this.root() && el?.closest('.body')) {
-      this.dropHint.set({ leaf: null, zone: 'center' });
-    } else if (this.dropHint()) this.dropHint.set(null);
-  }
-
-  /** True just after a drag ended, so the click it produces can be ignored. */
-  justDragged() {
-    return Date.now() < this.suppressUntil;
-  }
-
-  dragEnd() {
-    this.dragging.set(null);
-    this.dropHint.set(null);
-    this.tabOver.set(null);
-    document.body.classList.remove('dragging-any');
-  }
-
-  private setRoot(r: TreeNode | null) {
-    this.preferences.setPaneTree(r);
-  }
-
-  closeTab(id: string) {
-    const ids = this.openIds();
-    const i = ids.indexOf(id);
-    if (i < 0) return;
-    const rest = ids.filter((x) => x !== id);
-    this.setTabs(rest);
-    if (leaves(this.root()).includes(id)) this.setRoot(removeLeaf(this.root(), id));
-    if (this.selectedTaskId() === id) {
-      const next = leaves(this.root())[0] ?? rest[Math.min(i, rest.length - 1)];
-      this.selectedTaskId.set(next ?? null);
-      this.focus.set(next ?? null);
-      if (next && !this.root()) this.setRoot(leaf(next));
-      if (!next) this.view.set('board');
-    }
-  }
-
-  /** Moves the tab [id] to where [before] is. */
-  moveTab(id: string, before: string) {
-    if (id === before) return;
-    const ids = this.openIds().filter((x) => x !== id);
-    const at = ids.indexOf(before);
-    if (at < 0) return;
-    ids.splice(at, 0, id);
-    this.setTabs(ids);
-  }
-
-  private setTabs(ids: string[]) {
-    this.preferences.setOpenTabs(ids);
   }
 }

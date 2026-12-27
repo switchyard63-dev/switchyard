@@ -150,10 +150,14 @@ test.describe('Task tabs', () => {
 
   test('a screen reader finds the tabs, and only tabs, in the tab list', async ({ page }) => {
     const client = await page.context().newCDPSession(page);
-    const { nodes } = await client.send('Accessibility.getFullAXTree');
-    const list = nodes.find((n) => n.role?.value === 'tablist' && n.name?.value === 'Open Tasks');
-    const roles = (list?.childIds ?? []).map((id) => nodes.find((n) => n.nodeId === id)?.role?.value as unknown);
-    expect(roles).toEqual(['tab', 'tab', 'tab']);
+    // Chrome brings this tree up to date some time after the page, so one look can be too early.
+    await expect
+      .poll(async () => {
+        const { nodes } = await client.send('Accessibility.getFullAXTree');
+        const list = nodes.find((n) => n.role?.value === 'tablist' && n.name?.value === 'Open Tasks');
+        return (list?.childIds ?? []).map((id) => nodes.find((n) => n.nodeId === id)?.role?.value as unknown);
+      })
+      .toEqual(['tab', 'tab', 'tab']);
   });
 
   test('a tab still drags to a new place, and dragging does not open it', async ({ page }) => {

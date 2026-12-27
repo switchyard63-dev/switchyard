@@ -59,6 +59,8 @@ describe('the pane layout tree', () => {
     expect(prune(null, () => true)).toBeNull();
   });
 
+  it('is the same tree when no Task has gone', () => expect(prune(tree, () => true)).toBe(tree));
+
   it('never changes the tree it was given', () => {
     const before = structuredClone(tree);
     removeLeaf(tree, 'y');
