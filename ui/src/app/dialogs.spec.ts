@@ -31,7 +31,7 @@ async function show(dialog: Type<unknown>): Promise<void> {
   bridge = new FakeBridge().answer('getState', state);
   TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
   store = TestBed.inject(Store);
-  store.state.set(state);
+  store.setState(state);
   store.dialog.set('settings'); // which one does not matter here, only that closing clears it
   fixture = TestBed.createComponent(dialog);
   page = fixture.nativeElement as HTMLElement;

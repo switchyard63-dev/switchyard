@@ -1,0 +1,23 @@
+import { Service, inject } from '@angular/core';
+import { Bridge } from '../../bridge';
+import { CommandName, Req, Res } from '../../bridge-commands';
+import { Notifications } from './notifications';
+
+/** Sends commands to the plugin for callers that have nothing better to do with a failure than show it. */
+@Service()
+export class Requests {
+  private readonly bridge = inject(Bridge);
+  private readonly notifications = inject(Notifications);
+
+  /** Sends a command and shows its error, or [ok] when it worked. Undefined means it failed; it never rejects. */
+  async run<K extends CommandName>(type: K, payload: Req<K>, ok?: string): Promise<Res<K> | undefined> {
+    try {
+      const r = await this.bridge.call(type, payload);
+      if (ok) this.notifications.say(ok);
+      return r;
+    } catch (e) {
+      this.notifications.say((e as Error).message);
+      return undefined;
+    }
+  }
+}

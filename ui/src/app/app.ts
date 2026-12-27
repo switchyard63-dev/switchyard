@@ -155,7 +155,7 @@ import { WorkspaceDialog } from './workspace-dialog';
                   label="Agent for ghost chats"
                   [options]="ghostAgents"
                   [value]="store.ghostAgent()"
-                  (valueChange)="store.ghostAgent.set($event)"
+                  (valueChange)="store.setGhostAgent($event)"
                 />
               </div>
               @for (g of store.ghosts(); track g.id) {
