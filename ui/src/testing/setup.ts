@@ -31,4 +31,7 @@ if (!('showPopover' in HTMLElement.prototype))
     showPopover(this: HTMLElement) {
       this.style.display = 'block';
     },
+    hidePopover(this: HTMLElement) {
+      this.style.display = 'none';
+    },
   });

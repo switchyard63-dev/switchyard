@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { getByTitle } from '@testing-library/dom';
+import { getByRole, getByTitle } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { aTask } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
@@ -29,7 +29,7 @@ describe('The side panel width', () => {
   });
 
   const pointer = (type: string, clientX = 0) => grip.dispatchEvent(new PointerEvent(type, { clientX, pointerId: 1 }));
-  const width = () => grip.parentElement!.style.width;
+  const width = () => grip.closest('aside')!.style.width;
 
   it('follows the drag, and is saved once when it ends', async () => {
     pointer('pointerdown', 600);
@@ -54,5 +54,27 @@ describe('The side panel width', () => {
     await settle(fixture);
     expect(width()).toBe('392px');
     expect(localStorage.getItem(KEY)).toBe('392');
+  });
+
+  it('is a separator that the arrow keys move, and says how wide the panel is', async () => {
+    const edge = getByRole(fixture.nativeElement as HTMLElement, 'separator', { name: 'Side panel width' });
+    const press = async (key: string) => {
+      edge.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+      await settle(fixture);
+    };
+    expect(edge.tabIndex).toBe(0);
+    expect(edge.getAttribute('aria-valuenow')).toBe('400');
+    await press('ArrowLeft');
+    expect(width()).toBe('420px');
+    expect(localStorage.getItem(KEY)).toBe('420');
+    await press('ArrowRight');
+    await press('ArrowRight');
+    expect(edge.getAttribute('aria-valuenow')).toBe('380');
+    await press('Home');
+    expect(width()).toBe('300px');
+    await press('ArrowRight');
+    expect(edge.getAttribute('aria-valuenow')).toBe('300');
+    await press('End');
+    expect(edge.getAttribute('aria-valuenow')).toBe(edge.getAttribute('aria-valuemax'));
   });
 });

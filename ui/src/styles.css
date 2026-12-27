@@ -820,6 +820,9 @@ pre {
   z-index: 6;
   cursor: col-resize;
   position: relative;
+  touch-action: none;
+  /* It runs to the edge of the window, where a ring on the outside would be cut off. */
+  --focus-offset: -2px;
 }
 .tdiv.col {
   width: auto;

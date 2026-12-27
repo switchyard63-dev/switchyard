@@ -42,6 +42,10 @@
       </button>
     }
   }
+  @if (!compact()) {
+    <!-- A pane that shares the page has this in the bar it is dragged by. -->
+    <sy-pane-menu [task]="t" />
+  }
 </div>
 @if (designUrl()) {
   <div class="page">

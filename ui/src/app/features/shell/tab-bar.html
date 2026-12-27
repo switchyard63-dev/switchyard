@@ -34,6 +34,15 @@
       >
         <span [class]="'dot ' + statuses.dot(t)"></span><span class="tl">{{ t.ticket }}</span>
       </button>
+      @if (shown() === id && layout.openTasks().length > 1) {
+        <sy-menu-button
+          #menu
+          small
+          [label]="'Move ' + t.ticket"
+          [entries]="moves($index)"
+          (picked)="move(t.id, $event, menu)"
+        />
+      }
       <button
         class="x"
         title="Close tab (the task keeps running)"

@@ -1,16 +1,22 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { LayoutStore } from '../../core/state/layout-store';
-import { Navigation } from '../../core/state/navigation';
 import { AppStore } from '../../core/state/app-store';
 import { DraggableTask } from '../../core/state/draggable-task';
 import { TaskDrag } from '../../core/state/task-drag';
+import { Separator } from '../../shared/ui/separator';
+import { PaneCommands } from './pane-commands';
+import { PaneMenu } from './pane-menu';
 import { TaskView } from './task-view';
-import { LayoutNode, previewStyle } from '../../core/models/layout-node';
+import { LayoutNode, leaves, previewStyle } from '../../core/models/layout-node';
 
-/** One node of the tiling tree: a task pane, or a split of two nodes with a draggable divider. */
+/** The smallest and largest share of a split that its first side can have, in percent, so that both sides stay usable. */
+const LEAST = 15;
+const MOST = 85;
+
+/** One node of the tiling tree: a task pane, or a split of two nodes with a draggable divider between them. */
 @Component({
   selector: 'sy-node',
-  imports: [DraggableTask, TaskView],
+  imports: [DraggableTask, PaneMenu, Separator, TaskView],
   host: { style: 'display:flex;flex:1;min-width:0;min-height:0' },
   template: ` @if (leafId(); as id) {
       <div
@@ -27,12 +33,15 @@ import { LayoutNode, previewStyle } from '../../core/models/layout-node';
           >
             <span class="grip">⋮⋮</span><span class="pt">{{ task()?.ticket }}</span
             ><span class="sp"></span>
+            @if (task(); as t) {
+              <sy-pane-menu [task]="t" />
+            }
             <button
               class="ghost"
               (pointerdown)="$event.stopPropagation()"
               title="Remove this task from the pane (it keeps running)"
               [attr.aria-label]="'Remove ' + (task()?.ticket ?? 'this task') + ' from the pane'"
-              (click)="navigation.closePane(id)"
+              (click)="commands.close(id)"
             >
               ×
             </button>
@@ -53,6 +62,14 @@ import { LayoutNode, previewStyle } from '../../core/models/layout-node';
         <div
           class="tdiv"
           [class.col]="s.dir === 'v'"
+          [sySeparator]="percent()"
+          [min]="least"
+          [max]="most"
+          [step]="5"
+          unit="%"
+          [line]="s.dir === 'h' ? 'vertical' : 'horizontal'"
+          [attr.aria-label]="dividerLabel()"
+          (moved)="layout.setRatio(path(), $event / 100)"
           (pointerdown)="down($event)"
           (pointermove)="move($event, s.dir, host)"
           (pointerup)="up()"
@@ -67,7 +84,7 @@ import { LayoutNode, previewStyle } from '../../core/models/layout-node';
 export class PaneTree {
   private readonly app = inject(AppStore);
   protected readonly layout = inject(LayoutStore);
-  protected readonly navigation = inject(Navigation);
+  protected readonly commands = inject(PaneCommands);
   private readonly drag = inject(TaskDrag);
   readonly node = input.required<LayoutNode>();
   readonly path = input('');
@@ -91,6 +108,13 @@ export class PaneTree {
   /** The divider being dragged, and where it has got to. Saved when the drag ends, not on every movement. */
   private readonly resize = signal<{ ratio: number | null } | null>(null);
   protected readonly ratio = computed(() => this.resize()?.ratio ?? this.split()?.ratio ?? 0.5);
+  protected readonly percent = computed(() => Math.round(this.ratio() * 100));
+  protected readonly least = LEAST;
+  protected readonly most = MOST;
+  protected readonly dividerLabel = computed(() => {
+    const s = this.split();
+    return s && `Divider between ${this.tickets(s.a)} and ${this.tickets(s.b)}`;
+  });
 
   constructor() {
     // One side can close while the divider is held. This component then shows the other side, and may be a split again later.
@@ -107,11 +131,18 @@ export class PaneTree {
     if (!this.resize()) return;
     const b = host.getBoundingClientRect();
     const r = dir === 'h' ? (e.clientX - b.left) / b.width : (e.clientY - b.top) / b.height;
-    this.resize.set({ ratio: Math.min(0.85, Math.max(0.15, r)) });
+    this.resize.set({ ratio: Math.min(MOST / 100, Math.max(LEAST / 100, r)) });
   }
   up() {
     const ratio = this.resize()?.ratio;
     this.resize.set(null);
     if (ratio !== undefined && ratio !== null) this.layout.setRatio(this.path(), ratio);
+  }
+
+  private tickets(node: LayoutNode): string {
+    const tasks = this.app.tasks();
+    return leaves(node)
+      .map((id) => tasks.find((t) => t.id === id)?.ticket ?? 'a task')
+      .join(', ');
   }
 }
