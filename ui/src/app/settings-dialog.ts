@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Preferences } from './core/state/preferences';
 import { DialogShell } from './dialog-shell';
 import { Segmented } from './shared/ui/segmented';
 import { Store } from './store';
@@ -15,8 +16,8 @@ import { HookFileDto } from './types';
       class="themes"
       label="Theme"
       [options]="themes"
-      [value]="store.theme()"
-      (valueChange)="store.setTheme($event)"
+      [value]="preferences.theme()"
+      (valueChange)="preferences.setTheme($event)"
     />
     <div class="k">Commands in chat</div>
     <div class="bar">
@@ -24,8 +25,8 @@ import { HookFileDto } from './types';
         class="ps-seg"
         label="Command view"
         [options]="toolViews"
-        [value]="store.toolView()"
-        (valueChange)="store.setToolView($event)"
+        [value]="preferences.toolView()"
+        (valueChange)="preferences.setToolView($event)"
       />
     </div>
     <div class="sub">{{ toolViewTip() }}</div>
@@ -102,10 +103,11 @@ import { HookFileDto } from './types';
 })
 export class SettingsDialog {
   readonly store = inject(Store);
+  protected readonly preferences = inject(Preferences);
   protected readonly toolViews = TOOL_VIEWS.map(([id, label]) => ({ id, label }));
   protected readonly themes = THEMES.map((t) => ({ id: t.id, label: t.name, note: t.tip, swatch: t.swatch }));
   toolViewTip() {
-    return TOOL_VIEWS.find((v) => v[0] === this.store.toolView())?.[2] ?? '';
+    return TOOL_VIEWS.find((v) => v[0] === this.preferences.toolView())?.[2] ?? '';
   }
   claudeAcp = signal(this.store.state()?.hooks?.claudeAcp ?? '');
   claudeExe = signal(this.store.state()?.hooks?.claudeExe ?? 'claude');

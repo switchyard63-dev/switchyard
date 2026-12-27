@@ -12,6 +12,23 @@ export function leaves(n: TreeNode | null): string[] {
   return n.t === 'leaf' ? [n.id] : [...leaves(n.a), ...leaves(n.b)];
 }
 
+/** Whether [v], read from storage, is a layout this version can draw. */
+export function isPaneTree(v: unknown): v is TreeNode {
+  return isNode(v, 0) && leaves(v).length <= MAX_PANES;
+}
+
+function isNode(v: unknown, depth: number): v is TreeNode {
+  if (typeof v !== 'object' || v === null || depth >= 5) return false;
+  const n: Partial<Record<string, unknown>> = { ...v };
+  return n['t'] === 'leaf'
+    ? typeof n['id'] === 'string'
+    : n['t'] === 'split' &&
+        (n['dir'] === 'h' || n['dir'] === 'v') &&
+        typeof n['ratio'] === 'number' &&
+        isNode(n['a'], depth + 1) &&
+        isNode(n['b'], depth + 1);
+}
+
 /** The tree without leaf [id]; the sibling of a removed leaf takes the split's place. */
 export function removeLeaf(n: TreeNode | null, id: string): TreeNode | null {
   if (!n) return null;

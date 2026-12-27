@@ -13,10 +13,10 @@ export class Requests {
   async run<K extends CommandName>(type: K, payload: Req<K>, ok?: string): Promise<Res<K> | undefined> {
     try {
       const r = await this.bridge.call(type, payload);
-      if (ok) this.notifications.say(ok);
+      if (ok) this.notifications.info(ok);
       return r;
     } catch (e) {
-      this.notifications.say((e as Error).message);
+      this.notifications.error((e as Error).message);
       return undefined;
     }
   }

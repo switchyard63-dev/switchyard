@@ -3,7 +3,6 @@ import { ProjectStats } from './project-stats';
 import { Reviews } from './reviews';
 import {
   Component,
-  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -13,6 +12,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Clock } from './core/state/clock';
+import { Notifications } from './core/state/notifications';
 import { RelativeTimePipe } from './shared/format/relative-time';
 import { Store } from './store';
 import { PaneNode } from './pane-tree';
@@ -382,25 +383,24 @@ import { WorkspaceDialog } from './workspace-dialog';
         }
       }
     }
-    @if (store.toast()) {
-      <div #toast class="toast" popover="manual">{{ store.toast() }}</div>
+    @if (notifications.current(); as notice) {
+      <div #toast class="toast" popover="manual">{{ notice.text }}</div>
     }
   `,
 })
 export class App {
   readonly store = inject(Store);
   readonly query = signal('');
-  readonly now = signal(Date.now());
+  readonly notifications = inject(Notifications);
+  readonly now = inject(Clock).forAges(() => this.store.tasks().length > 0);
 
   private readonly toastBox = viewChild<ElementRef<HTMLElement>>('toast');
 
   constructor() {
-    const t = setInterval(() => this.now.set(Date.now()), 10_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(t));
     // As a popover it shows above an open dialog. Showing it again for each message puts it above a dialog opened since the last one.
     afterRenderEffect(() => {
       const box = this.toastBox()?.nativeElement;
-      if (!box || !this.store.toast()) return;
+      if (!box || !this.notifications.current()) return;
       box.hidePopover();
       box.showPopover();
     });

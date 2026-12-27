@@ -127,7 +127,8 @@ describe('TaskView', () => {
     // Repeating timers only: settle() needs the real setTimeout.
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const bridge = new FakeBridge()
-      .answer('chatGet', { state: 'READY', sessionId: 's1', turnStartedAt: 0, error: null, items: [], commands: [] })
+      // The clock only ticks for an agent at work, and it is the clock that could be left running.
+      .answer('chatGet', { state: 'WORKING', sessionId: 's1', turnStartedAt: 0, error: null, items: [], commands: [] })
       .answer('getChanges', [])
       .answer('getComments', [])
       .answer('fileProgress', null);
@@ -139,7 +140,7 @@ describe('TaskView', () => {
       fixture.componentRef.setInput('task', aTask());
       await settle(fixture);
       expect(getByRole(fixture.nativeElement, 'heading', { name: 'TB-1 Add login' })).toBeTruthy();
-      expect(getByRole(fixture.nativeElement, 'button', { name: 'Send' })).toBeTruthy();
+      expect(getByRole(fixture.nativeElement, 'button', { name: 'Stop' })).toBeTruthy();
       expect(vi.getTimerCount()).toBeGreaterThan(before);
       fixture.destroy();
     }

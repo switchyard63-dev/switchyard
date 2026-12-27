@@ -2,6 +2,9 @@ import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, s
 import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import { Changes } from './changes';
 import { Chat } from './chat';
+import { Clock } from './core/state/clock';
+import { Notifications } from './core/state/notifications';
+import { DEFAULT_PANEL_WIDTH, Preferences } from './core/state/preferences';
 import { DialogShell } from './dialog-shell';
 import { Documents } from './documents';
 import { Models } from './models';
@@ -124,7 +127,7 @@ type SideTab = (typeof SIDE_TABS)[number];
           (pointermove)="gripMove($event)"
           (pointerup)="gripUp($event)"
           (pointercancel)="gripUp($event)"
-          (dblclick)="setW(392)"
+          (dblclick)="resetW()"
         ></div>
         <div class="rt">
           <div
@@ -508,6 +511,8 @@ type SideTab = (typeof SIDE_TABS)[number];
 })
 export class TaskView {
   readonly store = inject(Store);
+  private readonly notifications = inject(Notifications);
+  private readonly preferences = inject(Preferences);
   readonly task = input.required<TaskDto>();
   /** In a split pane the side panel starts closed and the header wraps. */
   readonly compact = input(false);
@@ -526,7 +531,13 @@ export class TaskView {
     const known = SIDE_TABS.find((t) => t === tab);
     if (known) this.tab.set(known);
   }
-  private readonly now = signal(Date.now());
+  /** Whether a step is being timed. The time left only shrinks while one is. */
+  private readonly stepRunning = computed(() =>
+    (this.store.chats()[this.task().id]?.items ?? []).some(
+      (i) => i.kind === 'plan' && i.entries.some((e) => e.status === 'in_progress' && e.startedAt),
+    ),
+  );
+  private readonly now = inject(Clock).everySecond(this.stepRunning);
   readonly prog = computed(() => {
     const chat = this.store.chats()[this.task().id];
     const plan = (chat?.items ?? []).find((i: ChatItemDto) => i.kind === 'plan');
@@ -628,11 +639,7 @@ export class TaskView {
   }
 
   constructor() {
-    const tick = setInterval(() => this.now.set(Date.now()), 1000);
-    inject(DestroyRef).onDestroy(() => {
-      clearInterval(tick);
-      clearTimeout(this.fpTimer);
-    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.fpTimer));
     effect(() => {
       this.planKey();
       this.tab();
@@ -662,25 +669,16 @@ export class TaskView {
   unsent() {
     return this.comments().filter((c) => !c.sent).length;
   }
-  readonly panelW = signal(this.loadW());
+  readonly panelW = signal(this.preferences.panelWidth());
   private drag: { x: number; w: number } | null = null;
-  private loadW() {
-    try {
-      const n = Number(localStorage.getItem('switchyard.panelW'));
-      return n >= 300 && n <= 1000 ? n : 392;
-    } catch {
-      return 392;
-    }
-  }
   setW(w: number) {
     const max = Math.max(320, Math.min(1000, window.innerWidth - 420));
     const v = Math.round(Math.max(300, Math.min(max, w)));
     this.panelW.set(v);
-    try {
-      localStorage.setItem('switchyard.panelW', String(v));
-    } catch {
-      /* storage can be unavailable */
-    }
+  }
+  resetW() {
+    this.setW(DEFAULT_PANEL_WIDTH);
+    this.preferences.setPanelWidth(this.panelW());
   }
   gripDown(e: PointerEvent) {
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -691,6 +689,7 @@ export class TaskView {
     if (this.drag) this.setW(this.drag.w + (this.drag.x - e.clientX));
   }
   gripUp(e: PointerEvent) {
+    if (this.drag) this.preferences.setPanelWidth(this.panelW());
     this.drag = null;
     try {
       (e.target as HTMLElement).releasePointerCapture(e.pointerId);
@@ -860,7 +859,7 @@ export class TaskView {
   async send() {
     const r = await this.store.run('sendReview', { taskId: this.task().id });
     if (r)
-      this.store.say(
+      this.notifications.info(
         r.via === 'chat'
           ? 'Sent to the agent in the chat.'
           : 'Typed into the agent terminal. Press Enter there to send.',

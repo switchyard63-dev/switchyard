@@ -1,15 +1,16 @@
 import { DestroyRef, Service, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Bridge } from './bridge';
 import { CommandName, Req, Res } from './bridge-commands';
+import { Notifications } from './core/state/notifications';
+import { Preferences } from './core/state/preferences';
 import { ToolView } from './tool-rows';
-import { DEFAULT_THEME, THEME_KEY, ThemeId, isTheme } from './themes';
-import { CHANGE_VIEW_KEY, ChangeView, isChangeView } from './change-groups';
+import { ThemeId } from './themes';
+import { ChangeView } from './change-groups';
 import { AppState, CatalogDto, DailyUsageDto, GhostDto, TaskDto, TaskUsageDto } from './types';
 import { AppStore } from './core/state/app-store';
 import { ChatStore } from './core/state/chat-store';
 import { GhostStore } from './core/state/ghost-store';
 import { MessageQueue, QueuedMsg } from './core/state/message-queue';
-import { Notifications } from './core/state/notifications';
 import { Pin, PinStore } from './core/state/pin-store';
 import { Requests } from './core/state/requests';
 import {
@@ -35,6 +36,7 @@ export class Store {
   private readonly app = inject(AppStore);
   private readonly requests = inject(Requests);
   private readonly notifications = inject(Notifications);
+  private readonly preferences = inject(Preferences);
   private readonly chatStore = inject(ChatStore);
   private readonly messages = inject(MessageQueue);
   private readonly pinStore = inject(PinStore);
@@ -60,64 +62,19 @@ export class Store {
   }
   /** Asks a task's side panel to show a tab (used by the /model command). */
   readonly sideTab = signal<{ taskId: string; tab: 'models' | 'repos' } | null>(null);
-  readonly toast = this.notifications.toast;
-  /** How changed files are laid out, on the Changes tab and on the Reviews page. One choice for both, remembered in this browser. */
-  readonly changesView = signal<ChangeView>(Store.loadChangesView());
+  // Kept for callers not moved over yet; ticket 19 removes them with this store. New code injects Notifications or Preferences.
+  readonly toast = computed(() => this.notifications.current()?.text ?? '');
+  readonly changesView = this.preferences.changesView;
   setChangesView(v: ChangeView) {
-    this.changesView.set(v);
-    try {
-      localStorage.setItem(CHANGE_VIEW_KEY, v);
-    } catch {
-      /* storage can be unavailable */
-    }
+    this.preferences.setChangesView(v);
   }
-  private static loadChangesView(): ChangeView {
-    try {
-      const v = localStorage.getItem(CHANGE_VIEW_KEY);
-      if (isChangeView(v)) return v;
-    } catch {
-      /* storage can be unavailable */
-    }
-    return 'tree';
-  }
-  /** The colour theme. Chosen in Settings, remembered in this browser, and set on <html> so the stylesheet can switch. */
-  readonly theme = signal<ThemeId>(Store.loadTheme());
+  readonly theme = this.preferences.theme;
   setTheme(id: ThemeId) {
-    this.theme.set(id);
-    document.documentElement.setAttribute('data-theme', id);
-    try {
-      localStorage.setItem(THEME_KEY, id);
-    } catch {
-      /* storage can be unavailable */
-    }
+    this.preferences.setTheme(id);
   }
-  private static loadTheme(): ThemeId {
-    try {
-      const v = localStorage.getItem(THEME_KEY);
-      if (isTheme(v)) return v;
-    } catch {
-      /* storage can be unavailable */
-    }
-    return DEFAULT_THEME;
-  }
-  /** How runs of commands are drawn in every chat. Chosen in Settings and remembered in this browser. */
-  readonly toolView = signal<ToolView>(Store.loadToolView());
+  readonly toolView = this.preferences.toolView;
   setToolView(v: ToolView) {
-    this.toolView.set(v);
-    try {
-      localStorage.setItem('switchyard.toolView', v);
-    } catch {
-      /* storage can be unavailable */
-    }
-  }
-  private static loadToolView(): ToolView {
-    try {
-      const v = localStorage.getItem('switchyard.toolView');
-      if (v === 'classic' || v === 'summary' || v === 'timeline' || v === 'chips') return v;
-    } catch {
-      /* storage can be unavailable */
-    }
-    return 'summary';
+    this.preferences.setToolView(v);
   }
   readonly view = signal<'board' | 'task' | 'stats' | 'dash' | 'ghost' | 'reviews'>('board');
   readonly ghostId = this.ghostStore.currentId;
@@ -170,9 +127,9 @@ export class Store {
     }
   }
   /** Task ids shown as tabs, in tab order. Closing a tab only hides it: the task and its agent keep running. */
-  readonly openIds = signal<string[]>(Store.loadTabs());
+  readonly openIds = this.preferences.openTabs;
   /** The tiling layout of the task view: a tree of panes. Null until a task is opened. */
-  readonly root = signal<TreeNode | null>(Store.loadTree());
+  readonly root = this.preferences.paneTree;
   readonly layout = computed(() => leaves(this.root()).length);
   /** The pane that has focus (a task id). Its task is the "selected" one. */
   readonly focus = signal<string | null>(null);
@@ -238,7 +195,6 @@ export class Store {
   }
 
   constructor() {
-    document.documentElement.setAttribute('data-theme', this.theme());
     const gone = inject(DestroyRef);
     gone.onDestroy(this.bridge.on('state', (s) => this.setState(s)));
     // Runs when the IDE connects, however late that is.
@@ -268,7 +224,7 @@ export class Store {
   }
 
   say(msg: string) {
-    this.notifications.say(msg);
+    this.notifications.info(msg);
   }
 
   open(t: TaskDto) {
@@ -418,12 +374,7 @@ export class Store {
   }
 
   private setRoot(r: TreeNode | null) {
-    this.root.set(r);
-    try {
-      localStorage.setItem('switchyard.tree', JSON.stringify(r));
-    } catch {
-      /* storage can be unavailable */
-    }
+    this.preferences.setPaneTree(r);
   }
 
   closeTab(id: string) {
@@ -453,40 +404,6 @@ export class Store {
   }
 
   private setTabs(ids: string[]) {
-    this.openIds.set(ids);
-    try {
-      localStorage.setItem('switchyard.tabs', JSON.stringify(ids));
-    } catch {
-      /* storage can be unavailable */
-    }
-  }
-
-  private static loadTree(): TreeNode | null {
-    const ok = (v: unknown, depth = 0): v is TreeNode => {
-      if (typeof v !== 'object' || v === null || depth >= 5) return false;
-      const n: Partial<Record<string, unknown>> = { ...v };
-      return n['t'] === 'leaf'
-        ? typeof n['id'] === 'string'
-        : n['t'] === 'split' &&
-            (n['dir'] === 'h' || n['dir'] === 'v') &&
-            typeof n['ratio'] === 'number' &&
-            ok(n['a'], depth + 1) &&
-            ok(n['b'], depth + 1);
-    };
-    try {
-      const v: unknown = JSON.parse(localStorage.getItem('switchyard.tree') ?? 'null');
-      return ok(v) && leaves(v).length <= MAX_PANES ? v : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private static loadTabs(): string[] {
-    try {
-      const v: unknown = JSON.parse(localStorage.getItem('switchyard.tabs') ?? '[]');
-      return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
-    } catch {
-      return [];
-    }
+    this.preferences.setOpenTabs(ids);
   }
 }

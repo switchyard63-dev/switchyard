@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { AgentId, Preferences } from './core/state/preferences';
 import { DialogShell } from './dialog-shell';
 import { Choice, Segmented } from './shared/ui/segmented';
 import { Store } from './store';
@@ -174,21 +175,10 @@ export class NewTaskDialog {
       tip: 'The agent can read it for context but not change it. No worktree or branch.',
     },
   ];
-  agent = signal<'copilot' | 'claude'>(NewTaskDialog.lastAgent());
-  static lastAgent(): 'copilot' | 'claude' {
-    try {
-      return localStorage.getItem('switchyard.agent') === 'claude' ? 'claude' : 'copilot';
-    } catch {
-      return 'copilot';
-    }
-  }
-  pickAgent(a: 'copilot' | 'claude') {
-    this.agent.set(a);
-    try {
-      localStorage.setItem('switchyard.agent', a);
-    } catch {
-      /* storage can be unavailable */
-    }
+  private readonly preferences = inject(Preferences);
+  readonly agent = this.preferences.agent;
+  pickAgent(a: AgentId) {
+    this.preferences.setAgent(a);
   }
   readonly bases = signal<Record<string, string>>({});
   readonly choices = signal<Record<string, string[]>>({});

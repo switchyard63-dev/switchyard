@@ -29,7 +29,7 @@ describe('Chat transcripts', () => {
     bridge.refuse('chatOpen', 'Copilot is not installed');
     await chats.start('a', true);
     expect(chats.of('a')?.sessionId).toBe('loaded');
-    expect(TestBed.inject(Notifications).toast()).toBe('Copilot is not installed');
+    expect(TestBed.inject(Notifications).current()).toEqual({ kind: 'error', text: 'Copilot is not installed' });
   });
 
   it('are loaded once for a waiting Task, to tell a question from a finished reply', async () => {

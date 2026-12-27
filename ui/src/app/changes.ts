@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Preferences } from './core/state/preferences';
 import { Segmented } from './shared/ui/segmented';
-import { Store } from './store';
 import {
   Group,
   ChangeView,
@@ -231,10 +231,10 @@ export class Changes {
   readonly bare = input(false);
   readonly open = output<{ repoId: string; path: string }>();
 
-  private readonly store = inject(Store);
   readonly views = VIEWS;
   /** Shared with every other list of changes, so the layout is the same everywhere. */
-  readonly view = this.store.changesView;
+  private readonly preferences = inject(Preferences);
+  readonly view = this.preferences.changesView;
   readonly query = signal('');
   /** Groups, folders and repos the person has closed. Everything starts open. */
   private readonly shut = signal<Set<string>>(new Set());
@@ -296,6 +296,6 @@ export class Changes {
   }
 
   setView(v: ChangeView) {
-    this.store.setChangesView(v);
+    this.preferences.setChangesView(v);
   }
 }

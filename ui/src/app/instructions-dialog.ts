@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Notifications } from './core/state/notifications';
 import { DialogShell } from './dialog-shell';
 import { Store } from './store';
 
@@ -63,6 +64,7 @@ import { Store } from './store';
 })
 export class InstructionsDialog {
   private store = inject(Store);
+  private readonly notifications = inject(Notifications);
   readonly repos = () => this.store.workspace()?.repos ?? [];
   readonly current = signal<string | null>(this.store.instrRepo() ?? this.store.workspace()?.repos[0]?.id ?? null);
   readonly drafts = signal<Record<string, string>>({});
@@ -119,11 +121,11 @@ export class InstructionsDialog {
     if (failed.length) {
       const lines = done.length ? ['Saved: ' + done.join(', ') + '.', ...failed] : failed;
       // Closed while saving: there is no dialog left to show it in.
-      if (this.gone) this.store.say(lines.join(' '));
+      if (this.gone) this.notifications.error(lines.join(' '));
       else this.error.set(lines);
       return;
     }
-    this.store.toast.set('Instructions saved.');
+    this.notifications.info('Instructions saved.');
     if (!this.gone) this.shell().close();
   }
 }

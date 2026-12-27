@@ -70,7 +70,7 @@ export class MessageQueue {
       await this.deliver(chatId, text, images);
       return true;
     } catch (e) {
-      this.notifications.say((e as Error).message);
+      this.notifications.error((e as Error).message);
       return false;
     }
   }
@@ -103,7 +103,7 @@ export class MessageQueue {
       if (!this.flushing.has(chatId)) return; // cleared meanwhile: there is no chat to put the message back in
       this.change(chatId, (list) => [msg, ...list]);
       this.held.add(chatId);
-      this.notifications.say('Could not send the queued message: ' + (e as Error).message);
+      this.notifications.error('Could not send the queued message: ' + (e as Error).message);
     }
     if (!this.flushing.has(chatId)) return;
     await this.chats.load(chatId); // so the effect sees the agent as busy before it looks again

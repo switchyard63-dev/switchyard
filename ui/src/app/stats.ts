@@ -1,4 +1,5 @@
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { Clock } from './core/state/clock';
 import { Segmented } from './shared/ui/segmented';
 import { DurationPipe, ElapsedPipe, duration } from './shared/format/duration';
 import { MoneyPipe, money } from './shared/format/money';
@@ -182,18 +183,13 @@ export class Stats {
   readonly store = inject(Store);
   readonly W = W;
   readonly H = H;
-  readonly now = signal(Date.now());
+  readonly now = inject(Clock).everySecond();
   readonly metric = signal<'context' | 'tokens' | 'cost'>('context');
   readonly metrics = [
     { id: 'context' as const, label: 'Context' },
     { id: 'tokens' as const, label: 'Tokens' },
     { id: 'cost' as const, label: 'Cost' },
   ];
-
-  constructor() {
-    const t = setInterval(() => this.now.set(Date.now()), 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(t));
-  }
 
   readonly chat = (): ChatDto | undefined => this.store.chats()[this.task().id];
   readonly s = computed(() => this.chat()?.stats ?? null);
