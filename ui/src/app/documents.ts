@@ -79,15 +79,15 @@ export class Documents {
     };
     effect(() => {
       this.task();
-      load();
+      void load(); // shows its own errors
     });
-    const t = setInterval(load, 4000);
+    const t = setInterval(() => void load(), 4000); // the same
     inject(DestroyRef).onDestroy(() => clearInterval(t));
   }
 
   open(d: Doc, mode: 'ide' | 'system' | 'folder') {
     if (d.source === 'agent')
-      this.store.run('fileOpen', { taskId: this.task().id, repoId: d.repoId, path: d.path, mode });
-    else this.store.run('attachmentOpen', { taskId: this.task().id, file: d.file, mode });
+      this.store.tell('fileOpen', { taskId: this.task().id, repoId: d.repoId, path: d.path, mode });
+    else this.store.tell('attachmentOpen', { taskId: this.task().id, file: d.file, mode });
   }
 }

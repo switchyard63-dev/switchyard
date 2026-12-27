@@ -129,4 +129,18 @@ describe('InstructionsDialog', () => {
     expect(store.toast()).toBe('Could not save api: Disk is full');
     expect(store.dialog()).toBe('settings');
   });
+
+  it('takes its message away again after a few seconds', async () => {
+    await write('api', 'Be terse.');
+    vi.useFakeTimers();
+    try {
+      saveButton().click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.toast()).toBe('Instructions saved.');
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(store.toast()).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

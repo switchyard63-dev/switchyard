@@ -253,8 +253,9 @@ export class ProjectStats {
 
   constructor() {
     const load = () => {
-      this.store.loadProjectUsage();
-      this.store.loadProjectDaily();
+      // Each shows its own error.
+      void this.store.loadProjectUsage();
+      void this.store.loadProjectDaily();
     };
     load();
     const t = setInterval(load, 10_000);

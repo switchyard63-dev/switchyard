@@ -87,10 +87,13 @@ describe('Reaching the IDE', () => {
     expect(getAllByText(page, /Real work/).length).toBeGreaterThan(0);
   });
 
-  it('does not act late on a click made while there was no IDE', async () => {
+  it('does not act late on something asked for while there was no IDE', async () => {
     await show();
-    getByRole(page, 'button', { name: /Ghost chat/ }).click();
+    const asking = expect(TestBed.inject(Bridge).call('ghostOpen', { agent: 'copilot' })).rejects.toThrow(
+      "Can't reach the IDE",
+    );
     await pass(10_000);
+    await asking;
     const asked = connect();
     await pass(0);
     expect(asked).toEqual(['getState']);
@@ -149,6 +152,36 @@ describe('Reaching the IDE', () => {
       receive({ id: sent[0].id, ok: false, error: 'Gone' });
       await expect(first).rejects.toThrow('Gone');
       await expect(second).resolves.toBe('B');
+    });
+
+    it('gives up on a quick read after 30 seconds, counted from when it was sent', async () => {
+      const failed = vi.fn();
+      bridge.call('getState', {}).catch((e: Error) => failed(e.message));
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(failed).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(failed).toHaveBeenCalledExactlyOnceWith('The IDE did not answer within 30 seconds');
+    });
+
+    it('leaves no timer behind once a quick read is answered', async () => {
+      const before = vi.getTimerCount();
+      const asked = bridge.call('getState', {});
+      expect(vi.getTimerCount()).toBe(before + 1);
+      receive({ id: sent[0].id, ok: true, result: state });
+      await asked;
+      expect(vi.getTimerCount()).toBe(before);
+    });
+
+    it.each<[string, () => Promise<unknown>]>([
+      ['a folder picker', () => bridge.call('pickFolder', {})],
+      ['a git operation', () => bridge.call('reviewPush', { taskId: 't1' })],
+      ['a read that runs git', () => bridge.call('getChanges', { taskId: 't1' })],
+      ['an agent command', () => bridge.call('chatOpen', { taskId: 't1' })],
+    ])('waits as long as it takes for %s', async (_what, ask) => {
+      const asked = ask();
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      receive({ id: sent[0].id, ok: true, result: null });
+      await expect(asked).resolves.toBeNull();
     });
 
     it('fails the request, rather than leaving it waiting, when its reply is malformed', async () => {

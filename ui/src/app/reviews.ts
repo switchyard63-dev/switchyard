@@ -176,7 +176,7 @@ export class Reviews {
       for (const [id, key] of this.countKeys())
         if (this.loadedKeys.get(id) !== key) {
           this.loadedKeys.set(id, key);
-          this.load(id);
+          void this.load(id); // shows its own error
         }
     });
   }
@@ -247,7 +247,7 @@ export class Reviews {
     this.notes.update((m) => ({ ...m, [taskId + repoId]: { text, bad } }));
   }
   openDiff(taskId: string, repoId: string, path: string) {
-    this.store.run('openDiff', { taskId, repoId, path });
+    this.store.tell('openDiff', { taskId, repoId, path });
   }
 
   async push(t: TaskDto) {
@@ -279,7 +279,8 @@ export class Reviews {
     this.setBusy(t.id, true);
     const r = await this.store.run('reviewCheck', { taskId: t.id });
     this.setBusy(t.id, false);
-    this.store.say(r?.done ? 'Everything has merged. Task done.' : 'Not merged yet.');
+    // A failed check says so itself; "Not merged yet" would replace that with a guess.
+    if (r) this.store.say(r.done ? 'Everything has merged. Task done.' : 'Not merged yet.');
   }
   async update(t: TaskDto, r: TaskRepoDto) {
     const x = await this.store.run('reviewUpdate', {

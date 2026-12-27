@@ -152,6 +152,25 @@ export interface Commands {
   hooksUninstall: { req: Empty; res: HookStatusDto };
 }
 export type CommandName = keyof Commands;
+
+/**
+ * Reads the plugin answers from memory or a small file, so a long silence means something is wrong and the wait can end.
+ * Everything else may rightly take minutes: folder pickers wait for a person, agents take their time, and git can be slow on a large repo.
+ * That includes reads that run git (getChanges, agentDocs, fileProgress, inspectFolder, repoBranches, reviewCheck) and modelCatalog, which downloads.
+ */
+export const QUICK_READS: ReadonlySet<CommandName> = new Set<CommandName>([
+  'getState',
+  'planTask',
+  'detectRun',
+  'attachments',
+  'attachmentData',
+  'chatGet',
+  'getComments',
+  'projectStats',
+  'dailyStats',
+  'getSettings',
+  'hooksPreview',
+]);
 export type Req<K extends CommandName> = Commands[K]['req'];
 export type Res<K extends CommandName> = Commands[K]['res'];
 

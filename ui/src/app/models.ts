@@ -203,7 +203,7 @@ export class Models {
   async setEffort(e: ModelOpt) {
     const taskId = this.task().id;
     await this.store.run('chatSetEffort', { taskId, value: e.id }, 'Effort set to ' + e.name);
-    this.store.loadChat(taskId);
+    await this.store.loadChat(taskId);
   }
   readonly sorts: { id: 'agent' | 'best' | 'coding' | 'cheap' | 'ctx'; name: string; tip: string }[] = [
     { id: 'agent', name: 'Default', tip: "The agent's own order" },
@@ -252,7 +252,7 @@ export class Models {
     const taskId = this.task().id;
     const done = (await this.store.run('chatRestart', { taskId }, 'Agent restarted.')) !== undefined;
     if (done && this.task().id === taskId) this.subDirty.set(false); // another Task's agent still runs the old model
-    this.store.loadChat(taskId);
+    await this.store.loadChat(taskId);
   }
   canPick() {
     return this.chat()?.state === 'READY';
@@ -260,12 +260,13 @@ export class Models {
 
   constructor() {
     effect(() => {
-      if (!this.store.catalog()) this.store.loadCatalog();
+      if (!this.store.catalog()) void this.store.loadCatalog(); // shows its own error
     });
-    this.store.run('getSettings', {}).then((s) => this.subModel.set(s?.subagentModel ?? ''));
+    // run() never rejects: a failure has been shown and arrives here as undefined.
+    void this.store.run('getSettings', {}).then((s) => this.subModel.set(s?.subagentModel ?? ''));
     effect(() => {
       const id = this.task().id;
-      if (!this.store.chats()[id]) this.store.loadChat(id);
+      if (!this.store.chats()[id]) void this.store.loadChat(id); // shows its own error
     });
   }
 
@@ -379,6 +380,6 @@ export class Models {
   async pick(m: ModelOpt) {
     const taskId = this.task().id;
     await this.store.run('chatSetModel', { taskId, modelId: m.id }, 'Switched to ' + m.name);
-    this.store.loadChat(taskId);
+    await this.store.loadChat(taskId);
   }
 }

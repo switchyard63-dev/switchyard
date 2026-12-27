@@ -6,6 +6,7 @@ import { RelativeTimePipe } from './shared/format/relative-time';
 import { Store } from './store';
 import { PaneNode } from './pane-tree';
 import { Chat } from './chat';
+import { Starting } from './starting';
 import { Unreachable } from './unreachable';
 import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, WorkspaceDialog } from './dialogs';
 
@@ -22,12 +23,15 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
     RepoDialog,
     SettingsDialog,
     InstructionsDialog,
+    Starting,
     Unreachable,
     RelativeTimePipe,
   ],
   template: `
     @if (store.bridge.status() === 'unavailable') {
       <sy-unreachable />
+    } @else if (!store.state()) {
+      <sy-starting />
     } @else {
       <div class="shell">
         <div class="app">
@@ -413,6 +417,6 @@ export class App {
   readonly wsOpen = signal(false);
   pick(id: string) {
     this.wsOpen.set(false);
-    if (id !== this.store.workspace()?.id) this.store.run('setActiveWorkspace', { id });
+    if (id !== this.store.workspace()?.id) this.store.tell('setActiveWorkspace', { id });
   }
 }

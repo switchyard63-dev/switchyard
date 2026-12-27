@@ -360,14 +360,15 @@ export class Store {
       for (const t of this.tasks())
         if (t.status === 'WAITING' && !this.chats()[t.id] && !this.peeked.has(t.id)) {
           this.peeked.add(t.id);
-          this.loadChat(t.id);
+          void this.loadChat(t.id); // shows its own error
         }
     });
     effect(() => {
       const q = this.queue(),
         chats = this.chats();
       for (const [id, list] of Object.entries(q)) {
-        if (list.length && chats[id]?.state === 'READY' && !this.flushing.has(id) && !this.held.has(id)) this.flush(id);
+        if (list.length && chats[id]?.state === 'READY' && !this.flushing.has(id) && !this.held.has(id))
+          void this.flush(id); // shows its own error
       }
     });
     const gone = inject(DestroyRef);
@@ -375,8 +376,19 @@ export class Store {
     gone.onDestroy(this.bridge.on('chat', (m) => this.setChat(m.taskId, m.chat)));
     // Runs when the IDE connects, however late that is.
     effect(() => {
-      if (this.bridge.status() === 'ready') untracked(() => this.bridge.state().then((s) => this.setState(s)));
+      if (this.bridge.status() === 'ready') untracked(() => void this.load()); // keeps its own error
     });
+  }
+
+  /** Why the first state could not be loaded, or '' while it is on its way. It no longer matters once there is a state. */
+  readonly loadError = signal('');
+  async load() {
+    this.loadError.set('');
+    try {
+      this.setState(await this.bridge.state());
+    } catch (e) {
+      this.loadError.set((e as Error).message);
+    }
   }
 
   private setState(s: AppState) {
@@ -397,7 +409,7 @@ export class Store {
     if (chat) this.setChat(taskId, chat);
   }
 
-  /** Sends a command and shows its error, or [ok] when it worked. Undefined means it failed. */
+  /** Sends a command and shows its error, or [ok] when it worked. Undefined means it failed. Never rejects. */
   async run<K extends CommandName>(type: K, payload: Req<K>, ok?: string): Promise<Res<K> | undefined> {
     try {
       const r = await this.bridge.call(type, payload);
@@ -407,6 +419,11 @@ export class Store {
       this.say((e as Error).message);
       return undefined;
     }
+  }
+
+  /** Sends a command nobody waits for. Its promise is dropped on purpose: run() has shown any error by then, so nothing is left to handle. */
+  tell<K extends CommandName>(type: K, payload: Req<K>, ok?: string): void {
+    void this.run(type, payload, ok);
   }
 
   say(msg: string) {

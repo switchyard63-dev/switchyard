@@ -435,7 +435,7 @@ export class NewTaskDialog {
   }
   setBase(id: string, v: string) {
     this.bases.update((m) => ({ ...m, [id]: v }));
-    this.replan();
+    void this.planNow(); // shows its own error
   }
   private async loadChoices(id: string) {
     if (this.choices()[id]) return;
@@ -477,7 +477,7 @@ export class NewTaskDialog {
         return c;
       });
       await this.loadChoices(id);
-      this.replan();
+      void this.planNow(); // shows its own error
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {
@@ -520,8 +520,9 @@ export class NewTaskDialog {
     if (m === 'edit' && !inPicked) this.toggle(id);
     if (m !== 'edit' && inPicked) this.toggle(id);
     this.readOnly.update((r) => (m === 'read' ? (r.includes(id) ? r : [...r, id]) : r.filter((x) => x !== id)));
-    if (m === 'edit') this.loadChoices(id);
-    this.replan();
+    // Both show their own errors.
+    if (m === 'edit') void this.loadChoices(id);
+    void this.planNow();
   }
   private payload() {
     return {
@@ -538,9 +539,37 @@ export class NewTaskDialog {
       baseBranches: this.bases(),
     };
   }
-  async replan() {
-    if (!this.ticket().trim() || !this.picked().length) return this.plan.set(null);
-    this.plan.set((await this.store.run('planTask', this.payload())) ?? null);
+  private planTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Counts the changes to what is planned. A reply to anything but the last one is about a form that no longer looks like that. */
+  private planAsk = 0;
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.dropPlan());
+  }
+  /** Forgets the plan being waited for, whether it has been asked for yet or not. */
+  private dropPlan(): number {
+    clearTimeout(this.planTimer);
+    return ++this.planAsk;
+  }
+  private canPlan() {
+    return !!this.ticket().trim() && this.picked().length > 0;
+  }
+  /** After typing: waits for a pause, so that a word costs one request and not one for each letter. */
+  replan() {
+    this.dropPlan();
+    if (this.canPlan()) this.planTimer = setTimeout(() => void this.planNow(), 300); // shows its own error
+    else this.plan.set(null);
+  }
+  private async planNow() {
+    const mine = this.dropPlan();
+    if (!this.canPlan()) return this.plan.set(null);
+    try {
+      const plan = await this.store.bridge.call('planTask', this.payload());
+      if (mine === this.planAsk) this.plan.set(plan);
+    } catch (e) {
+      if (mine !== this.planAsk) return; // so is an error about it
+      this.plan.set(null);
+      this.store.say((e as Error).message);
+    }
   }
   async create() {
     this.busy.set(true);
@@ -675,21 +704,21 @@ export class SettingsDialog {
   }
   ideMcpUrl = signal(this.store.state()?.hooks?.ideMcpUrl ?? '');
   saveMcp() {
-    this.store.run('setSettings', { ideMcpUrl: this.ideMcpUrl() }, 'Saved.');
+    this.store.tell('setSettings', { ideMcpUrl: this.ideMcpUrl() }, 'Saved.');
   }
   saveClaude() {
-    this.store.run('setSettings', { claudeAcp: this.claudeAcp(), claudeExe: this.claudeExe() }, 'Saved.');
+    this.store.tell('setSettings', { claudeAcp: this.claudeAcp(), claudeExe: this.claudeExe() }, 'Saved.');
   }
   saveExe() {
-    this.store.run('setSettings', { copilotExe: this.exe() }, 'Saved.');
+    this.store.tell('setSettings', { copilotExe: this.exe() }, 'Saved.');
   }
   async preview() {
     this.files.set((await this.store.run('hooksPreview', {})) ?? []);
   }
   async toggle(type: 'hooksInstall' | 'hooksUninstall') {
     await this.store.run(type, {}, type === 'hooksInstall' ? 'Hooks installed.' : 'Hooks removed.');
-    const s = await this.store.bridge.state();
-    this.store.state.set(s);
+    const s = await this.store.run('getState', {});
+    if (s) this.store.state.set(s);
   }
 }
 
@@ -813,7 +842,7 @@ export class InstructionsDialog {
       else this.error.set(lines);
       return;
     }
-    this.store.toast.set('Instructions saved.');
+    this.store.say('Instructions saved.');
     if (!this.closed) this.close();
   }
 }
