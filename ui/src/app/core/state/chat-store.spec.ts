@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
 import { aChat, aTask, anAppState } from '../../../testing/fixtures';
-import { Bridge } from '../../bridge';
+import { Bridge } from '../backend/bridge';
 import { AppStore } from './app-store';
 import { ChatStore } from './chat-store';
 import { Notifications } from './notifications';
@@ -29,7 +29,9 @@ describe('Chat transcripts', () => {
     bridge.refuse('chatOpen', 'Copilot is not installed');
     await chats.start('a', true);
     expect(chats.of('a')?.sessionId).toBe('loaded');
-    expect(TestBed.inject(Notifications).current()).toEqual({ kind: 'error', text: 'Copilot is not installed' });
+    expect(TestBed.inject(Notifications).messages()).toMatchObject([
+      { kind: 'error', text: 'Copilot is not installed' },
+    ]);
   });
 
   it('are loaded once for a waiting Task, to tell a question from a finished reply', async () => {

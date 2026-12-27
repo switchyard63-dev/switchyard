@@ -1,6 +1,6 @@
 import { DestroyRef, Service, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Bridge } from '../../bridge';
-import { AppState } from '../../types';
+import { Bridge } from '../backend/bridge';
+import { AppState } from '../models/app-state';
 
 /** What the plugin last said about Workspaces, Tasks and ghost chats. */
 @Service()

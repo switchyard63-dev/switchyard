@@ -24,3 +24,11 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 
 // jsdom lays nothing out, so there is nothing to scroll.
 if (!('scrollIntoView' in Element.prototype)) Object.assign(Element.prototype, { scrollIntoView: () => {} });
+
+// jsdom hides popovers but has no way to show them. What being on top means is checked in a real browser.
+if (!('showPopover' in HTMLElement.prototype))
+  Object.assign(HTMLElement.prototype, {
+    showPopover(this: HTMLElement) {
+      this.style.display = 'block';
+    },
+  });

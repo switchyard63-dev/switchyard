@@ -1,5 +1,5 @@
 import { Service, computed, inject, signal } from '@angular/core';
-import { ChatDto, GhostChat, GhostDto } from '../../types';
+import { ChatDto, GhostChat, GhostDto } from '../models/chat';
 import { AppStore } from './app-store';
 import { ChatStore } from './chat-store';
 import { DraftStore } from './draft-store';

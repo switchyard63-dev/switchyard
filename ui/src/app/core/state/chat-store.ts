@@ -1,6 +1,6 @@
 import { DestroyRef, Service, effect, inject, signal, untracked } from '@angular/core';
-import { Bridge } from '../../bridge';
-import { ChatDto } from '../../types';
+import { Bridge } from '../backend/bridge';
+import { ChatDto } from '../models/chat';
 import { AppStore } from './app-store';
 import { Requests } from './requests';
 
@@ -34,8 +34,9 @@ export class ChatStore {
     return this.chats()[chatId];
   }
 
-  async load(chatId: string): Promise<void> {
-    const chat = await this.requests.run('chatGet', { taskId: chatId });
+  /** [requests] is for a caller that repeats it, see Requests.repeating(). */
+  async load(chatId: string, requests: Pick<Requests, 'run'> = this.requests): Promise<void> {
+    const chat = await requests.run('chatGet', { taskId: chatId });
     if (chat) this.receive(chatId, chat);
   }
 

@@ -29,7 +29,10 @@
             "mock": {
               "outputPath": "dist/mock",
               "fileReplacements": [
-                { "replace": "src/app/bridge.provider.ts", "with": "src/app/bridge.provider.mock.ts" }
+                {
+                  "replace": "src/app/core/backend/bridge.provider.ts",
+                  "with": "src/app/core/backend/bridge.provider.mock.ts"
+                }
               ]
             }
           },

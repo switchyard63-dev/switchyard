@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
 import { aTask, anAppState } from '../../../testing/fixtures';
-import { Bridge } from '../../bridge';
+import { Bridge } from '../backend/bridge';
 import { AppStore } from './app-store';
 
 /** Runs the effects, then waits for the replies they asked for. */

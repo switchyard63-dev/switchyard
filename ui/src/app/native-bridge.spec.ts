@@ -3,8 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getAllByText, getByRole, queryByRole, queryByText } from '@testing-library/dom';
 import { anAppState, aTask } from '../testing/fixtures';
 import { App } from './app';
-import { Bridge } from './bridge';
-import { bridgeProvider } from './bridge.provider';
+import { Bridge } from './core/backend/bridge';
+import { bridgeProvider } from './core/backend/bridge.provider';
 
 // The whole app over the real bridge, with this file playing the plugin's side of it as WebHost.kt does.
 describe('Reaching the IDE', () => {

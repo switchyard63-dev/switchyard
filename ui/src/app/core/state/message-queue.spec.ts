@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
 import { aChat } from '../../../testing/fixtures';
-import { Bridge } from '../../bridge';
-import { ChatDto } from '../../types';
+import { Bridge } from '../backend/bridge';
+import { ChatDto } from '../models/chat';
 import { ChatStore } from './chat-store';
 import { MessageQueue } from './message-queue';
 import { Notifications } from './notifications';
@@ -88,10 +88,12 @@ describe('The message queue', () => {
       await agentIs('READY');
       expect(sent()).toEqual(['one']);
       expect(waiting()).toEqual(['one', 'two']);
-      expect(TestBed.inject(Notifications).current()).toEqual({
-        kind: 'error',
-        text: 'Could not send the queued message: Agent is starting',
-      });
+      expect(TestBed.inject(Notifications).messages()).toMatchObject([
+        {
+          kind: 'error',
+          text: 'Could not send the queued message: Agent is starting',
+        },
+      ]);
     });
 
     it('tries again once the agent has been busy, even if it is ready again at once', async () => {
@@ -149,7 +151,7 @@ describe('The message queue', () => {
     await settled();
     expect(waiting()).toEqual([]);
     expect(bridge.callsTo('chatGet')).toEqual([]);
-    expect(TestBed.inject(Notifications).current()).toBeNull();
+    expect(TestBed.inject(Notifications).messages()).toEqual([]);
   });
 
   describe('with pinned answers', () => {
@@ -174,7 +176,7 @@ describe('The message queue', () => {
     it('keeps them for the next message when this one is refused', async () => {
       bridge.refuse('chatSend', 'Agent has stopped');
       expect(await queue.send('a', 'one', [])).toBe(false);
-      expect(TestBed.inject(Notifications).current()).toEqual({ kind: 'error', text: 'Agent has stopped' });
+      expect(TestBed.inject(Notifications).messages()).toMatchObject([{ kind: 'error', text: 'Agent has stopped' }]);
       expect(pins.unsent('a')).toHaveLength(1);
     });
 

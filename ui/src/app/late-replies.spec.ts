@@ -3,14 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByRole, getByText, queryByRole, queryByText } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { aChat, aChatItem, aFile, anAppState, aTask, aTaskRepo } from '../testing/fixtures';
-import { Bridge } from './bridge';
-import { CommandName } from './bridge-commands';
-import { Chat } from './chat';
-import { Documents } from './documents';
-import { Models } from './models';
-import { Reviews } from './reviews';
-import { TaskView } from './task-view';
-import { TaskDto } from './types';
+import { Bridge } from './core/backend/bridge';
+import { CommandName } from './core/backend/commands';
+import { Chat } from './features/chat/chat';
+import { Documents } from './features/task/documents';
+import { Models } from './features/task/models';
+import { Reviews } from './features/reviews/reviews';
+import { TaskView } from './features/task/task-view';
+import { TaskDto } from './core/models/task';
 
 /** Replies the test lets go of one at a time, in any order. `held[0]` is the first request made. */
 function hold(

@@ -3,15 +3,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getAllByRole, getByLabelText, getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { aRepo, anAppState } from '../testing/fixtures';
-import { Bridge } from './bridge';
-import { InstructionsDialog } from './instructions-dialog';
-import { NewTaskDialog } from './new-task-dialog';
-import { RepoDialog } from './repo-dialog';
-import { SettingsDialog } from './settings-dialog';
+import { Bridge } from './core/backend/bridge';
+import { InstructionsDialog } from './features/workspace/instructions-dialog';
+import { NewTaskDialog } from './features/task/new-task-dialog';
+import { RepoDialog } from './features/workspace/repo-dialog';
+import { SettingsDialog } from './features/settings/settings-dialog';
 import { AppStore } from './core/state/app-store';
 import { Dialogs } from './core/state/dialogs';
 import { Notifications } from './core/state/notifications';
-import { WorkspaceDialog } from './workspace-dialog';
+import { WorkspaceDialog } from './features/workspace/workspace-dialog';
 
 let bridge: FakeBridge;
 let dialogStore: Dialogs;
@@ -208,5 +208,13 @@ it('Settings shows an error when the state cannot be read again after the hooks 
   await show(SettingsDialog);
   bridge.answer('hooksInstall', null).refuse('getState', 'The registry file is locked');
   await press('Enable status hooks');
-  expect(TestBed.inject(Notifications).current()?.text).toBe('The registry file is locked');
+  expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('The registry file is locked');
+});
+
+it('Add repo announces why the folder cannot be added', async () => {
+  await show(RepoDialog);
+  bridge.answer('inspectFolder', { kind: 'missing', branch: '', files: 0, hasGitignore: false, added: null });
+  await write('Folder path', '/work/nowhere');
+  await press('Add');
+  expect(getByRole(page, 'alert').textContent?.trim()).toBe('That folder does not exist.');
 });

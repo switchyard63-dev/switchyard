@@ -1,4 +1,8 @@
-import { AppState, ChangedFileDto, ChatDto, ChatItemDto, RepoDto, TaskDto, TaskRepoDto } from '../app/types';
+import { AppState } from '../app/core/models/app-state';
+import { ChangedFileDto } from '../app/core/models/changes';
+import { ChatDto, ChatItemDto } from '../app/core/models/chat';
+import { RepoDto } from '../app/core/models/workspace';
+import { TaskDto, TaskRepoDto } from '../app/core/models/task';
 
 /** Complete, valid DTOs with dull defaults. A test names only the fields it is about. */
 export const anAppState = (over: Partial<AppState> = {}): AppState => ({

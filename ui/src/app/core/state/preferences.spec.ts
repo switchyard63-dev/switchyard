@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { TreeNode, leaf } from '../../layouts';
+import { LayoutNode, leaf } from '../models/layout-node';
 import { Preferences } from './preferences';
 
-const split: TreeNode = { t: 'split', dir: 'h', ratio: 0.5, a: leaf('t1'), b: leaf('t2') };
+const split: LayoutNode = { t: 'split', dir: 'h', ratio: 0.5, a: leaf('t1'), b: leaf('t2') };
 
 const read = (p: Preferences) => ({
   theme: p.theme(),
@@ -88,7 +88,7 @@ describe('Preferences', () => {
   });
 
   it('ignore a layout with more panes than fit', () => {
-    const five = ['t2', 't3', 't4', 't5'].reduce<TreeNode>((a, id) => ({ ...split, a, b: leaf(id) }), leaf('t1'));
+    const five = ['t2', 't3', 't4', 't5'].reduce<LayoutNode>((a, id) => ({ ...split, a, b: leaf(id) }), leaf('t1'));
     localStorage.setItem('switchyard.tree', JSON.stringify(five));
     expect(TestBed.inject(Preferences).paneTree()).toBeNull();
   });

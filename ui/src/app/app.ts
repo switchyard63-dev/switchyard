@@ -1,40 +1,31 @@
-import { Dashboard } from './dashboard';
-import { ProjectStats } from './project-stats';
-import { Reviews } from './reviews';
-import {
-  Component,
-  ElementRef,
-  Injector,
-  afterNextRender,
-  afterRenderEffect,
-  computed,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Dashboard } from './features/dashboard/dashboard';
+import { ProjectStats } from './features/stats/project-stats';
+import { Reviews } from './features/reviews/reviews';
+import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { Clock } from './core/state/clock';
-import { Notifications } from './core/state/notifications';
 import { RelativeTimePipe } from './shared/format/relative-time';
 import { GhostStore } from './core/state/ghost-store';
 import { LayoutStore } from './core/state/layout-store';
 import { Navigation } from './core/state/navigation';
-import { DraggableTask, TaskDrag } from './task-drag';
+import { DraggableTask } from './core/state/draggable-task';
+import { TaskDrag } from './core/state/task-drag';
 import { AppStore } from './core/state/app-store';
 import { Requests } from './core/state/requests';
 import { Dialogs } from './core/state/dialogs';
 import { TaskStatuses } from './core/state/task-statuses';
-import { PaneNode } from './pane-tree';
-import { Chat } from './chat';
+import { PaneTree } from './features/task/pane-tree';
+import { Chat } from './features/chat/chat';
 import { OptionPicker } from './shared/ui/option-picker';
 import { Choice, Segmented } from './shared/ui/segmented';
 import { TabStrip } from './shared/ui/tab-strip';
-import { Starting } from './starting';
-import { Unreachable } from './unreachable';
-import { InstructionsDialog } from './instructions-dialog';
-import { NewTaskDialog } from './new-task-dialog';
-import { RepoDialog } from './repo-dialog';
-import { SettingsDialog } from './settings-dialog';
-import { WorkspaceDialog } from './workspace-dialog';
+import { Messages } from './features/messages/messages';
+import { Starting } from './features/startup/starting';
+import { Unreachable } from './features/startup/unreachable';
+import { InstructionsDialog } from './features/workspace/instructions-dialog';
+import { NewTaskDialog } from './features/task/new-task-dialog';
+import { RepoDialog } from './features/workspace/repo-dialog';
+import { SettingsDialog } from './features/settings/settings-dialog';
+import { WorkspaceDialog } from './features/workspace/workspace-dialog';
 
 @Component({
   selector: 'sy-root',
@@ -44,12 +35,13 @@ import { WorkspaceDialog } from './workspace-dialog';
     Dashboard,
     ProjectStats,
     Reviews,
-    PaneNode,
+    PaneTree,
     NewTaskDialog,
     WorkspaceDialog,
     RepoDialog,
     SettingsDialog,
     InstructionsDialog,
+    Messages,
     Starting,
     Unreachable,
     OptionPicker,
@@ -390,8 +382,8 @@ import { WorkspaceDialog } from './workspace-dialog';
         }
       }
     }
-    @if (notifications.current(); as notice) {
-      <div #toast class="toast" popover="manual">{{ notice.text }}</div>
+    @if (app.state()) {
+      <sy-messages />
     }
   `,
 })
@@ -405,20 +397,7 @@ export class App {
   protected readonly ghosts = inject(GhostStore);
   protected readonly drag = inject(TaskDrag);
   readonly query = signal('');
-  readonly notifications = inject(Notifications);
   readonly now = inject(Clock).forAges(() => this.app.tasks().length > 0);
-
-  private readonly toastBox = viewChild<ElementRef<HTMLElement>>('toast');
-
-  constructor() {
-    // As a popover it shows above an open dialog. Showing it again for each message puts it above a dialog opened since the last one.
-    afterRenderEffect(() => {
-      const box = this.toastBox()?.nativeElement;
-      if (!box || !this.notifications.current()) return;
-      box.hidePopover();
-      box.showPopover();
-    });
-  }
 
   ghostLabel(id: string) {
     return this.app.tasks().find((t) => t.id === id)?.ticket ?? '';

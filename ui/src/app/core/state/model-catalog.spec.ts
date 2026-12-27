@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
-import { Bridge } from '../../bridge';
+import { Bridge } from '../backend/bridge';
 import { ModelCatalog } from './model-catalog';
 import { Notifications } from './notifications';
 
@@ -33,7 +33,7 @@ describe('The model catalogue', () => {
     bridge.refuse('modelCatalog', 'No connection');
     await models.load();
     expect([models.catalog(), models.loading()]).toEqual([null, false]);
-    expect(TestBed.inject(Notifications).current()).toEqual({ kind: 'error', text: 'No connection' });
+    expect(TestBed.inject(Notifications).messages()).toMatchObject([{ kind: 'error', text: 'No connection' }]);
     bridge.answer('modelCatalog', { models: [] });
     await models.load();
     bridge.refuse('modelCatalog', 'No connection');

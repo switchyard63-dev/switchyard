@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
-import { Bridge, BridgeStatus } from '../app/bridge';
-import { CommandName, EventName, Events, Req, Res } from '../app/bridge-commands';
+import { Bridge, BridgeStatus } from '../app/core/backend/bridge';
+import { CommandName, EventName, Events, Req, Res } from '../app/core/backend/commands';
 import { anAppState } from './fixtures';
 
 /** Replies are not checked against the command's own type, so that a test can answer with only the part it is about. */

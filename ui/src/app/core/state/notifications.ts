@@ -1,32 +1,42 @@
-import { Service, signal } from '@angular/core';
+import { Service, inject, signal } from '@angular/core';
+import { Announcer } from './announcer';
 
 export interface Notice {
+  readonly id: number;
   readonly kind: 'info' | 'error';
   readonly text: string;
 }
 
-const SHOWN_FOR_MS = 5000;
+const INFO_SHOWN_FOR_MS = 5000;
 
-/** The message on screen. A new one replaces the one before it. */
+/** The messages on screen, oldest first. Each is announced once. Information goes away by itself; an error stays until it is dismissed. */
 @Service()
 export class Notifications {
-  private readonly notice = signal<Notice | null>(null);
-  readonly current = this.notice.asReadonly();
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly announcer = inject(Announcer);
+  private seq = 0;
+  private readonly shown = signal<readonly Notice[]>([]);
+  readonly messages = this.shown.asReadonly();
 
   /** Something worked, or is worth knowing. */
   info(text: string): void {
-    this.show({ kind: 'info', text });
+    const { id } = this.show('info', text);
+    setTimeout(() => this.dismiss(id), INFO_SHOWN_FOR_MS);
   }
 
   /** Something the user asked for did not happen. */
   error(text: string): void {
-    this.show({ kind: 'error', text });
+    this.show('error', text);
   }
 
-  private show(notice: Notice): void {
-    clearTimeout(this.timer);
-    this.notice.set(notice);
-    this.timer = setTimeout(() => this.notice.set(null), SHOWN_FOR_MS);
+  dismiss(id: number): void {
+    this.shown.update((all) => all.filter((n) => n.id !== id));
+  }
+
+  /** The same message again takes the place of the first, so that trying again does not pile them up. */
+  private show(kind: Notice['kind'], text: string): Notice {
+    const notice = { id: ++this.seq, kind, text };
+    this.shown.update((all) => [...all.filter((n) => n.kind !== kind || n.text !== text), notice]);
+    this.announcer.say(text, kind === 'error' ? 'alert' : 'status');
+    return notice;
   }
 }

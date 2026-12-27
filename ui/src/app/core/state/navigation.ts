@@ -1,5 +1,5 @@
 import { Service, inject, signal } from '@angular/core';
-import { Zone } from '../../layouts';
+import { Zone } from '../models/layout-node';
 import { GhostStore } from './ghost-store';
 import { LayoutStore } from './layout-store';
 

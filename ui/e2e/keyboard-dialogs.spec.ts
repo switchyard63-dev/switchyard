@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './mock-app';
 import { openTask } from './screens';
+import { refuse } from './states';
 
 // Real keys and real focus. The unit tests (dialogs.spec.ts) cover what counts as unsaved.
 
@@ -140,8 +141,46 @@ test('a message shows above an open dialog', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
   await page.getByRole('button', { name: 'Save', exact: true }).first().click();
-  const message = page.locator('.toast');
-  await expect(message).toHaveText('Saved.');
+  const messages = page.getByRole('group', { name: 'Messages' });
+  await expect(messages).toHaveText('Saved.');
   // Only popovers and dialogs reach the browser's top layer, where an open dialog is.
-  expect(await message.evaluate((el) => el.matches(':popover-open'))).toBe(true);
+  expect(await messages.evaluate((el) => el.matches(':popover-open'))).toBe(true);
 });
+
+test('an error in a dialog can be heard, reached and dismissed, and outlives the dialog', async ({ page }) => {
+  await page.goto('/');
+  await refuse(page, 'setSettings', 'The settings file is locked');
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  const save = page.getByRole('button', { name: 'Save', exact: true }).first();
+  await save.press('Enter');
+  // By role, Playwright too finds only what is not cut off from screen readers.
+  await expect(page.getByRole('alert')).toHaveText('The settings file is locked');
+  await expect.poll(() => heard(page)).toContain('alert: The settings file is locked');
+
+  const dismiss = page.getByRole('button', { name: 'Dismiss: The settings file is locked' });
+  await dismiss.press('Enter');
+  await expect(dismiss).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+
+  await save.press('Enter');
+  await expect(dismiss).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await dismiss.click();
+  await expect(dismiss).toHaveCount(0);
+});
+
+/** The live texts in the tree that Chrome gives to screen readers. What an open dialog cuts off is not in it. */
+async function heard(page: Page): Promise<string[]> {
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+  await cdp.detach();
+  const under = (id: string): string => {
+    const node = nodes.find((n) => n.nodeId === id);
+    if (!node) return '';
+    return node.role?.value === 'StaticText' ? String(node.name?.value) : (node.childIds ?? []).map(under).join('');
+  };
+  return nodes
+    .filter((n) => !n.ignored && (n.role?.value === 'alert' || n.role?.value === 'status'))
+    .map((n) => `${String(n.role?.value)}: ${under(n.nodeId)}`);
+}

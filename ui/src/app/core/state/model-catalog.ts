@@ -1,5 +1,5 @@
 import { Service, inject, signal } from '@angular/core';
-import { CatalogDto } from '../../types';
+import { CatalogDto } from '../models/model-catalog';
 import { Requests } from './requests';
 
 /** Public model specs and ranks from models.dev, fetched by the plugin on first use of the Models tab. */

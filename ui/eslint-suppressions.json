@@ -7,7 +7,15 @@
       "count": 3
     }
   },
-  "src/app/changes.ts": {
+  "src/app/core/backend/mock-backend.ts": {
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "src/app/features/changes/changes.ts": {
     "@angular-eslint/template/click-events-have-key-events": {
       "count": 1
     },
@@ -15,7 +23,7 @@
       "count": 1
     }
   },
-  "src/app/chat.ts": {
+  "src/app/features/chat/chat.ts": {
     "@angular-eslint/template/click-events-have-key-events": {
       "count": 2
     },
@@ -26,7 +34,7 @@
       "count": 2
     }
   },
-  "src/app/dashboard.ts": {
+  "src/app/features/dashboard/dashboard.ts": {
     "@angular-eslint/template/click-events-have-key-events": {
       "count": 1
     },
@@ -40,58 +48,22 @@
       "count": 1
     }
   },
-  "src/app/documents.spec.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
+  "src/app/features/reviews/reviews.spec.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 2
+    }
+  },
+  "src/app/features/reviews/reviews.ts": {
+    "@angular-eslint/template/label-has-associated-control": {
       "count": 1
     }
   },
-  "src/app/documents.ts": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 1
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
+  "src/app/features/startup/unreachable.spec.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
       "count": 1
     }
   },
-  "src/app/instructions-dialog.spec.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "src/app/late-replies.spec.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "src/app/md-view.spec.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "src/app/md.ts": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "src/app/mock.ts": {
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "no-useless-escape": {
-      "count": 1
-    }
-  },
-  "src/app/models.ts": {
-    "@angular-eslint/template/eqeqeq": {
-      "count": 1
-    }
-  },
-  "src/app/native-bridge.spec.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "src/app/project-stats.ts": {
+  "src/app/features/stats/project-stats.ts": {
     "@angular-eslint/template/click-events-have-key-events": {
       "count": 1
     },
@@ -105,22 +77,30 @@
       "count": 1
     }
   },
-  "src/app/reviews.spec.ts": {
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 2
-    }
-  },
-  "src/app/reviews.ts": {
-    "@angular-eslint/template/label-has-associated-control": {
+  "src/app/features/task/documents.spec.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
     }
   },
-  "src/app/stats.ts": {
+  "src/app/features/task/documents.ts": {
+    "@angular-eslint/template/click-events-have-key-events": {
+      "count": 1
+    },
+    "@angular-eslint/template/interactive-supports-focus": {
+      "count": 1
+    }
+  },
+  "src/app/features/task/models.ts": {
+    "@angular-eslint/template/eqeqeq": {
+      "count": 1
+    }
+  },
+  "src/app/features/task/stats.ts": {
     "@angular-eslint/template/eqeqeq": {
       "count": 4
     }
   },
-  "src/app/task-view.spec.ts": {
+  "src/app/features/task/task-view.spec.ts": {
     "@typescript-eslint/no-unsafe-argument": {
       "count": 2
     },
@@ -128,7 +108,7 @@
       "count": 1
     }
   },
-  "src/app/task-view.ts": {
+  "src/app/features/task/task-view.ts": {
     "@angular-eslint/template/click-events-have-key-events": {
       "count": 1
     },
@@ -142,8 +122,28 @@
       "count": 1
     }
   },
-  "src/app/unreachable.spec.ts": {
-    "@typescript-eslint/no-unsafe-argument": {
+  "src/app/features/workspace/instructions-dialog.spec.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "src/app/late-replies.spec.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "src/app/native-bridge.spec.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "src/app/shared/markdown/md-view.spec.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "src/app/shared/markdown/md.ts": {
+    "no-useless-assignment": {
       "count": 1
     }
   },

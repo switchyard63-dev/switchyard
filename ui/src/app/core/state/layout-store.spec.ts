@@ -1,14 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
 import { aTask, anAppState } from '../../../testing/fixtures';
-import { Bridge } from '../../bridge';
-import { TreeNode, leaf } from '../../layouts';
+import { Bridge } from '../backend/bridge';
+import { LayoutNode, leaf } from '../models/layout-node';
 import { AppStore } from './app-store';
 import { LayoutStore } from './layout-store';
 
 const TABS = 'switchyard.tabs',
   TREE = 'switchyard.tree';
-const split = (a: TreeNode, b: TreeNode, dir: 'h' | 'v' = 'h', ratio = 0.5): TreeNode => ({
+const split = (a: LayoutNode, b: LayoutNode, dir: 'h' | 'v' = 'h', ratio = 0.5): LayoutNode => ({
   t: 'split',
   dir,
   ratio,
