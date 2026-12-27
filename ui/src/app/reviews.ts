@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Changes } from './changes';
 import { STATUS_NAME, statusCounts, totals } from './change-groups';
+import { Notifications } from './core/state/notifications';
 import { ReplyOrder } from './reply-order';
 import { Store } from './store';
 import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
@@ -134,6 +135,7 @@ import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
 })
 export class Reviews {
   readonly store = inject(Store);
+  private readonly notifications = inject(Notifications);
   readonly tasks = computed(() =>
     this.store
       .tasks()
@@ -280,7 +282,7 @@ export class Reviews {
     const r = await this.store.run('reviewCheck', { taskId: t.id });
     this.setBusy(t.id, false);
     // A failed check says so itself; "Not merged yet" would replace that with a guess.
-    if (r) this.store.say(r.done ? 'Everything has merged. Task done.' : 'Not merged yet.');
+    if (r) this.notifications.info(r.done ? 'Everything has merged. Task done.' : 'Not merged yet.');
   }
   async update(t: TaskDto, r: TaskRepoDto) {
     const x = await this.store.run('reviewUpdate', {

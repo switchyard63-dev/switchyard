@@ -1,13 +1,10 @@
 {
   "src/app/app.ts": {
     "@angular-eslint/template/click-events-have-key-events": {
-      "count": 5
+      "count": 3
     },
     "@angular-eslint/template/interactive-supports-focus": {
-      "count": 6
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
+      "count": 3
     }
   },
   "src/app/changes.ts": {
@@ -20,16 +17,13 @@
   },
   "src/app/chat.ts": {
     "@angular-eslint/template/click-events-have-key-events": {
-      "count": 4
+      "count": 2
     },
     "@angular-eslint/template/interactive-supports-focus": {
-      "count": 4
+      "count": 2
     },
     "@typescript-eslint/no-base-to-string": {
       "count": 2
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 12
     }
   },
   "src/app/dashboard.ts": {
@@ -42,25 +36,8 @@
     "@angular-eslint/template/interactive-supports-focus": {
       "count": 1
     },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
-    }
-  },
-  "src/app/dialogs.ts": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 10
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 10
-    },
-    "@angular-eslint/template/label-has-associated-control": {
-      "count": 15
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 7
     }
   },
   "src/app/documents.spec.ts": {
@@ -74,14 +51,6 @@
     },
     "@angular-eslint/template/interactive-supports-focus": {
       "count": 1
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    }
-  },
-  "src/app/draft-store.spec.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 2
     }
   },
   "src/app/instructions-dialog.spec.ts": {
@@ -96,11 +65,6 @@
   },
   "src/app/md-view.spec.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "src/app/md-view.ts": {
-    "@typescript-eslint/no-floating-promises": {
       "count": 1
     }
   },
@@ -120,25 +84,11 @@
   "src/app/models.ts": {
     "@angular-eslint/template/eqeqeq": {
       "count": 1
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 6
     }
   },
   "src/app/native-bridge.spec.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
-    }
-  },
-  "src/app/picker.ts": {
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "src/app/project-stats.ts": {
@@ -150,9 +100,6 @@
     },
     "@angular-eslint/template/interactive-supports-focus": {
       "count": 1
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
@@ -166,25 +113,11 @@
   "src/app/reviews.ts": {
     "@angular-eslint/template/label-has-associated-control": {
       "count": 1
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
     }
   },
   "src/app/stats.ts": {
     "@angular-eslint/template/eqeqeq": {
       "count": 4
-    }
-  },
-  "src/app/store.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "no-useless-escape": {
-      "count": 2
     }
   },
   "src/app/task-view.spec.ts": {
@@ -203,12 +136,6 @@
       "count": 1
     },
     "@angular-eslint/template/no-autofocus": {
-      "count": 1
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 14
-    },
-    "@typescript-eslint/no-misused-promises": {
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {

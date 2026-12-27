@@ -78,6 +78,8 @@ describe('Late replies', () => {
     return { fixture, goTo };
   }
   const press = (name: string | RegExp) => getByRole(page, 'button', { name }).click();
+  const openTab = (name: string) => getByRole(page, 'tab', { name }).click();
+  const openPicker = (name: string) => getByRole(page, 'combobox', { name }).click();
 
   describe('changed files', () => {
     it('leaves the Task on screen alone when the reply for another one lands', async () => {
@@ -128,7 +130,7 @@ describe('Late replies', () => {
     it('leaves the Task on screen alone when the reply for another one lands', async () => {
       const held = hold(bridge, 'getComments', 'tA', [comment('tB', 'About beta')]);
       const { fixture, goTo } = await show(TaskView, a);
-      press(/^Review(?! and)/);
+      openTab('Review');
       await goTo(b);
       held[0]([comment('tA', 'About alpha')]);
       await settle(fixture);
@@ -139,7 +141,7 @@ describe('Late replies', () => {
     it('keeps the newest list after switching away and back', async () => {
       const held = hold(bridge, 'getComments', 'tA', []);
       const { fixture, goTo } = await show(TaskView, a);
-      press(/^Review(?! and)/);
+      openTab('Review');
       await goTo(b);
       await goTo(a);
       held[1]([comment('tA', 'New')]);
@@ -248,7 +250,7 @@ describe('Late replies', () => {
         const held = hold(bridge, 'chatSetModel');
         const { fixture, goTo } = await show(component, a);
         if (component === Chat) {
-          press('Swift');
+          openPicker('Model');
           await settle(fixture);
           getByRole(page, 'option', { name: 'Deep' }).click();
         } else press(/^Deep/);
@@ -266,7 +268,7 @@ describe('Late replies', () => {
       bridge.answer('chatGet', aChat({ usage: { modelId: 'm1', models } })).answer('setSettings', true);
       const held = hold(bridge, 'chatRestart');
       const { fixture, goTo } = await show(Models, claudeA);
-      press('Same as the main model');
+      openPicker('Sub-agent model');
       await settle(fixture);
       getByRole(page, 'option', { name: 'Deep' }).click();
       await settle(fixture);
@@ -281,7 +283,7 @@ describe('Late replies', () => {
       const held = hold(bridge, 'pickFolder');
       bridge.answer('setDesignDir', null);
       const { fixture, goTo } = await show(TaskView, a);
-      press('Repos');
+      openTab('Repos');
       await settle(fixture);
       press('Attach folder');
       await goTo(b);
@@ -294,7 +296,7 @@ describe('Late replies', () => {
       bridge.answer('detectRun', { command: 'npm start', url: '', source: 'package.json' }).answer('runRepo', null);
       const held = hold(bridge, 'setRepoRun');
       const { fixture, goTo } = await show(TaskView, a);
-      press(/^Run$/);
+      openTab('Run');
       await settle(fixture);
       press('Start');
       await goTo(b);

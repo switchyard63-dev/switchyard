@@ -5,6 +5,7 @@ import { anAppState, aTask } from '../testing/fixtures';
 import { App } from './app';
 import { Bridge } from './bridge';
 import { Dashboard } from './dashboard';
+import { ProjectStats } from './project-stats';
 
 const HOUR = 3_600_000;
 
@@ -41,5 +42,36 @@ describe('Task ages', () => {
     vi.advanceTimersByTime(60_000);
     await settle(fixture);
     expect(getByText(page(fixture), '6m')).toBeTruthy();
+  });
+
+  it('stay correct on the dashboard while nothing else changes', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    withTaskOf(5 * 60_000);
+    const fixture = TestBed.createComponent(Dashboard);
+    await settle(fixture);
+    expect(getByText(page(fixture), /started 5m ago/)).toBeTruthy();
+    vi.advanceTimersByTime(60_000);
+    await settle(fixture);
+    expect(getByText(page(fixture), /started 6m ago/)).toBeTruthy();
+  });
+
+  it('stay correct on the Project stats page while nothing else changes', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    withTaskOf(5 * 60_000);
+    bridge.answer('projectStats', {}).answer('dailyStats', {});
+    const fixture = TestBed.createComponent(ProjectStats);
+    await settle(fixture);
+    expect(getByText(page(fixture), '5m 00s')).toBeTruthy();
+    vi.advanceTimersByTime(60_000);
+    await settle(fixture);
+    expect(getByText(page(fixture), '6m 00s')).toBeTruthy();
+  });
+
+  it('need no clock in the Task list while there are no Tasks', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: new FakeBridge() }] });
+    const fixture = TestBed.createComponent(App);
+    await settle(fixture);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

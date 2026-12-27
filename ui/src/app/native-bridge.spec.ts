@@ -156,7 +156,7 @@ describe('Reaching the IDE', () => {
 
     it('gives up on a quick read after 30 seconds, counted from when it was sent', async () => {
       const failed = vi.fn();
-      bridge.call('getState', {}).catch((e: Error) => failed(e.message));
+      bridge.call('getState', {}).catch((e: Error) => void failed(e.message));
       await vi.advanceTimersByTimeAsync(29_999);
       expect(failed).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);

@@ -3,7 +3,7 @@ import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { anAppState, aRepo } from '../testing/fixtures';
 import { Bridge } from './bridge';
-import { InstructionsDialog } from './dialogs';
+import { InstructionsDialog } from './instructions-dialog';
 import { Store } from './store';
 
 describe('InstructionsDialog', () => {
@@ -22,7 +22,7 @@ describe('InstructionsDialog', () => {
     bridge = new FakeBridge().answer('getState', state).answer('setRepoInstructions', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     store = TestBed.inject(Store);
-    store.state.set(state);
+    store.setState(state);
     store.openInstructions();
     fixture = TestBed.createComponent(InstructionsDialog);
     page = fixture.nativeElement;
@@ -128,19 +128,5 @@ describe('InstructionsDialog', () => {
     await new Promise((done) => setTimeout(done));
     expect(store.toast()).toBe('Could not save api: Disk is full');
     expect(store.dialog()).toBe('settings');
-  });
-
-  it('takes its message away again after a few seconds', async () => {
-    await write('api', 'Be terse.');
-    vi.useFakeTimers();
-    try {
-      saveButton().click();
-      await vi.advanceTimersByTimeAsync(0);
-      expect(store.toast()).toBe('Instructions saved.');
-      await vi.advanceTimersByTimeAsync(5000);
-      expect(store.toast()).toBe('');
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

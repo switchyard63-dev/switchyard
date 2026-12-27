@@ -30,7 +30,7 @@ describe('Discarding a Task', () => {
     // Focus only moves inside a page, so the component has to be in one.
     document.body.append(page);
     await select(a);
-    getByRole(page, 'button', { name: 'Repos' }).click();
+    getByRole(page, 'tab', { name: 'Repos' }).click();
     await settle(fixture);
   });
   afterEach(() => page.remove());
@@ -127,7 +127,8 @@ describe('TaskView', () => {
     // Repeating timers only: settle() needs the real setTimeout.
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const bridge = new FakeBridge()
-      .answer('chatGet', { state: 'READY', sessionId: 's1', turnStartedAt: 0, error: null, items: [], commands: [] })
+      // The clock only ticks for an agent at work, and it is the clock that could be left running.
+      .answer('chatGet', { state: 'WORKING', sessionId: 's1', turnStartedAt: 0, error: null, items: [], commands: [] })
       .answer('getChanges', [])
       .answer('getComments', [])
       .answer('fileProgress', null);
@@ -139,11 +140,12 @@ describe('TaskView', () => {
       fixture.componentRef.setInput('task', aTask());
       await settle(fixture);
       expect(getByRole(fixture.nativeElement, 'heading', { name: 'TB-1 Add login' })).toBeTruthy();
-      expect(getByRole(fixture.nativeElement, 'button', { name: 'Send' })).toBeTruthy();
+      expect(getByRole(fixture.nativeElement, 'button', { name: 'Stop' })).toBeTruthy();
       expect(vi.getTimerCount()).toBeGreaterThan(before);
       fixture.destroy();
     }
 
-    expect(vi.getTimerCount()).toBe(before);
+    // jsdom makes its animation frames from a repeating timer, so the last frame has to pass. A timer of ours would never go.
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBe(before));
   });
 });

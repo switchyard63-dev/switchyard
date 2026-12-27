@@ -1,5 +1,5 @@
 import { Service, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Store } from './store';
+import { AppStore } from './app-store';
 
 export interface DraftFile {
   id: number;
@@ -63,7 +63,7 @@ const EMPTY: ChatDraft = {
  */
 @Service()
 export class DraftStore {
-  private readonly store = inject(Store);
+  private readonly app = inject(AppStore);
   private readonly drafts = signal<Record<string, ChatDraft | undefined>>({});
   /** Counts for the whole window, not per chat view: a draft outlives the view it was made in, and its ids must stay unique. */
   private seq = 0;
@@ -72,7 +72,7 @@ export class DraftStore {
   private readonly ended = new Set<string>();
 
   private readonly liveIds = computed(() => {
-    const s = this.store.state();
+    const s = this.app.state();
     return s && new Set([...s.tasks.map((t) => t.id), ...(s.ghosts ?? []).map((g) => g.id)]);
   });
 
@@ -113,11 +113,19 @@ export class DraftStore {
     this.change(chatId, () => ({ text: '', files: [], pastes: [], peek: null }));
   }
 
+  /** Drops the draft of a chat that is closed for good. */
+  drop(chatId: string): void {
+    this.dropAll([chatId]);
+  }
+
   private dropEnded(live: Set<string>): void {
     for (const id of live) this.ended.delete(id);
     const gone = [...this.known].filter((id) => !live.has(id));
     this.known = live;
-    if (!gone.length) return;
+    if (gone.length) this.dropAll(gone);
+  }
+
+  private dropAll(gone: string[]): void {
     for (const id of gone) this.ended.add(id);
     this.drafts.update((all) => Object.fromEntries(Object.entries(all).filter(([id]) => !this.ended.has(id))));
   }

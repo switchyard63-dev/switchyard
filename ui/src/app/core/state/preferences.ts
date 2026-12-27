@@ -1,0 +1,128 @@
+import { DOCUMENT, Service, inject, signal } from '@angular/core';
+import { ChangeView, isChangeView } from '../../change-groups';
+import { TreeNode, isPaneTree } from '../../layouts';
+import { DEFAULT_THEME, ThemeId, isTheme } from '../../themes';
+import { ToolView, isToolView } from '../../tool-rows';
+
+export type AgentId = 'copilot' | 'claude';
+
+export const DEFAULT_PANEL_WIDTH = 392;
+
+/** Turns saved text back into a value. Undefined means it makes no sense, and the default is used. */
+type Read<T> = (text: string) => T | undefined;
+
+const oneOf =
+  <T extends string>(known: (v: unknown) => v is T): Read<T> =>
+  (text) =>
+    known(text) ? text : undefined;
+
+const isAgent = (v: unknown): v is AgentId => v === 'copilot' || v === 'claude';
+
+const panelWidth: Read<number> = (text) => {
+  const n = Number(text);
+  return n >= 300 && n <= 1000 ? n : undefined;
+};
+
+const tabs: Read<string[]> = (text) => {
+  const v: unknown = JSON.parse(text);
+  return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : undefined;
+};
+
+const paneTree: Read<TreeNode> = (text) => {
+  const v: unknown = JSON.parse(text);
+  return isPaneTree(v) ? v : undefined;
+};
+
+/** One value kept in the browser's storage. The keys and formats are what people already have saved, so they must not change. */
+class Saved<T> {
+  private readonly current;
+  readonly value;
+
+  constructor(
+    private readonly key: string,
+    fallback: T,
+    read: Read<T>,
+    private readonly write: (value: T) => string = String,
+  ) {
+    this.current = signal<T>(this.load(read) ?? fallback);
+    this.value = this.current.asReadonly();
+  }
+
+  set(value: T): void {
+    this.current.set(value);
+    try {
+      localStorage.setItem(this.key, this.write(value));
+    } catch {
+      /* storage can be full or unavailable: the choice still holds until the window closes */
+    }
+  }
+
+  private load(read: Read<T>): T | undefined {
+    try {
+      const text = localStorage.getItem(this.key);
+      return text === null ? undefined : read(text);
+    } catch {
+      return undefined; // unavailable, or not the JSON it should be
+    }
+  }
+}
+
+/** Every choice remembered in this browser. Nothing else touches localStorage. */
+@Service()
+export class Preferences {
+  private readonly page = inject(DOCUMENT).documentElement;
+
+  private readonly savedTheme = new Saved<ThemeId>('switchyard.theme', DEFAULT_THEME, oneOf(isTheme));
+  private readonly savedToolView = new Saved<ToolView>('switchyard.toolView', 'summary', oneOf(isToolView));
+  private readonly savedChangesView = new Saved<ChangeView>('switchyard.changesView', 'tree', oneOf(isChangeView));
+  private readonly savedAgent = new Saved<AgentId>('switchyard.agent', 'copilot', oneOf(isAgent));
+  private readonly savedPanelWidth = new Saved<number>('switchyard.panelW', DEFAULT_PANEL_WIDTH, panelWidth);
+  private readonly savedTabs = new Saved<string[]>('switchyard.tabs', [], tabs, JSON.stringify);
+  private readonly savedTree = new Saved<TreeNode | null>('switchyard.tree', null, paneTree, JSON.stringify);
+
+  /** The colour theme. It is set on <html> so the stylesheet can switch. */
+  readonly theme = this.savedTheme.value;
+  /** How runs of commands are drawn in every chat. */
+  readonly toolView = this.savedToolView.value;
+  /** How changed files are laid out, on the Changes tab and on the Reviews page. */
+  readonly changesView = this.savedChangesView.value;
+  /** The agent picked last for a new Task. */
+  readonly agent = this.savedAgent.value;
+  /** The width of a Task's side panel, in pixels. */
+  readonly panelWidth = this.savedPanelWidth.value;
+  /** Task IDs shown as tabs, in tab order. */
+  readonly openTabs = this.savedTabs.value;
+  /** The tiling layout of the task view. Null until a Task is opened. */
+  readonly paneTree = this.savedTree.value;
+
+  constructor() {
+    this.showTheme();
+  }
+
+  setTheme(theme: ThemeId): void {
+    this.savedTheme.set(theme);
+    this.showTheme();
+  }
+  setToolView(view: ToolView): void {
+    this.savedToolView.set(view);
+  }
+  setChangesView(view: ChangeView): void {
+    this.savedChangesView.set(view);
+  }
+  setAgent(agent: AgentId): void {
+    this.savedAgent.set(agent);
+  }
+  setPanelWidth(width: number): void {
+    this.savedPanelWidth.set(width);
+  }
+  setOpenTabs(ids: string[]): void {
+    this.savedTabs.set(ids);
+  }
+  setPaneTree(tree: TreeNode | null): void {
+    this.savedTree.set(tree);
+  }
+
+  private showTheme(): void {
+    this.page.setAttribute('data-theme', this.theme());
+  }
+}

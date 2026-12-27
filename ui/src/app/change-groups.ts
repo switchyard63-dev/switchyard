@@ -10,7 +10,6 @@ export const VIEWS: { id: ChangeView; label: string; tip: string }[] = [
   { id: 'tree', label: 'Folders', tip: "The project's folders, showing only those with a change" },
 ];
 
-export const CHANGE_VIEW_KEY = 'switchyard.changesView';
 export const isChangeView = (v: unknown): v is ChangeView => VIEWS.some((x) => x.id === v);
 
 export interface Group {

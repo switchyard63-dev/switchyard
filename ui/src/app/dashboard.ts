@@ -1,4 +1,5 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
+import { Clock } from './core/state/clock';
 import { MoneyPipe } from './shared/format/money';
 import { RelativeTimePipe } from './shared/format/relative-time';
 import { StatusColourPipe } from './shared/format/status-colour';
@@ -127,11 +128,10 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
 })
 export class Dashboard {
   readonly store = inject(Store);
-  readonly now = signal(Date.now());
+  readonly now = inject(Clock).forAges(() => this.active().length > 0);
 
   constructor() {
     const load = () => {
-      this.now.set(Date.now());
       for (const t of this.active()) void this.store.loadChat(t.id); // shows its own error
     };
     load();

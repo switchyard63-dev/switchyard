@@ -24,7 +24,6 @@ export const THEMES: readonly ThemeInfo[] = [
 ];
 
 export const DEFAULT_THEME: ThemeId = 'neon';
-export const THEME_KEY = 'switchyard.theme';
 
 export function isTheme(v: unknown): v is ThemeId {
   return THEMES.some((t) => t.id === v);

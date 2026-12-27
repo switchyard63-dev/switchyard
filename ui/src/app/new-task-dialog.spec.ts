@@ -3,7 +3,7 @@ import { getByPlaceholderText, getByRole } from '@testing-library/dom';
 import { FakeBridge } from '../testing/fake-bridge';
 import { anAppState, aRepo } from '../testing/fixtures';
 import { Bridge } from './bridge';
-import { NewTaskDialog } from './dialogs';
+import { NewTaskDialog } from './new-task-dialog';
 import { Store } from './store';
 
 describe('The plan in New task', () => {
@@ -48,12 +48,12 @@ describe('The plan in New task', () => {
       );
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     store = TestBed.inject(Store);
-    store.state.set(state);
+    store.setState(state);
     fixture = TestBed.createComponent(NewTaskDialog);
     page = fixture.nativeElement as HTMLElement;
     await pass(0);
     type('TB-101', 'TB-1');
-    getByRole(page, 'button', { name: 'Edit' }).click();
+    getByRole(page, 'radio', { name: 'Edit' }).click();
     await pass(0);
     held.shift()!.reply('First');
     await pass(400);

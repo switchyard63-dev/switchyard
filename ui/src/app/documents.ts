@@ -1,4 +1,5 @@
-import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, linkedSignal } from '@angular/core';
+import { Clock } from './core/state/clock';
 import { ReplyOrder } from './reply-order';
 import { FileSizePipe } from './shared/format/file-size';
 import { RelativeTimePipe } from './shared/format/relative-time';
@@ -52,12 +53,11 @@ export class Documents {
   // Emptied when the Task changes, so one Task's files never stand in for another's while those load.
   readonly docs = linkedSignal<string, Doc[]>({ source: this.taskId, computation: () => [] });
   readonly thumbs = linkedSignal<string, Record<string, string>>({ source: this.taskId, computation: () => ({}) });
-  readonly now = signal(Date.now());
+  readonly now = inject(Clock).forAges(() => this.docs().length > 0);
   private readonly order = new ReplyOrder();
 
   constructor() {
     const load = async () => {
-      this.now.set(Date.now());
       const id = this.task().id,
         isNewest = this.order.ask(id);
       const [mine, theirs] = await Promise.all([
