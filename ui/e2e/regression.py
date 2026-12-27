@@ -602,8 +602,8 @@ with sync_playwright() as p:
     check('the tab says where the steps came from', 'Read from' in pg.locator('body').inner_text() and '.scratch/footer' in pg.locator('body').inner_text())
     check('the tab badge counts the ticket progress', '1/3' in pg.get_by_role('tab', name='Progress').first.inner_text())
     check('there is no time estimate for ticket files', 'Time estimate appears' not in pg.locator('body').inner_text() and 'left' not in pg.locator('.pg-eta').all_inner_texts().__str__())
-    check('a step can be clicked to open its file', pg.locator('.pg-step.lnk').count() == 3 and 'footer/1-links.md' in (pg.locator('.pg-step.lnk').first.get_attribute('title') or ''))
-    pg.locator('.pg-step.lnk').first.click(); pg.wait_for_timeout(300)
+    check('a step can be clicked to open its file', pg.locator('.pg-step').get_by_role('button').count() == 3 and 'footer/1-links.md' in (pg.locator('.pg-step').get_by_role('button').first.get_attribute('title') or ''))
+    pg.locator('.pg-step').first.click(); pg.wait_for_timeout(300)
     check('opening a step raises no error', pg.locator('.toast').count() == 0 or pg.locator('.toast').inner_text().strip() == '')
     pg.close()
 

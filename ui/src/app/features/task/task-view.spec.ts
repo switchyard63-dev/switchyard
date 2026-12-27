@@ -100,6 +100,17 @@ describe('Discarding a Task', () => {
     expect(navigation.page()).toBe('board');
   });
 
+  it('still cannot be discarded twice when the view was left meanwhile', async () => {
+    bridge.answer('discardTask', () => new Promise<null>(() => {}));
+    await press('Discard task');
+    await press('Discard');
+    getByRole(page, 'tab', { name: 'Changes' }).click();
+    await settle(fixture);
+    getByRole(page, 'tab', { name: 'Repos' }).click();
+    await settle(fixture);
+    expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discarding…' }).disabled).toBe(true);
+  });
+
   it('shows why a discard failed and stays on the Task', async () => {
     bridge.refuse('discardTask', 'The worktree is locked');
     await press('Discard task');

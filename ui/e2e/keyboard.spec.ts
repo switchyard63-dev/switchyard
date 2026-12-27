@@ -67,6 +67,34 @@ test('a ghost chat is opened and closed from the sidebar with the keys', async (
   await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
 });
 
+test('a step that has a file, and the picture of a document, open with the keys', async ({ page }) => {
+  await page.evaluate(() => {
+    interface Mock {
+      handle(type: string, payload: unknown): Promise<unknown>;
+    }
+    const seen = window as unknown as { __mock: Mock; __opened: unknown[] };
+    const handle = seen.__mock.handle.bind(seen.__mock);
+    seen.__opened = [];
+    seen.__mock.handle = (type, payload) => {
+      if (type === 'openFile' || type === 'attachmentOpen') seen.__opened.push([type, payload]);
+      return handle(type, payload);
+    };
+  });
+  const opened = () => page.evaluate(() => (window as unknown as { __opened: unknown[] }).__opened);
+  await openTask(page, 'Fix footer');
+  await page.getByRole('tab', { name: /^Progress/ }).click();
+  await tabTo(page, page.getByRole('list', { name: 'Steps' }).getByRole('button').first());
+  await press(page, 'Enter');
+  await expect.poll(async () => JSON.stringify(await opened())).toMatch(/^\[\["openFile",.*1-links\.md/);
+
+  await openTask(page, 'Order export');
+  await page.getByRole('tab', { name: 'Documents' }).click();
+  await tabTo(page, page.getByRole('button', { name: /^Open .* in the IDE$/ }).first());
+  await press(page, 'Space');
+  await expect.poll(async () => (await opened()).length).toBe(2);
+  expect((await opened())[1]).toMatchObject(['attachmentOpen', { mode: 'ide' }]);
+});
+
 test.describe('Workspace menu', () => {
   test('opens, moves, picks and closes with the keys', async ({ page }) => {
     const menu = page.getByRole('combobox', { name: 'Workspace' });

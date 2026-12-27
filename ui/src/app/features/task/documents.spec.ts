@@ -91,6 +91,10 @@ describe('Documents', () => {
     arrive('data:image/png;base64,AAAA');
     await settle(fixture);
     expect(getByRole(page, 'img', { name: 'shot.png' }).getAttribute('src')).toBe('data:image/png;base64,AAAA');
+    bridge.answer('attachmentOpen', null);
+    getByRole(page, 'button', { name: 'Open shot.png in the IDE' }).click();
+    await settle(fixture);
+    expect(bridge.callsTo('attachmentOpen')).toEqual([{ taskId: 't7', file: '1-notes.txt', mode: 'ide' }]);
   });
 
   it("still lists your files when the agent's cannot be read", async () => {

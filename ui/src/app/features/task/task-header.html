@@ -1,0 +1,57 @@
+@let t = task();
+<div class="hd" [class.compact]="compact()">
+  <span [class]="'dot ' + statuses.dot(t)"></span>
+  <h1>{{ t.ticket }} {{ t.title }}</h1>
+  <span class="badge">{{ t.agentLabel }}</span>
+  <span class="mu st">{{ statuses.label(t) }} · via {{ statuses.source(t) }}</span>
+  <span class="sp"></span>
+  @if (t.status !== 'DONE') {
+    @if (runRepo(); as r) {
+      <button
+        class="out"
+        [title]="runHint()"
+        (click)="r.running ? runs.stop(t.id, r.repoId) : runs.start(t.id, r.repoId)"
+      >
+        {{ r.running ? 'Stop run' : 'Run' }}
+      </button>
+    } @else {
+      <button class="ghost" title="Set a command that starts your app, then run it from here" (click)="runSetUp.emit()">
+        Set up run
+      </button>
+    }
+    @if (t.inTerminal) {
+      <button class="out" title="Close the terminal tab and continue in the chat" (click)="openInChat()">
+        Back to chat
+      </button>
+    } @else {
+      <button class="ghost" title="Run the agent in the IDE's Terminal instead" (click)="openInTerminal()">
+        Open in terminal
+      </button>
+    }
+    <button class="out" (click)="design()">{{ designUrl() ? 'Open page' : 'Design Mode' }}</button>
+    <button
+      class="pri"
+      title="Review the changes and push them for a merge request"
+      (click)="navigation.goTo('reviews')"
+    >
+      Review and push
+    </button>
+    @if (compact()) {
+      <button class="ghost" title="Toggle side panel" [attr.aria-expanded]="panelOpen()" (click)="panelToggled.emit()">
+        Panel
+      </button>
+    }
+  }
+</div>
+@if (designUrl()) {
+  <div class="page">
+    <input
+      #page
+      aria-label="Page URL"
+      placeholder="Page URL"
+      [value]="designUrl()"
+      (input)="designUrl.set(page.value)"
+    />
+    <button class="ghost" title="Cancel" (click)="designUrl.set('')">Cancel</button>
+  </div>
+}

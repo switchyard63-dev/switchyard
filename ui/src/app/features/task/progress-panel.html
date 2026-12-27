@@ -1,0 +1,82 @@
+@if (progress(); as p) {
+  <div class="pg-top">
+    <h2>
+      {{
+        p.current >= 0
+          ? 'Step ' + (p.current + 1) + ' of ' + p.total
+          : p.done === p.total
+            ? 'All ' + p.total + ' steps done'
+            : p.total + ' steps'
+      }}
+    </h2>
+    <span class="mu">{{ p.done }} done</span>
+  </div>
+  <div
+    class="pg-bar"
+    role="progressbar"
+    aria-label="Steps done"
+    aria-valuemin="0"
+    [attr.aria-valuemax]="p.total"
+    [attr.aria-valuenow]="p.done"
+  >
+    <i [style.width.%]="p.percent"></i>
+  </div>
+  @if (p.done < p.total) {
+    @if (p.timeLeft !== null) {
+      <div class="pg-eta">
+        About {{ p.timeLeft | duration }} left
+        <span class="mu"
+          >· rough, from the {{ p.timedSteps }} finished {{ p.timedSteps === 1 ? 'step' : 'steps' }}</span
+        >
+      </div>
+    } @else if (!p.file) {
+      <div class="mu pg-eta">Time estimate appears after the first step finishes.</div>
+    }
+  }
+  @if (p.paused) {
+    <div class="mu">Paused while the agent waits for you.</div>
+  }
+  <ol class="pg-list" aria-label="Steps">
+    @for (s of p.steps; track $index) {
+      <li
+        class="pg-step"
+        [class.cur]="s.state === 'in_progress'"
+        [class.dn]="s.state === 'completed'"
+        [class.lnk]="s.path"
+        [attr.aria-current]="s.state === 'in_progress' ? 'step' : null"
+      >
+        <span class="pg-dot" aria-hidden="true">{{
+          s.state === 'completed' ? '✓' : s.state === 'in_progress' ? '●' : $index + 1
+        }}</span>
+        @if (s.state === 'completed') {
+          <span class="sr-only">Done:</span>
+        }
+        @if (s.path) {
+          <button class="pg-tx cover" [title]="'Open ' + s.path" (click)="open(s)">{{ s.text }}</button>
+        } @else {
+          <span class="pg-tx">{{ s.text }}</span>
+        }
+        @if (s.ms !== null) {
+          <span class="mu pg-t">{{ s.ms | duration }}</span>
+        }
+      </li>
+    }
+  </ol>
+  @if (p.file; as f) {
+    <div class="mu from">
+      Read from {{ f.kind === 'tickets' ? 'the ticket files in' : 'the checklist in' }} <code>{{ f.source }}</code>,
+      because the agent has not sent a plan. Click a step to open it. It updates as the files change.
+    </div>
+  } @else {
+    <div class="mu from">
+      Follows the agent's own plan. Agents only show steps if they write one, so ask for a plan (for example "work
+      through SPEC.md step by step") if this stays empty.
+    </div>
+  }
+} @else {
+  <div class="empty">
+    No plan yet. When the agent writes a step-by-step plan, it shows here with progress and a time estimate. Markdown
+    tickets (files with a <code>Status:</code> line) or a checklist (<code>- [ ]</code> lines) in the repo are picked up
+    too.
+  </div>
+}
