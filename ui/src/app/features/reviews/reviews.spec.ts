@@ -74,6 +74,6 @@ describe('Reviews', () => {
     const [, second] = getAllByRole(fixture.nativeElement as HTMLElement, 'button', { name: 'Check merge status' });
     second.click();
     await settle(fixture);
-    expect(TestBed.inject(Notifications).current()?.text).toBe('No access to the remote');
+    expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('No access to the remote');
   });
 });

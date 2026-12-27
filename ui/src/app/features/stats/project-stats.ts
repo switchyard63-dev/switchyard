@@ -6,6 +6,7 @@ import { MoneyPipe, money } from '../../shared/format/money';
 import { StatusColourPipe, statusColour } from '../../shared/format/status-colour';
 import { TokensPipe, tokens } from '../../shared/format/tokens';
 import { Navigation } from '../../core/state/navigation';
+import { Requests } from '../../core/state/requests';
 import { AppStore } from '../../core/state/app-store';
 import { UsageStore } from '../../core/state/usage-store';
 import { TaskDto } from '../../core/models/task';
@@ -266,10 +267,11 @@ export class ProjectStats {
   readonly now = inject(Clock).forAges(() => this.activeCount() > 0);
 
   constructor() {
+    const requests = inject(Requests).repeating();
     const load = () => {
       // Each shows its own error.
-      void this.usageStore.loadByTask();
-      void this.usageStore.loadDaily();
+      void this.usageStore.loadByTask(requests);
+      void this.usageStore.loadDaily(requests);
     };
     load();
     const t = setInterval(load, 10_000);

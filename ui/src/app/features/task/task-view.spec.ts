@@ -103,7 +103,7 @@ describe('Discarding a Task', () => {
     bridge.refuse('discardTask', 'The worktree is locked');
     await press('Discard task');
     await press('Discard');
-    expect(TestBed.inject(Notifications).current()?.text).toBe('The worktree is locked');
+    expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('The worktree is locked');
     expect(navigation.page()).toBe('task');
     expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discard task' }).disabled).toBe(false);
   });

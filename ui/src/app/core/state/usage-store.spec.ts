@@ -29,6 +29,6 @@ describe('Recorded usage', () => {
     await load();
     expect(usage.byTask()).toEqual({ t1: { totalTokens: 500 } });
     expect(usage.daily()).toEqual({ '2026-12-27': { totalTokens: 200 } });
-    expect(TestBed.inject(Notifications).current()).toEqual({ kind: 'error', text: 'Busy' });
+    expect(TestBed.inject(Notifications).messages()).toMatchObject([{ kind: 'error', text: 'Busy' }]);
   });
 });

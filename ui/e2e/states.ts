@@ -53,6 +53,22 @@ async function fillChat(page: Page): Promise<void> {
   });
 }
 
+/** Makes every later command of this type fail. */
+export async function refuse(page: Page, type: string, why: string): Promise<void> {
+  await page.evaluate(
+    ([refused, message]) => {
+      interface Handler {
+        handle(type: string, payload: unknown): Promise<unknown>;
+      }
+      const mock = (window as unknown as { __mock: Handler }).__mock;
+      const handle = mock.handle.bind(mock);
+      mock.handle = (asked, payload) =>
+        asked === refused ? Promise.reject(new Error(message)) : handle(asked, payload);
+    },
+    [type, why],
+  );
+}
+
 const chatView = (view: string): Screen => ({
   name: `chat with everything open, ${view} view`,
   open: async (page) => {
@@ -135,6 +151,20 @@ const more: Screen[] = [
       await dialog.getByPlaceholder('Folder path').fill('C:/src/nogit-app');
       await dialog.getByRole('button', { name: 'Add', exact: true }).click();
       await expect(dialog.locator('.rd-prep')).toBeVisible();
+    },
+  },
+  {
+    name: 'errors on screen',
+    open: async (page) => {
+      await refuse(page, 'pickFolder', 'The folder picker could not open');
+      await refuse(page, 'createWorkspace', 'The registry file is locked');
+      await page.getByTitle('New Workspace', { exact: true }).click();
+      await page.getByLabel('Name', { exact: true }).fill('Shop');
+      await page.getByRole('button', { name: 'Create', exact: true }).click();
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await page.getByRole('button', { name: 'Add repo' }).click();
+      await page.locator('dialog[open]').getByRole('button', { name: 'Browse…' }).click();
+      await expect(page.locator('dialog[open]').getByRole('button', { name: /^Dismiss: / })).toHaveCount(2);
     },
   },
   {

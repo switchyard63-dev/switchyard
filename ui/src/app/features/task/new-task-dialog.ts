@@ -1,5 +1,4 @@
 import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
-import { Notifications } from '../../core/state/notifications';
 import { AgentId, Preferences } from '../../core/state/preferences';
 import { DialogShell } from '../../shared/ui/dialog-shell';
 import { Choice, Segmented } from '../../shared/ui/segmented';
@@ -80,7 +79,9 @@ import { PlanDto } from '../../core/models/task';
         </div>
         @if (emptyOf(r.id); as e) {
           <div class="nt-empty">
-            <b>{{ r.name }} has no commits yet</b>, so there is nothing for a task to branch from.
+            <span role="alert"
+              ><b>{{ r.name }} has no commits yet</b>, so there is nothing for a task to branch from.</span
+            >
             <div class="bar" style="margin-top:6px">
               @if (e.files > 0) {
                 <button type="button" class="out" [disabled]="fixing() === r.id" (click)="firstCommit(r.id, true)">
@@ -142,7 +143,7 @@ import { PlanDto } from '../../core/models/task';
           (input)="dbHint.set(val($event))"
         />
         @if (!app.state()?.hooks?.ideMcpUrl) {
-          <div class="err" style="margin-top:6px">
+          <div class="err" role="alert" style="margin-top:6px">
             No WebStorm MCP server URL is set yet. Add it in Settings, or the agent will not get the tools.
           </div>
         }
@@ -155,7 +156,7 @@ import { PlanDto } from '../../core/models/task';
 }</pre>
     }
     @if (error()) {
-      <div class="err">{{ error() }}</div>
+      <div class="err" role="alert">{{ error() }}</div>
     }
     <div class="bar nt-foot">
       <span class="sp"></span><button (click)="shell.close()">Cancel</button>
@@ -184,7 +185,6 @@ export class NewTaskDialog {
       tip: 'The agent can read it for context but not change it. No worktree or branch.',
     },
   ];
-  private readonly notifications = inject(Notifications);
   private readonly preferences = inject(Preferences);
   readonly agent = this.preferences.agent;
   pickAgent(a: AgentId) {
@@ -338,18 +338,24 @@ export class NewTaskDialog {
     this.dropPlan();
     if (this.canPlan())
       this.planTimer = setTimeout(() => void this.planNow(), 300); // shows its own error
-    else this.plan.set(null);
+    else this.noPlan();
+  }
+  private noPlan() {
+    this.plan.set(null);
+    this.error.set('');
   }
   private async planNow() {
     const mine = this.dropPlan();
-    if (!this.canPlan()) return this.plan.set(null);
+    if (!this.canPlan()) return this.noPlan();
     try {
       const plan = await this.bridge.call('planTask', this.payload());
-      if (mine === this.planAsk) this.plan.set(plan);
+      if (mine !== this.planAsk) return;
+      this.plan.set(plan);
+      this.error.set(''); // not before, or the same error would be read out again after every pause in typing
     } catch (e) {
       if (mine !== this.planAsk) return; // so is an error about it
       this.plan.set(null);
-      this.notifications.error((e as Error).message);
+      this.error.set((e as Error).message);
     }
   }
   async create() {

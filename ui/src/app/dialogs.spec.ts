@@ -208,5 +208,13 @@ it('Settings shows an error when the state cannot be read again after the hooks 
   await show(SettingsDialog);
   bridge.answer('hooksInstall', null).refuse('getState', 'The registry file is locked');
   await press('Enable status hooks');
-  expect(TestBed.inject(Notifications).current()?.text).toBe('The registry file is locked');
+  expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('The registry file is locked');
+});
+
+it('Add repo announces why the folder cannot be added', async () => {
+  await show(RepoDialog);
+  bridge.answer('inspectFolder', { kind: 'missing', branch: '', files: 0, hasGitignore: false, added: null });
+  await write('Folder path', '/work/nowhere');
+  await press('Add');
+  expect(getByRole(page, 'alert').textContent?.trim()).toBe('That folder does not exist.');
 });

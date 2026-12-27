@@ -1,11 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { getByPlaceholderText, getByRole } from '@testing-library/dom';
+import { getByPlaceholderText, getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge } from '../../../testing/fake-bridge';
 import { anAppState, aRepo } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
 import { NewTaskDialog } from './new-task-dialog';
 import { AppStore } from '../../core/state/app-store';
-import { Notifications } from '../../core/state/notifications';
 
 describe('The plan in New task', () => {
   let bridge: FakeBridge;
@@ -96,10 +95,10 @@ describe('The plan in New task', () => {
     type('Add checkout page', 'New');
     held[0].fail('Old is taken');
     await pass(300);
-    expect(TestBed.inject(Notifications).current()).toBeNull();
+    expect(queryByRole(page, 'alert')).toBeNull();
     held[1].fail('New is taken');
     await pass(0);
-    expect(TestBed.inject(Notifications).current()?.text).toBe('New is taken');
+    expect(getByRole(page, 'alert').textContent?.trim()).toBe('New is taken');
     expect(shown()).toBeUndefined();
   });
 

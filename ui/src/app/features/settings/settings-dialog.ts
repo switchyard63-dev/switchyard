@@ -79,7 +79,9 @@ import { HookFileDto } from '../../core/models/settings';
       changes, which is less precise. Nothing is written until you click Enable.
     </div>
     @if (hooks()?.disabledBySettings) {
-      <div class="err">Copilot has hooks disabled in its settings (disableAllHooks), so these will not run.</div>
+      <div class="err" role="alert">
+        Copilot has hooks disabled in its settings (disableAllHooks), so these will not run.
+      </div>
     }
     <div class="mu">
       Copilot config file: <code>{{ hooks()?.configFile }}</code>

@@ -39,7 +39,7 @@ import { FolderInfoDto } from '../../core/models/workspace';
       @if (pending(); as p) {
         <div class="rd-prep">
           @if (p.added) {
-            <b
+            <b role="alert"
               >{{ p.added }} is already in this workspace, but it
               {{ p.kind === 'not_git' ? 'is not a git repository' : 'has no commits' }} yet.</b
             >
@@ -49,13 +49,13 @@ import { FolderInfoDto } from '../../core/models/workspace';
               without adding it twice.
             </div>
           } @else if (p.kind === 'not_git') {
-            <b>This folder is not a git repository yet.</b>
+            <b role="alert">This folder is not a git repository yet.</b>
             <div class="mu">
               Switchyard needs git so each task can work on its own branch. It can create the repository here, on a
               branch called main.
             </div>
           } @else {
-            <b>This repository has no commits yet.</b>
+            <b role="alert">This repository has no commits yet.</b>
             <div class="mu">
               A task branches from a commit, so there has to be a first one. Switchyard can make it now.
             </div>
@@ -104,7 +104,7 @@ import { FolderInfoDto } from '../../core/models/workspace';
       }
     }
     @if (error()) {
-      <div class="err">{{ error() }}</div>
+      <div class="err" role="alert">{{ error() }}</div>
     }
     <div class="bar" style="margin-top:14px">
       <span class="sp"></span><button (click)="shell.close()">Cancel</button>

@@ -1,19 +1,8 @@
 import { Dashboard } from './features/dashboard/dashboard';
 import { ProjectStats } from './features/stats/project-stats';
 import { Reviews } from './features/reviews/reviews';
-import {
-  Component,
-  ElementRef,
-  Injector,
-  afterNextRender,
-  afterRenderEffect,
-  computed,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { Clock } from './core/state/clock';
-import { Notifications } from './core/state/notifications';
 import { RelativeTimePipe } from './shared/format/relative-time';
 import { GhostStore } from './core/state/ghost-store';
 import { LayoutStore } from './core/state/layout-store';
@@ -29,6 +18,7 @@ import { Chat } from './features/chat/chat';
 import { OptionPicker } from './shared/ui/option-picker';
 import { Choice, Segmented } from './shared/ui/segmented';
 import { TabStrip } from './shared/ui/tab-strip';
+import { Messages } from './features/messages/messages';
 import { Starting } from './features/startup/starting';
 import { Unreachable } from './features/startup/unreachable';
 import { InstructionsDialog } from './features/workspace/instructions-dialog';
@@ -51,6 +41,7 @@ import { WorkspaceDialog } from './features/workspace/workspace-dialog';
     RepoDialog,
     SettingsDialog,
     InstructionsDialog,
+    Messages,
     Starting,
     Unreachable,
     OptionPicker,
@@ -391,8 +382,8 @@ import { WorkspaceDialog } from './features/workspace/workspace-dialog';
         }
       }
     }
-    @if (notifications.current(); as notice) {
-      <div #toast class="toast" popover="manual">{{ notice.text }}</div>
+    @if (app.state()) {
+      <sy-messages />
     }
   `,
 })
@@ -406,20 +397,7 @@ export class App {
   protected readonly ghosts = inject(GhostStore);
   protected readonly drag = inject(TaskDrag);
   readonly query = signal('');
-  readonly notifications = inject(Notifications);
   readonly now = inject(Clock).forAges(() => this.app.tasks().length > 0);
-
-  private readonly toastBox = viewChild<ElementRef<HTMLElement>>('toast');
-
-  constructor() {
-    // As a popover it shows above an open dialog. Showing it again for each message puts it above a dialog opened since the last one.
-    afterRenderEffect(() => {
-      const box = this.toastBox()?.nativeElement;
-      if (!box || !this.notifications.current()) return;
-      box.hidePopover();
-      box.showPopover();
-    });
-  }
 
   ghostLabel(id: string) {
     return this.app.tasks().find((t) => t.id === id)?.ticket ?? '';

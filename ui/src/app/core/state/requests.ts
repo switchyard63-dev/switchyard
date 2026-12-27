@@ -25,4 +25,27 @@ export class Requests {
   tell<K extends CommandName>(type: K, payload: Req<K>, ok?: string): void {
     void this.run(type, payload, ok);
   }
+
+  /**
+   * A run() for reads the user did not ask for, repeated by a timer or on every push. One that keeps failing shows its error the first time only,
+   * and again once it has worked in between. Make one for each screen that repeats something.
+   */
+  repeating(): Pick<Requests, 'run'> {
+    const failing = new Set<string>();
+    return {
+      run: async (type, payload, ok) => {
+        const key = type + JSON.stringify(payload);
+        try {
+          const r = await this.bridge.call(type, payload);
+          failing.delete(key);
+          if (ok) this.notifications.info(ok);
+          return r;
+        } catch (e) {
+          if (!failing.has(key)) this.notifications.error((e as Error).message);
+          failing.add(key);
+          return undefined;
+        }
+      },
+    };
+  }
 }

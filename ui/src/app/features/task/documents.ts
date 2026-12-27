@@ -58,12 +58,13 @@ export class Documents {
   private readonly order = new ReplyOrder();
 
   constructor() {
+    const requests = this.requests.repeating();
     const load = async () => {
       const id = this.task().id,
         isNewest = this.order.ask(id);
       const [mine, theirs] = await Promise.all([
-        this.requests.run('attachments', { taskId: id }),
-        this.requests.run('agentDocs', { taskId: id }),
+        requests.run('attachments', { taskId: id }),
+        requests.run('agentDocs', { taskId: id }),
       ]);
       if (!mine && !theirs) return;
       if (this.task().id !== id || !isNewest()) return;
@@ -73,7 +74,7 @@ export class Documents {
       this.docs.set(list);
       for (const d of list)
         if (d.source === 'you' && d.kind === 'image' && !this.thumbs()[d.file]) {
-          const url = await this.requests.run('attachmentData', { taskId: id, name: d.name, file: d.file });
+          const url = await requests.run('attachmentData', { taskId: id, name: d.name, file: d.file });
           if (this.task().id !== id) return;
           if (url) this.thumbs.update((m) => ({ ...m, [d.file]: url }));
         }

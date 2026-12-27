@@ -5,6 +5,7 @@ import { RelativeTimePipe } from '../../shared/format/relative-time';
 import { StatusColourPipe } from '../../shared/format/status-colour';
 import { TokensPipe } from '../../shared/format/tokens';
 import { Navigation } from '../../core/state/navigation';
+import { Requests } from '../../core/state/requests';
 import { AppStore } from '../../core/state/app-store';
 import { ChatStore } from '../../core/state/chat-store';
 import { UsageStore } from '../../core/state/usage-store';
@@ -140,8 +141,9 @@ export class Dashboard {
   readonly now = inject(Clock).forAges(() => this.active().length > 0);
 
   constructor() {
+    const requests = inject(Requests).repeating();
     const load = () => {
-      for (const t of this.active()) void this.chats.load(t.id); // shows its own error
+      for (const t of this.active()) void this.chats.load(t.id, requests); // shows its own error
     };
     load();
     const t = setInterval(load, 5000);

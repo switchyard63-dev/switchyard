@@ -61,7 +61,7 @@ describe('InstructionsDialog', () => {
       { workspaceId: 'w1', repoId: 'r1', text: 'Be terse.' },
       { workspaceId: 'w1', repoId: 'r2', text: 'Use signals.' },
     ]);
-    expect(TestBed.inject(Notifications).current()?.text).toBe('Instructions saved.');
+    expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('Instructions saved.');
     expect(dialogs.current()).toBeNull();
   });
 
@@ -71,7 +71,7 @@ describe('InstructionsDialog', () => {
     await save();
     expect(getByRole(page, 'alert').textContent).toContain('Could not save api: Disk is full');
     expect(dialogs.current()).toBe('instructions');
-    expect(TestBed.inject(Notifications).current()).toBeNull();
+    expect(TestBed.inject(Notifications).messages()).toEqual([]);
     expect(box().value).toBe('Be terse.');
     expect(saveButton().disabled).toBe(false);
   });
@@ -97,7 +97,7 @@ describe('InstructionsDialog', () => {
     await save();
     expect(sentTo()).toEqual(['r1', 'r2', bad]);
     expect(queryByRole(page, 'alert')).toBeNull();
-    expect(TestBed.inject(Notifications).current()?.text).toBe('Instructions saved.');
+    expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('Instructions saved.');
     expect(dialogs.current()).toBeNull();
   });
 
@@ -128,7 +128,7 @@ describe('InstructionsDialog', () => {
     dialogs.open('settings');
     fail();
     await new Promise((done) => setTimeout(done));
-    expect(TestBed.inject(Notifications).current()?.text).toBe('Could not save api: Disk is full');
+    expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('Could not save api: Disk is full');
     expect(dialogs.current()).toBe('settings');
   });
 });

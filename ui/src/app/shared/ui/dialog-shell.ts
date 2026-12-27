@@ -1,6 +1,7 @@
 import {
   ApplicationRef,
   Component,
+  DestroyRef,
   ElementRef,
   afterNextRender,
   inject,
@@ -8,6 +9,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { OpenDialogs } from './open-dialogs';
 
 let shells = 0;
 
@@ -52,12 +54,13 @@ const isRadio = (el: Element): el is HTMLInputElement => el instanceof HTMLInput
       (keydown.shift.tab)="wrap($event, question)"
       (pointerdown)="pressedOutside = isOutside($event, question)"
       (click)="clicked($event, question)"
+      (close)="question.open || openDialogs.closed(question)"
     >
       <h2 [id]="headingId + '-ask'">Discard your changes?</h2>
       <div class="sub">What you entered has not been saved.</div>
       <div class="bar" style="margin-top:14px">
         <span class="sp"></span>
-        <button autofocus (click)="question.close()">Keep editing</button>
+        <button autofocus (click)="stopAsking()">Keep editing</button>
         <button class="dng out" (click)="close()">Discard changes</button>
       </div>
     </dialog>
@@ -78,13 +81,21 @@ export class DialogShell {
   protected pressedOutside = false;
   private reported = false;
   private readonly app = inject(ApplicationRef);
+  protected readonly openDialogs = inject(OpenDialogs);
   private readonly box = viewChild.required<ElementRef<HTMLDialogElement>>('box');
   private readonly question = viewChild.required<ElementRef<HTMLDialogElement>>('question');
 
   constructor() {
+    const destroyed = inject(DestroyRef);
     afterNextRender(() => {
       const box = this.box().nativeElement;
       box.showModal();
+      this.openDialogs.opened(box);
+      // Also when it is only taken off the page.
+      destroyed.onDestroy(() => {
+        this.openDialogs.closed(this.question().nativeElement);
+        this.openDialogs.closed(box);
+      });
       // The browser would start on the first radio button even when another one is chosen.
       if (!box.querySelector('[autofocus]')) controlsIn(box)[0]?.focus();
     });
@@ -92,7 +103,7 @@ export class DialogShell {
 
   close(): void {
     // The question first: each box returns focus to where it was when it opened.
-    this.question().nativeElement.close();
+    this.stopAsking();
     this.box().nativeElement.close();
     this.report();
   }
@@ -100,9 +111,17 @@ export class DialogShell {
   /** Closes, or asks first when that would lose something. While it asks, only the question closes. */
   dismiss(): void {
     const question = this.question().nativeElement;
-    if (question.open) question.close();
-    else if (this.unsaved()()) question.showModal();
-    else this.close();
+    if (question.open) this.stopAsking();
+    else if (this.unsaved()()) {
+      question.showModal();
+      this.openDialogs.opened(question);
+    } else this.close();
+  }
+
+  protected stopAsking(): void {
+    const question = this.question().nativeElement;
+    question.close();
+    this.openDialogs.closed(question);
   }
 
   // Not left to the browser's event and the next render, which come a moment later:
@@ -110,6 +129,7 @@ export class DialogShell {
   protected report(): void {
     if (this.reported) return;
     this.reported = true;
+    this.openDialogs.closed(this.box().nativeElement);
     this.closed.emit();
     this.app.tick();
   }

@@ -520,6 +520,8 @@ type SideTab = (typeof SIDE_TABS)[number];
 export class TaskView {
   private readonly app = inject(AppStore);
   private readonly requests = inject(Requests);
+  /** For what is read again on every push. */
+  private readonly refreshes = this.requests.repeating();
   private readonly chats = inject(ChatStore);
   protected readonly dialogs = inject(Dialogs);
   protected readonly statuses = inject(TaskStatuses);
@@ -645,7 +647,7 @@ export class TaskView {
       return;
     }
     const isNewest = this.order.ask('progress ' + id);
-    const r = await this.requests.run('fileProgress', { taskId: id });
+    const r = await this.refreshes.run('fileProgress', { taskId: id });
     if (this.task().id === id && isNewest()) this.fileProg.set(r ?? null);
   }
   openStep(s: { path: string; line: number }) {
@@ -834,11 +836,11 @@ export class TaskView {
   async load() {
     const id = this.task().id;
     const newestChanges = this.order.ask('changes ' + id);
-    const changes = await this.requests.run('getChanges', { taskId: id });
+    const changes = await this.refreshes.run('getChanges', { taskId: id });
     if (this.task().id !== id) return;
     if (newestChanges()) this.changes.set(changes ?? []);
     const newestComments = this.order.ask('comments ' + id);
-    const comments = await this.requests.run('getComments', { taskId: id });
+    const comments = await this.refreshes.run('getComments', { taskId: id });
     if (this.task().id === id && newestComments()) this.comments.set(comments ?? []);
   }
   via() {
