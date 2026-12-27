@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { Changes } from './changes';
 import { STATUS_NAME, statusCounts, totals } from './change-groups';
+import { ReplyOrder } from './reply-order';
 import { Store } from './store';
 import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
 
@@ -60,8 +61,8 @@ interface PushResultDto { repoId: string; outcome: string; message: string; url:
           <div class="bar" style="margin-top:8px">
             <label class="mu"><input type="checkbox" [checked]="squash()[t.id]" (change)="setSquash(t.id, $any($event.target).checked)" /> Squash into one commit (before the first push only)</label>
             <span class="sp"></span>
-            <button class="out" [disabled]="busy() === t.id || !anyPushed(t)" (click)="check(t)">Check merge status</button>
-            <button class="pri" [disabled]="busy() === t.id || allMerged(t)" (click)="push(t)">{{ busy() === t.id ? 'Working…' : anyPushed(t) ? 'Push again' : 'Push for review' }}</button>
+            <button class="out" [disabled]="busy()[t.id] || !anyPushed(t)" (click)="check(t)">Check merge status</button>
+            <button class="pri" [disabled]="busy()[t.id] || allMerged(t)" (click)="push(t)">{{ busy()[t.id] ? 'Working…' : anyPushed(t) ? 'Push again' : 'Push for review' }}</button>
           </div>
         </div>
       </div>
@@ -83,7 +84,9 @@ export class Reviews {
   readonly msgs = signal<Record<string, string>>({});
   readonly squash = signal<Record<string, boolean>>({});
   readonly notes = signal<Record<string, { text: string; bad: boolean }>>({});
-  readonly busy = signal('');
+  /** Tasks with a push or a check under way. Several can run at once, and each ends on its own. */
+  readonly busy = signal<Record<string, boolean>>({});
+  private setBusy(id: string, v: boolean) { this.busy.update((m) => ({ ...m, [id]: v })); }
   readonly sure = signal('');
   private readonly loaded = new Set<string>();
 
@@ -93,7 +96,8 @@ export class Reviews {
     effect(() => { const key = this.tasks().map((t) => t.id + ':' + t.repos.map((r) => r.changed + '/' + r.ahead + '/' + !!r.pushed).join(',')).join('|'); void key; for (const t of this.tasks()) if (this.loaded.has(t.id)) this.load(t.id); });
   }
 
-  async load(id: string) { const c = await this.store.run<RepoChangesDto[]>('getChanges', { taskId: id }); if (c) this.changes.update((m) => ({ ...m, [id]: c })); }
+  private readonly order = new ReplyOrder();
+  async load(id: string) { const isNewest = this.order.ask(id); const c = await this.store.run<RepoChangesDto[]>('getChanges', { taskId: id }); if (c && isNewest()) this.changes.update((m) => ({ ...m, [id]: c })); }
   readonly STATUS = STATUS_NAME;
   /** Everything the task has changed, across all of its repos. Null while nothing has changed. */
   total(taskId: string) {
@@ -118,9 +122,9 @@ export class Reviews {
   openDiff(taskId: string, repoId: string, path: string) { this.store.run('openDiff', { taskId, repoId, path }); }
 
   async push(t: TaskDto) {
-    this.busy.set(t.id);
+    this.setBusy(t.id, true);
     const r = await this.store.run<{ results: PushResultDto[] }>('reviewPush', { taskId: t.id, message: this.message(t), squash: !!this.squash()[t.id] });
-    this.busy.set('');
+    this.setBusy(t.id, false);
     for (const x of r?.results ?? []) {
       const bad = x.outcome === 'FAILED' || x.outcome === 'NO_REMOTE';
       this.setNote(t.id, x.repoId, x.outcome === 'PUSHED' ? (x.url ? 'Pushed. Merge request created.' : x.message) : x.outcome === 'NOTHING_TO_PUSH' ? 'No changes in this repo, nothing to push.' : x.message, bad);
@@ -128,9 +132,9 @@ export class Reviews {
     await this.load(t.id);
   }
   async check(t: TaskDto) {
-    this.busy.set(t.id);
+    this.setBusy(t.id, true);
     const r = await this.store.run<{ done: boolean }>('reviewCheck', { taskId: t.id });
-    this.busy.set('');
+    this.setBusy(t.id, false);
     this.store.say(r?.done ? 'Everything has merged. Task done.' : 'Not merged yet.');
   }
   async update(t: TaskDto, r: TaskRepoDto) {

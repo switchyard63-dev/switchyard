@@ -102,8 +102,9 @@ export class Models {
   readonly efforts = computed<ModelOpt[]>(() => this.chat()?.usage?.efforts ?? []);
   readonly effort = computed(() => this.chat()?.usage?.effortId ?? null);
   async setEffort(e: ModelOpt) {
-    await this.store.run('chatSetEffort', { taskId: this.task().id, value: e.id }, 'Effort set to ' + e.name);
-    this.store.loadChat(this.task().id);
+    const taskId = this.task().id;
+    await this.store.run('chatSetEffort', { taskId, value: e.id }, 'Effort set to ' + e.name);
+    this.store.loadChat(taskId);
   }
   readonly sorts: { id: 'agent' | 'best' | 'coding' | 'cheap' | 'ctx'; name: string; tip: string }[] = [
     { id: 'agent', name: 'Default', tip: "The agent's own order" },
@@ -136,8 +137,10 @@ export class Models {
     if (r) { this.subModel.set(o.id); this.subDirty.set(!!this.chat() && this.chat()!.state !== 'STOPPED'); }
   }
   async restartAgent() {
-    if (await this.store.run('chatRestart', { taskId: this.task().id }, 'Agent restarted.') !== undefined) this.subDirty.set(false);
-    this.store.loadChat(this.task().id);
+    const taskId = this.task().id;
+    const done = await this.store.run('chatRestart', { taskId }, 'Agent restarted.') !== undefined;
+    if (done && this.task().id === taskId) this.subDirty.set(false); // another Task's agent still runs the old model
+    this.store.loadChat(taskId);
   }
   canPick() { return this.chat()?.state === 'READY'; }
 
@@ -221,7 +224,8 @@ export class Models {
   tok(n: number) { return n >= 1_000_000 ? (n / 1_000_000).toFixed(n % 1_000_000 ? 1 : 0) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n); }
 
   async pick(m: ModelOpt) {
-    await this.store.run('chatSetModel', { taskId: this.task().id, modelId: m.id }, 'Switched to ' + m.name);
-    this.store.loadChat(this.task().id);
+    const taskId = this.task().id;
+    await this.store.run('chatSetModel', { taskId, modelId: m.id }, 'Switched to ' + m.name);
+    this.store.loadChat(taskId);
   }
 }

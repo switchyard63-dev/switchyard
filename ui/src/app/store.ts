@@ -30,17 +30,18 @@ export class Store {
   readonly instrRepo = signal<string | null>(null);
   openInstructions(repoId: string | null = null) { this.instrRepo.set(repoId); this.dialog.set('instructions'); }
   /** Asks a task's side panel to show a tab (used by the /model command). */
-  /** Data URLs of images sent from this window, by file name, so the chat can show them again. */
+  /** Data URLs of images sent from this window, by Task and file name (pasted pictures all share one name), so the chat can show them again. */
   readonly thumbs = signal<Record<string, string>>({});
   private thumbAsked = new Set<string>();
-  setThumb(name: string, url: string) { this.thumbs.update((m) => ({ ...m, [name]: url })); }
+  thumb(taskId: string, name: string): string | null { return this.thumbs()[taskId + '/' + name] ?? null; }
+  setThumb(taskId: string, name: string, url: string) { this.thumbs.update((m) => ({ ...m, [taskId + '/' + name]: url })); }
   /** Fetches the saved copy of an image from disk, once, when the chat shows it after a reload. */
   async wantThumb(taskId: string, name: string) {
     const k = taskId + '/' + name;
-    if (this.thumbs()[name] || this.thumbAsked.has(k)) return;
+    if (this.thumbs()[k] || this.thumbAsked.has(k)) return;
     this.thumbAsked.add(k);
     const url = await this.run<string | null>('attachmentData', { taskId, name });
-    if (url) this.setThumb(name, url);
+    if (url) this.setThumb(taskId, name, url);
   }
   readonly sideTab = signal<{ taskId: string; tab: 'models' | 'repos' } | null>(null);
   readonly toast = signal<string>('');

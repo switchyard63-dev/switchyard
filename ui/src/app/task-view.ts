@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { Changes } from './changes';
 import { Chat } from './chat';
 import { Documents } from './documents';
 import { Models } from './models';
+import { ReplyOrder } from './reply-order';
 import { Stats } from './stats';
 import { Subagents } from './subagents';
 import { Store } from './store';
@@ -178,8 +179,11 @@ export class TaskView {
   readonly compact = input(false);
   readonly side = signal(false);
   showSide() { return this.compact() ? this.side() : this.store.sidebar(); }
-  readonly changes = signal<RepoChangesDto[]>([]);
-  readonly comments = signal<CommentDto[]>([]);
+  private readonly taskId = computed(() => this.task().id);
+  // Emptied when the Task changes, so one Task's data never stands in for another's while that loads.
+  readonly changes = linkedSignal<string, RepoChangesDto[]>({ source: this.taskId, computation: () => [] });
+  readonly comments = linkedSignal<string, CommentDto[]>({ source: this.taskId, computation: () => [] });
+  private readonly order = new ReplyOrder();
   readonly tab = signal<'progress' | 'changes' | 'review' | 'repos' | 'run' | 'docs' | 'models' | 'stats' | 'agents'>('changes');
   private readonly now = signal(Date.now());
   readonly prog = computed(() => {
@@ -224,14 +228,15 @@ export class TaskView {
   readonly confirmDiscard = signal(false);
 
   /** The plan read from ticket files or a spec in the worktree; only used while the agent has sent no plan. */
-  readonly fileProg = signal<FileProgressDto | null>(null);
+  readonly fileProg = linkedSignal<string, FileProgressDto | null>({ source: this.taskId, computation: () => null });
   private fpTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly planKey = computed(() => { const c = this.store.chats()[this.task().id]; return this.task().id + ':' + (c?.state ?? '') + ':' + (c?.items.length ?? 0) + ':' + (c?.items.some((i) => i.kind === 'plan' && i.entries.length) ? 1 : 0); });
   private async loadFileProg() {
     const id = this.task().id;
     if ((this.store.chats()[id]?.items ?? []).some((i) => i.kind === 'plan' && i.entries.length)) { this.fileProg.set(null); return; }
+    const isNewest = this.order.ask('progress ' + id);
     const r = await this.store.run<FileProgressDto | null>('fileProgress', { taskId: id });
-    if (this.task().id === id) this.fileProg.set(r ?? null);
+    if (this.task().id === id && isNewest()) this.fileProg.set(r ?? null);
   }
   openStep(s: { path: string; line: number }) { this.store.run('openFile', { taskId: this.task().id, path: s.path, line: s.line || 1 }); }
 
@@ -300,20 +305,26 @@ export class TaskView {
   openFolder(id: string, which: 'worktree' | 'repo') { this.store.run('openFolder', { taskId: this.task().id, repoId: id, which }); }
   restart(id: string) { this.store.run('restartRun', { taskId: this.task().id, repoId: id }); }
   openUrl(id: string) { this.store.run('openRunUrl', { taskId: this.task().id, repoId: id }); }
-  async run(id: string, redoSetup = false) { if (this.dirty(id)) await this.saveRun(id); await this.store.run('runRepo', { taskId: this.task().id, repoId: id, redoSetup }); }
+  async run(id: string, redoSetup = false) { const taskId = this.task().id; if (this.dirty(id)) await this.saveRun(id); await this.store.run('runRepo', { taskId, repoId: id, redoSetup }); }
   stopRun(id: string) { this.store.run('stopRun', { taskId: this.task().id, repoId: id }); }
   hasInstr(id: string) { return !!this.store.workspace()?.repos.find((r) => r.id === id)?.instructions?.trim(); }
   readonly repoNameFn = (id: string) => this.repoName(id);
   repoName(id: string) { return this.task().repos.find((r) => r.repoId === id)?.name ?? id; }
   async load() {
     const id = this.task().id;
-    this.changes.set((await this.store.run<RepoChangesDto[]>('getChanges', { taskId: id })) ?? []);
-    this.comments.set((await this.store.run<CommentDto[]>('getComments', { taskId: id })) ?? []);
+    const newestChanges = this.order.ask('changes ' + id);
+    const changes = await this.store.run<RepoChangesDto[]>('getChanges', { taskId: id });
+    if (this.task().id !== id) return;
+    if (newestChanges()) this.changes.set(changes ?? []);
+    const newestComments = this.order.ask('comments ' + id);
+    const comments = await this.store.run<CommentDto[]>('getComments', { taskId: id });
+    if (this.task().id === id && newestComments()) this.comments.set(comments ?? []);
   }
   via() { return { CHAT: 'chat', HOOKS: 'hooks', POLLING: 'polling' }[this.task().source]; }
   async setDesign() {
+    const taskId = this.task().id;
     const r = await this.store.run<{ path: string } | null>('pickFolder');
-    if (r) await this.store.run('setDesignDir', { taskId: this.task().id, path: r.path }, 'Design folder attached. Restart the agent to apply it.');
+    if (r) await this.store.run('setDesignDir', { taskId, path: r.path }, 'Design folder attached. Restart the agent to apply it.');
   }
   clearDesign() { this.store.run('setDesignDir', { taskId: this.task().id, path: '' }, 'Design folder removed.'); }
   backToChat() { this.store.run<unknown>('chatOpen', { taskId: this.task().id, fresh: false }); }
