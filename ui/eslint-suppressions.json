@@ -213,9 +213,6 @@
     }
   },
   "src/app/store.ts": {
-    "@angular-eslint/prefer-inject": {
-      "count": 1
-    },
     "@typescript-eslint/no-explicit-any": {
       "count": 1
     },
