@@ -274,7 +274,10 @@ describe('Late replies', () => {
     it('keeps the newest list of a Task when an older reply lands last', async () => {
       const held = hold(bridge, 'getChanges', 'tA', []);
       const { fixture } = await show(Reviews);
-      expect(held.length).toBeGreaterThan(1);
+      // The page asks again only when a count moves, so a second reply needs a push with a new count.
+      bridge.send('state', anAppState({ activeWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'Shop', repos: [] }], tasks: [{ ...a, repos: [aRepo({ changed: 1 })] }, b] }));
+      await settle(fixture);
+      expect(held.length).toBe(2);
       held[held.length - 1](changed('new.ts'));
       await settle(fixture);
       held[0](changed('old.ts'));
