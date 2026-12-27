@@ -1,0 +1,94 @@
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Store } from './store';
+
+export interface DraftFile { id: number; name: string; mime: string; url: string }
+export interface DraftPaste { id: number; name: string; text: string; lines: number }
+
+/** Everything typed, attached or opened in one chat and not sent yet. */
+export interface ChatDraft {
+  text: string;
+  files: DraftFile[];
+  /** Long pastes and dropped text files, shown as chips so the box stays small and the chat history stays readable. */
+  pastes: DraftPaste[];
+  /** Questions typed in side threads, by the id of the message the thread branches from. */
+  questions: Record<string, string | undefined>;
+  /** The open comment box on a changed file, and what is typed in it. */
+  comment: { key: string; text: string } | null;
+  /** The paste chip whose text is showing. */
+  peek: number | null;
+  /** Tool calls and thoughts that are expanded. */
+  open: ReadonlySet<string>;
+  /** Runs of tool calls flipped away from their automatic open or closed state. */
+  flipped: ReadonlySet<string>;
+  /** The kind of step picked in each run, by run key. */
+  chips: Record<string, string>;
+  /** Pasted blocks expanded in sent messages. */
+  blocks: ReadonlySet<string>;
+  threads: ReadonlySet<string>;
+  /** The thread whose "Add to main" choices (short summary / whole thread) are showing. */
+  threadMenu: string | null;
+}
+
+const EMPTY: ChatDraft = {
+  text: '', files: [], pastes: [], questions: {}, comment: null, peek: null,
+  open: new Set(), flipped: new Set(), chips: {}, blocks: new Set(), threads: new Set(), threadMenu: null,
+};
+
+/**
+ * Unsent work by chat ID (a Task's or a ghost chat's), so that it can never turn up in, or be sent to, another agent.
+ * Kept in memory only, because it can hold sensitive text: it lasts until the IDE window closes.
+ */
+@Injectable({ providedIn: 'root' })
+export class DraftStore {
+  private readonly store = inject(Store);
+  private readonly drafts = signal<Record<string, ChatDraft | undefined>>({});
+  /** Counts for the whole window, not per chat view: a draft outlives the view it was made in, and its ids must stay unique. */
+  private seq = 0;
+  private known = new Set<string>();
+  /** Chats that have ended. A file still being read for one of them must not bring its draft back. */
+  private readonly ended = new Set<string>();
+
+  private readonly liveIds = computed(() => {
+    const s = this.store.state();
+    return s && new Set([...s.tasks.map((t) => t.id), ...(s.ghosts ?? []).map((g) => g.id)]);
+  });
+
+  constructor() {
+    // Follows the plugin's state rather than the Discard and Close buttons, so a refused request keeps the draft and any other way of ending a chat drops it.
+    effect(() => {
+      const live = this.liveIds();
+      if (live) untracked(() => this.dropEnded(live));
+    });
+  }
+
+  of(chatId: string): ChatDraft { return this.drafts()[chatId] ?? EMPTY; }
+
+  /** Changes part of one chat's draft; the rest stays as it is. */
+  change(chatId: string, part: (d: ChatDraft) => Partial<ChatDraft>): void {
+    if (this.ended.has(chatId)) return;
+    this.drafts.update((all) => { const d = all[chatId] ?? EMPTY; return { ...all, [chatId]: { ...d, ...part(d) } }; });
+  }
+
+  addFile(chatId: string, f: Omit<DraftFile, 'id'>): void {
+    this.change(chatId, (d) => ({ files: [...d.files, { ...f, id: ++this.seq }] }));
+  }
+
+  addPaste(chatId: string, name: string, text: string): void {
+    const body = text.replace(/\s+$/, '');
+    this.change(chatId, (d) => ({ pastes: [...d.pastes, { id: ++this.seq, name, text: body, lines: body.split('\n').length }] }));
+  }
+
+  /** Empties the message box. What is open in the chat, and anything typed in side threads, was not part of the message and stays. */
+  messageSent(chatId: string): void {
+    this.change(chatId, () => ({ text: '', files: [], pastes: [], peek: null }));
+  }
+
+  private dropEnded(live: Set<string>): void {
+    for (const id of live) this.ended.delete(id);
+    const gone = [...this.known].filter((id) => !live.has(id));
+    this.known = live;
+    if (!gone.length) return;
+    for (const id of gone) this.ended.add(id);
+    this.drafts.update((all) => Object.fromEntries(Object.entries(all).filter(([id]) => !this.ended.has(id))));
+  }
+}

@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
+import { ChatDraft, DraftStore } from './draft-store';
 import { Store } from './store';
 import { MdView } from './md-view';
 import { Pick } from './picker';
@@ -15,6 +16,13 @@ const LOCAL_COMMANDS: SlashCmd[] = [
   { name: 'context', description: 'Show model, context and token use', hint: '', local: true },
   { name: 'terminal', description: 'Continue in the IDE terminal, where every CLI command works', hint: '', local: true },
 ];
+
+/** The same set with [key] added, or taken out if it was there. */
+function flip(set: ReadonlySet<string>, key: string): Set<string> {
+  const n = new Set(set);
+  if (!n.delete(key)) n.add(key);
+  return n;
+}
 
 @Component({
   selector: 'sy-chat',
@@ -71,7 +79,7 @@ const LOCAL_COMMANDS: SlashCmd[] = [
         <div class="pastes">
           @for (p of pastes(); track p.id) {
             <div class="pst"><div class="ph"><span>📋</span><b>{{ p.name }}</b><span class="mu">{{ p.lines }} lines · {{ p.text.length > 9999 ? (p.text.length / 1000).toFixed(0) + 'k' : p.text.length }} chars</span><span class="sp"></span>
-              <button class="ghost" (click)="peek.set(peek() === p.id ? null : p.id)">{{ peek() === p.id ? 'Hide' : 'View' }}</button>
+              <button class="ghost" (click)="keep({ peek: peek() === p.id ? null : p.id })">{{ peek() === p.id ? 'Hide' : 'View' }}</button>
               <button class="ghost" title="Remove" (click)="removePaste(p.id)">×</button></div>
               @if (peek() === p.id) { <pre class="pbody">{{ p.text }}</pre> }
             </div>
@@ -184,9 +192,9 @@ const LOCAL_COMMANDS: SlashCmd[] = [
       <div class="diff">
         <div class="dh"><span class="dp" [title]="d.path">{{ base(d.path) }}</span>
           <button class="ghost" title="Open this file in the editor at the changed line" (click)="openFile(d)">Open at line {{ d.line || 1 }}</button>
-          <button class="ghost" title="Tell the agent what to change here" (click)="cmt.set(cmt() === it.id + d.path ? null : it.id + d.path)">Comment</button></div>
-        @if (cmt() === it.id + d.path) {
-          <div class="cmtbox"><textarea #cb rows="2" placeholder="What should the agent change here? Ctrl+Enter sends." (keydown)="cmtKey($event, d, cb.value)"></textarea>
+          <button class="ghost" title="Tell the agent what to change here" (click)="toggleCmt(it.id + d.path)">Comment</button></div>
+        @if (cmt()?.key === it.id + d.path) {
+          <div class="cmtbox"><textarea #cb rows="2" [value]="cmt()!.text" (input)="keep({ comment: { key: it.id + d.path, text: cb.value } })" placeholder="What should the agent change here? Ctrl+Enter sends." (keydown)="cmtKey($event, d, cb.value)"></textarea>
             <button class="pri" (click)="sendCmt(d, cb.value)">Send to agent</button></div>
         }
         @for (l of shown(it, d.lines); track $index) { <div [class]="'dl ' + (l.t === '+' ? 'add' : l.t === '-' ? 'del' : '')"><span class="sg">{{ l.t }}</span>{{ l.text }}</div> }
@@ -279,7 +287,7 @@ const LOCAL_COMMANDS: SlashCmd[] = [
             <button class="out" title="Each question with the start of its answer" (click)="exportThread(it, sd, 'short')">Short summary</button>
             <button class="out" title="Each question with its whole answer" (click)="exportThread(it, sd, 'whole')">Whole thread</button>
           } @else {
-            <button class="out" [disabled]="!hasAnswer(sd)" title="Put this thread into the main chat as context for the agent (sent with your next message)" (click)="thMenu.set(it.id)">Add to main ▾</button>
+            <button class="out" [disabled]="!hasAnswer(sd)" title="Put this thread into the main chat as context for the agent (sent with your next message)" (click)="keep({ threadMenu: it.id })">Add to main ▾</button>
           }
           <button class="ghost" (click)="collapseThread(it.id)">Collapse</button>
           <button class="ghost dng" title="Close this thread and its read-only agent session" (click)="discardThread(it.id)">Discard</button>
@@ -296,8 +304,12 @@ export class Chat {
   readonly store = inject(Store);
   private readonly host = inject(ElementRef);
   readonly task = input.required<TaskDto>();
-  readonly draft = signal('');
-  readonly open = signal<Set<string>>(new Set());
+  private readonly drafts = inject(DraftStore);
+  /** What is typed, attached and opened in this chat. It belongs to the Task, so it is swapped when the Task changes. */
+  private readonly mine = computed(() => this.drafts.of(this.task().id));
+  keep(part: Partial<ChatDraft>) { this.drafts.change(this.task().id, () => part); }
+  readonly draft = computed(() => this.mine().text);
+  readonly open = computed(() => this.mine().open);
   private readonly now = signal(Date.now());
   private readonly feed = viewChild<ElementRef<HTMLElement>>('feed');
   private stick = true;
@@ -312,14 +324,14 @@ export class Chat {
   kindIcon(k: ChipKind) { return ICON[k]; }
   label(k: ChipKind) { return LABEL[k]; }
   /** A run is open by default while it is the one being worked on, or when it needs you or has a failure; clicking its header flips that. */
-  private readonly flipped = signal<Set<string>>(new Set());
+  private readonly flipped = computed(() => this.mine().flipped);
   runOpen(run: Run, last: boolean) {
     const auto = (last && this.busy()) || needsYou(run) || failedCount(run) > 0;
     return auto !== this.flipped().has(run.key);
   }
-  flipRun(key: string) { this.flipped.update((s) => { const n = new Set(s); if (!n.delete(key)) n.add(key); return n; }); }
-  readonly chipSel = signal<Record<string, string>>({});
-  pickChip(key: string, k: string) { this.chipSel.update((m) => ({ ...m, [key]: m[key] === k ? '' : k })); }
+  flipRun(key: string) { this.keep({ flipped: flip(this.flipped(), key) }); }
+  readonly chipSel = computed(() => this.mine().chips);
+  pickChip(key: string, k: string) { this.keep({ chips: { ...this.chipSel(), [key]: this.chipSel()[key] === k ? '' : k } }); }
 
   readonly chat = () => this.store.chats()[this.task().id] as ChatDto | undefined;
 
@@ -357,9 +369,8 @@ export class Chat {
       return true;
     });
   }
-  readonly files = signal<{ id: number; name: string; mime: string; url: string }[]>([]);
+  readonly files = computed(() => this.mine().files);
   readonly dragging = signal(false);
-  private fileSeq = 0;
 
   over(e: DragEvent) {
     if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
@@ -376,30 +387,29 @@ export class Chat {
     const imgs = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
     if (imgs.length) { e.preventDefault(); this.addFiles(imgs); return; }
     const t = e.clipboardData?.getData('text/plain') ?? '';
-    if (t.length > 1200 || t.split('\n').length > 12) { e.preventDefault(); this.addPaste('Pasted text', t); }
+    if (t.length > 1200 || t.split('\n').length > 12) { e.preventDefault(); this.drafts.addPaste(this.task().id, 'Pasted text', t); }
   }
   pickFiles(e: Event) {
     const input = e.target as HTMLInputElement;
     this.addFiles([...(input.files ?? [])]);
     input.value = '';
   }
-  removeFile(id: number) { this.files.update((l) => l.filter((f) => f.id !== id)); }
+  removeFile(id: number) { this.keep({ files: this.files().filter((f) => f.id !== id) }); }
   isText(f: File) { return f.type.startsWith('text/') || /\.(txt|md|json|ya?ml|xml|csv|log|ts|tsx|js|jsx|mjs|cs|csproj|sln|kt|kts|java|py|rb|go|rs|c|h|cpp|hpp|css|scss|html|sql|sh|ps1|bat|toml|ini|env|gradle|properties)$/i.test(f.name); }
   /** A text or code file is pasted into the message as a fenced block; any other file is attached and saved on disk for the agent. */
-  private addText(f: File) {
+  private addText(chatId: string, f: File) {
     const r = new FileReader();
-    r.onload = () => {
-      this.addPaste('File ' + f.name, String(r.result));
-    };
+    r.onload = () => this.drafts.addPaste(chatId, 'File ' + f.name, String(r.result));
     r.readAsText(f);
   }
   private addFiles(list: File[]) {
+    const chatId = this.task().id; // the Task can change while a file is being read
     for (const f of list) {
-      if (!f.type.startsWith('image/') && this.isText(f) && f.size <= 200 * 1024) { this.addText(f); continue; }
+      if (!f.type.startsWith('image/') && this.isText(f) && f.size <= 200 * 1024) { this.addText(chatId, f); continue; }
       if (f.size > 8 * 1024 * 1024) { this.store.say(f.name + ' is larger than 8 MB.'); continue; }
       if (this.files().length >= 6) { this.store.say('At most 6 files per message.'); break; }
       const r = new FileReader();
-      r.onload = () => this.files.update((l) => [...l, { id: ++this.fileSeq, name: f.name || 'pasted-image.png', mime: f.type || 'application/octet-stream', url: String(r.result) }]);
+      r.onload = () => this.drafts.addFile(chatId, { name: f.name || 'pasted-image.png', mime: f.type || 'application/octet-stream', url: String(r.result) });
       r.readAsDataURL(f);
     }
   }
@@ -424,17 +434,17 @@ export class Chat {
   money(n: number, cur?: string) { return (!cur || cur === 'USD' ? '$' : cur + ' ') + n.toFixed(n < 1 ? 3 : 2); }
 
   readonly queued = computed(() => this.store.queue()[this.task().id] ?? []);
-  readonly sel = signal(0);
+  readonly sel = linkedSignal({ source: () => this.task().id, computation: () => 0 });
   /** Where the text cursor is, so a "/command" can be completed anywhere in the message, not only at its start. */
-  readonly caret = signal(0);
+  readonly caret = linkedSignal({ source: () => this.task().id, computation: () => untracked(this.draft).length });
   /** Start of a "/word" whose menu was closed with Escape. Typing again opens it. */
-  private readonly slashOff = signal(-1);
+  private readonly slashOff = linkedSignal({ source: () => this.task().id, computation: () => -1 });
   private readonly box = viewChild<ElementRef<HTMLTextAreaElement>>('box');
   syncCaret(el: HTMLTextAreaElement) {
     if (el.value !== this.draft()) return; // the box has not caught up with a change made in code yet: its cursor is stale
     this.caret.set(el.selectionStart ?? el.value.length);
   }
-  typed(el: HTMLTextAreaElement) { this.draft.set(el.value); this.grow(el); this.syncCaret(el); this.slashOff.set(-1); }
+  typed(el: HTMLTextAreaElement) { this.keep({ text: el.value }); this.grow(el); this.syncCaret(el); this.slashOff.set(-1); }
   /** The "/word" being typed at the cursor: at the start of the message or after a space or line break. */
   private slashToken(): { start: number; end: number; q: string } | null {
     const d = this.draft(), c = Math.min(this.caret(), d.length);
@@ -461,11 +471,11 @@ export class Chat {
     return [...agent, ...LOCAL_COMMANDS.filter((c) => !have.has(c.name))];
   });
   pick(c: SlashCmd) {
-    if (c.local) { this.draft.set(''); this.runLocal(c.name); return; }
+    if (c.local) { this.keep({ text: '' }); this.runLocal(c.name); return; }
     const t = this.slashToken(), d = this.draft(), ins = '/' + c.name + ' ';
     const next = t ? d.slice(0, t.start) + ins + d.slice(t.end).replace(/^ /, '') : ins;
     const pos = (t ? t.start : 0) + ins.length;
-    this.draft.set(next); this.sel.set(0); this.caret.set(pos);
+    this.keep({ text: next }); this.sel.set(0); this.caret.set(pos);
     setTimeout(() => { const el = this.box()?.nativeElement; if (el) { el.focus(); el.setSelectionRange(pos, pos); } });
   }
   /** Runs a Switchyard command. Returns false when the text is not one. */
@@ -502,7 +512,7 @@ export class Chat {
   shown(it: ChatItemDto, lines: { t: ' ' | '+' | '-'; text: string }[]) { return this.open().has(it.id) ? lines : lines.slice(0, 12); }
 
   toggle(id: string) {
-    this.open.update((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+    this.keep({ open: flip(this.open(), id) });
   }
   onScroll() {
     const el = this.feed()?.nativeElement;
@@ -531,32 +541,27 @@ export class Chat {
     if (c) this.store.chats.update((m) => ({ ...m, [this.task().id]: c }));
   }
   private readonly autoStarted = new Set<string>();
-  readonly zoom = signal<string | null>(null);
+  readonly zoom = linkedSignal<string, string | null>({ source: () => this.task().id, computation: () => null });
   readonly zoomBad = signal(false);
   icon(n: string) { return /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(n) ? '🖼' : '📄'; }
   openAtt(name: string) { this.store.run('openAttachment', { taskId: this.task().id, name }); }
-  /** Long pastes and dropped text files wait here as a chip, so the box stays small and the chat history stays readable. */
-  readonly pastes = signal<{ id: number; name: string; text: string; lines: number }[]>([]);
-  readonly peek = signal<number | null>(null);
-  readonly opened = signal<Set<string>>(new Set());
-  private pasteSeq = 0;
-  toggleBlock(k: string) { this.opened.update((s) => { const n = new Set(s); if (!n.delete(k)) n.add(k); return n; }); }
-  removePaste(id: number) { this.pastes.update((l) => l.filter((p) => p.id !== id)); }
-  private addPaste(name: string, text: string) {
-    const body = text.replace(/\s+$/, '');
-    this.pastes.update((l) => [...l, { id: ++this.pasteSeq, name, text: body, lines: body.split('\n').length }]);
-  }
+  readonly pastes = computed(() => this.mine().pastes);
+  readonly peek = computed(() => this.mine().peek);
+  readonly opened = computed(() => this.mine().blocks);
+  toggleBlock(k: string) { this.keep({ blocks: flip(this.opened(), k) }); }
+  removePaste(id: number) { this.keep({ pastes: this.pastes().filter((p) => p.id !== id) }); }
   private serialize(p: { name: string; text: string; lines: number }) {
     const fence = p.text.includes('```') ? '~~~~' : '```';
     return `${p.name} (${p.lines} lines):\n${fence}\n${p.text}\n${fence}`;
   }
-  readonly cmt = signal<string | null>(null);
+  readonly cmt = computed(() => this.mine().comment);
+  toggleCmt(key: string) { this.keep({ comment: this.cmt()?.key === key ? null : { key, text: '' } }); }
   base(p: string) { return p.split(/[\\/]/).slice(-2).join('/'); }
   openFile(d: { path: string; line?: number }) { this.store.run('openFile', { taskId: this.task().id, path: d.path, line: d.line || 1 }); }
   cmtKey(e: KeyboardEvent, d: { path: string; line?: number }, v: string) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.sendCmt(d, v); } }
   async sendCmt(d: { path: string; line?: number }, v: string) {
     const t = v.trim(); if (!t) return;
-    this.cmt.set(null);
+    this.keep({ comment: null });
     const text = `Change request for ${d.path}${d.line ? ' (around line ' + d.line + ')' : ''}:\n${t}`;
     if (this.chat()?.state !== 'READY') { this.store.enqueue(this.task().id, text, []); return; }
     await this.store.chatSend(this.task().id, text, []);
@@ -589,22 +594,18 @@ export class Chat {
     const typed = this.draft().trim();
     const text = [typed, ...this.pastes().map((p) => this.serialize(p))].filter(Boolean).join('\n\n');
     const word = /^\/(\S+)\s*$/.exec(text)?.[1]?.toLowerCase();
-    if (word && !this.files().length && !this.pastes().length && !(this.chat()?.commands ?? []).some((c) => c.name.toLowerCase() === word) && this.runLocal(word)) { this.draft.set(''); return; }
+    if (word && !this.files().length && !this.pastes().length && !(this.chat()?.commands ?? []).some((c) => c.name.toLowerCase() === word) && this.runLocal(word)) { this.keep({ text: '' }); return; }
     for (const f of this.files()) if (f.mime.startsWith('image/')) this.store.setThumb(f.name, f.url);
     const images = this.files().map((f) => ({ name: f.name, mime: f.mime, data: f.url.slice(f.url.indexOf(',') + 1) }));
-    this.draft.set('');
-    this.files.set([]);
-    this.pastes.set([]);
-    this.peek.set(null);
+    this.drafts.messageSent(this.task().id);
     this.stick = true;
     if (this.chat()?.state !== 'READY') { this.store.enqueue(this.task().id, text, images); return; }
     await this.store.chatSend(this.task().id, text, images);
   }
   // ---- side threads (inline): a read-only agent session answers questions about one message ----
-  readonly thOpen = signal<Set<string>>(new Set());
-  readonly thDraft = signal<Record<string, string | undefined>>({});
-  /** The thread whose "Add to main" choices (short summary / whole thread) are showing. */
-  readonly thMenu = signal<string | null>(null);
+  readonly thOpen = computed(() => this.mine().threads);
+  readonly thDraft = computed(() => this.mine().questions);
+  readonly thMenu = computed(() => this.mine().threadMenu);
   hasAnswer(sd: SideDto | null) { return !!sd && sd.items.some((i) => i.kind === 'agent'); }
   /** Pins every question and answer of a thread, as a short summary (the start of each answer) or whole. Pinned again, it replaces what was pinned before. */
   exportThread(anchor: ChatItemDto, sd: SideDto, mode: 'short' | 'whole') {
@@ -615,26 +616,27 @@ export class Chat {
       const t = m.text.replace(/\s+/g, ' ').trim();
       this.store.pin(tid, { id: anchor.id + ':' + m.id, anchorId: anchor.id, anchorText: anchor.text, q, a: mode === 'short' && t.length > 240 ? t.slice(0, 240) + '…' : mode === 'short' ? t : m.text });
     });
-    this.thMenu.set(null);
+    this.keep({ threadMenu: null });
   }
   canBranch() { const s = this.chat()?.state; return !this.task().ghost && !this.task().inTerminal && !!s && s !== 'STOPPED' && s !== 'ERROR'; }
   side(id: string) { return this.chat()?.sides?.[id] ?? null; }
   qCount(sd: SideDto) { return sd.items.filter((i) => i.kind === 'user').length; }
   lastAnswer(sd: SideDto) { return [...sd.items].reverse().find((i) => i.kind === 'agent')?.text ?? '…'; }
   headOf(t: string) { const s = t.replace(/\s+/g, ' ').trim(); return s.length > 90 ? s.slice(0, 90) + '…' : s; }
-  setTh(id: string, v: string) { this.thDraft.update((d) => ({ ...d, [id]: v })); }
+  setTh(id: string, v: string, chatId = this.task().id) { this.drafts.change(chatId, (d) => ({ questions: { ...d.questions, [id]: v } })); }
   openThread(id: string) {
-    this.thOpen.update((s) => new Set(s).add(id));
+    this.keep({ threads: new Set(this.thOpen()).add(id) });
     setTimeout(() => (this.host.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.inl input').forEach((e) => { if (!e.value) e.focus(); }), 0);
   }
-  collapseThread(id: string) { this.thOpen.update((s) => { const n = new Set(s); n.delete(id); return n; }); }
+  collapseThread(id: string) { this.keep({ threads: new Set([...this.thOpen()].filter((x) => x !== id)) }); }
   async discardThread(id: string) { this.collapseThread(id); await this.store.run('sideClose', { taskId: this.task().id, anchorId: id }); }
   async askThread(id: string) {
     const text = (this.thDraft()[id] ?? '').trim();
     if (!text) return;
+    const chatId = this.task().id;
     this.setTh(id, '');
-    const r = await this.store.run('sideAsk', { taskId: this.task().id, anchorId: id, text });
-    if (r === undefined) this.setTh(id, text); // refused (still answering, agent stopped): keep what was typed
+    const r = await this.store.run('sideAsk', { taskId: chatId, anchorId: id, text });
+    if (r === undefined) this.setTh(id, text, chatId); // refused (still answering, agent stopped): keep what was typed
   }
   pinAnswer(anchor: ChatItemDto, sd: SideDto, m: { id: string; text: string }) {
     const key = anchor.id + ':' + m.id, tid = this.task().id;
