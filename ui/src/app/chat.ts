@@ -410,8 +410,9 @@ export class Chat {
     return u && Object.keys(u).length ? u : null;
   });
   async setModel(m: ModelOpt) {
-    await this.store.run('chatSetModel', { taskId: this.task().id, modelId: m.id }, 'Switched to ' + m.name);
-    this.store.loadChat(this.task().id);
+    const taskId = this.task().id;
+    await this.store.run('chatSetModel', { taskId, modelId: m.id }, 'Switched to ' + m.name);
+    this.store.loadChat(taskId);
   }
   async setEffort(value: string) {
     const e = this.usage()?.efforts?.find(x => x.id === value);
@@ -528,8 +529,9 @@ export class Chat {
 
   async start(fresh: boolean) {
     if (this.task().ghost) return; // a ghost chat that has ended is closed, not restarted
-    const c = await this.store.run<ChatDto>('chatOpen', { taskId: this.task().id, fresh });
-    if (c) this.store.chats.update((m) => ({ ...m, [this.task().id]: c }));
+    const taskId = this.task().id;
+    const c = await this.store.run<ChatDto>('chatOpen', { taskId, fresh });
+    if (c) this.store.chats.update((m) => ({ ...m, [taskId]: c }));
   }
   private readonly autoStarted = new Set<string>();
   readonly zoom = signal<string | null>(null);
@@ -577,7 +579,7 @@ export class Chat {
     const t = t0.replace(Chat.ATT, '').replace(/^Please look at the attached (?:image|file)s?\.$/, '').trim();
     const names = this.attNames(t0);
     const lines = t.split('\n'), rest: string[] = [];
-    const thumbs = names.map((n) => ({ name: n, url: this.store.thumbs()[n] ?? null }));
+    const thumbs = names.map((n) => ({ name: n, url: this.store.thumb(this.task().id, n) }));
     for (const l of lines) if (!/^📎 (.+)$/.test(l)) rest.push(l);
     const blocks: { key: string; name: string; lines: number; body: string }[] = [];
     const text = rest.join('\n').replace(/(?:^|\n)(Pasted text|File [^\n]+?) \((\d+) lines\):\n(```|~~~~)\n([\s\S]*?)\n\3(?=\n|$)/g, (_m, name: string, n: string, _f: string, body: string) => {
@@ -591,7 +593,7 @@ export class Chat {
     const text = [typed, ...this.pastes().map((p) => this.serialize(p))].filter(Boolean).join('\n\n');
     const word = /^\/(\S+)\s*$/.exec(text)?.[1]?.toLowerCase();
     if (word && !this.files().length && !this.pastes().length && !(this.chat()?.commands ?? []).some((c) => c.name.toLowerCase() === word) && this.runLocal(word)) { this.draft.set(''); return; }
-    for (const f of this.files()) if (f.mime.startsWith('image/')) this.store.setThumb(f.name, f.url);
+    for (const f of this.files()) if (f.mime.startsWith('image/')) this.store.setThumb(this.task().id, f.name, f.url);
     const images = this.files().map((f) => ({ name: f.name, mime: f.mime, data: f.url.slice(f.url.indexOf(',') + 1) }));
     this.draft.set('');
     this.files.set([]);
