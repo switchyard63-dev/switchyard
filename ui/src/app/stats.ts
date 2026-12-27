@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { Segmented } from './shared/ui/segmented';
 import { DurationPipe, ElapsedPipe, duration } from './shared/format/duration';
 import { MoneyPipe, money } from './shared/format/money';
 import { TokensPipe, tokens } from './shared/format/tokens';
@@ -17,7 +18,7 @@ const W = 300,
 
 @Component({
   selector: 'sy-stats',
-  imports: [DurationPipe, ElapsedPipe, MoneyPipe, TokensPipe],
+  imports: [Segmented, DurationPipe, ElapsedPipe, MoneyPipe, TokensPipe],
   host: { style: 'display:block' },
   template: `
     @if (!chat() || !s()) {
@@ -87,11 +88,13 @@ const W = 300,
 
       <h4>
         Over time
-        <span class="st-chips">
-          @for (m of metrics; track m.id) {
-            <button [class.on]="metric() === m.id" (click)="metric.set(m.id)">{{ m.label }}</button>
-          }
-        </span>
+        <sy-segmented
+          class="st-chips"
+          label="What to chart"
+          [options]="metrics"
+          [value]="metric()"
+          (valueChange)="metric.set($event)"
+        />
       </h4>
       @if (line(); as l) {
         <svg

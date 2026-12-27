@@ -3,7 +3,7 @@ import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { anAppState, aRepo } from '../testing/fixtures';
 import { Bridge } from './bridge';
-import { InstructionsDialog } from './dialogs';
+import { InstructionsDialog } from './instructions-dialog';
 import { Store } from './store';
 
 describe('InstructionsDialog', () => {

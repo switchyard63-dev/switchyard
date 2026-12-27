@@ -63,7 +63,7 @@ describe('Unsent messages', () => {
   async function show(task: ChatSubject): Promise<void> {
     fixture = TestBed.createComponent(Chat);
     fixture.componentRef.setInput('task', task);
-    page = fixture.nativeElement;
+    page = fixture.nativeElement as HTMLElement;
     await settle(fixture);
   }
   async function switchTo(task: ChatSubject): Promise<void> {
@@ -169,7 +169,7 @@ describe('Unsent messages', () => {
     await press('Send');
     expect(bridge.callsTo('chatSend')[1]).toMatchObject({
       taskId: 'a',
-      text: expect.stringMatching(/^for A only\n\n/),
+      text: expect.stringMatching(/^for A only\n\n/) as string,
       images: [{ name: 'plan.pdf' }],
     });
     expectEmptyBox();
