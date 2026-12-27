@@ -1,74 +1,55 @@
 import { signal } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
 import { Bridge, BridgeStatus } from '../app/bridge';
-import { AppState, ChatDto } from '../app/types';
+import { CommandName, EventName, Events, Req, Res } from '../app/bridge-commands';
 import { anAppState } from './fixtures';
 
-type Payload = Record<string, unknown>;
-type Answer = (payload: Payload) => unknown;
-type Listener = Parameters<Bridge['on']>[1];
-
-/** The events the plugin pushes, and what each one carries. */
-interface BridgeEvents {
-  state: AppState;
-  chat: {
-    taskId: string;
-    chat: ChatDto;
-  };
-}
+/** Replies are not checked against the command's own type, so that a test can answer with only the part it is about. */
+type Answer<K extends CommandName> = (payload: Req<K>) => unknown;
 
 /**
  * Stands in for the plugin in tests: `{ provide: Bridge, useValue: new FakeBridge() }`.
  * A test says how each request is answered, then checks `callsTo()` or pushes an event with `send()`.
  */
-export class FakeBridge implements Pick<Bridge, 'call' | 'on' | 'state' | 'status' | 'retry'> {
+export class FakeBridge extends Bridge {
   /** Connected unless a test sets it otherwise. */
   readonly status = signal<BridgeStatus>('ready');
   retries = 0;
-  private readonly requests: { type: string; payload: Payload }[] = [];
-  private readonly answers = new Map<string, Answer>([['getState', () => anAppState()]]);
-  private readonly listeners = new Map<string, Listener[]>();
+  private readonly requests: { type: CommandName; payload: unknown }[] = [];
+  private readonly answers = new Map<CommandName, (payload: unknown) => unknown>([['getState', () => anAppState()]]);
 
   /** Answers every later request of this type. Give a function to answer by payload; it may return a promise the test settles when it likes. */
-  answer(type: string, reply: Answer | object | string | number | boolean | null): this {
-    this.answers.set(type, typeof reply === 'function' ? (reply as Answer) : () => reply);
+  answer<K extends CommandName>(type: K, reply: Answer<K> | object | string | number | boolean | null): this {
+    this.answers.set(type, typeof reply === 'function' ? (reply as (payload: unknown) => unknown) : () => reply);
     return this;
   }
 
   /** Makes every later request of this type fail with this message, as when the plugin reports an error. */
-  refuse(type: string, message: string): this {
+  refuse(type: CommandName, message: string): this {
     return this.answer(type, () => Promise.reject(new Error(message)));
   }
 
   /** The payloads of the requests of this type so far, oldest first. */
-  callsTo(type: string): Payload[] {
-    return this.requests.filter((r) => r.type === type).map((r) => r.payload);
+  callsTo<K extends CommandName>(type: K): Req<K>[] {
+    return this.requests.filter((r) => r.type === type).map((r) => r.payload as Req<K>);
   }
 
   /** Pushes an event from the plugin to the UI. */
-  send<E extends keyof BridgeEvents>(event: E, payload: BridgeEvents[E]): void {
-    for (const l of this.listeners.get(event) ?? []) l(structuredClone(payload));
+  send<E extends EventName>(event: E, payload: Events[E]): void {
+    this.emit(event, structuredClone(payload));
   }
 
   retry(): void {
     this.retries++;
   }
 
-  on(event: string, l: Listener): void {
-    this.listeners.set(event, [...(this.listeners.get(event) ?? []), l]);
-  }
-
-  async call<T>(type: string, payload: Payload = {}): Promise<T> {
+  async call<K extends CommandName>(type: K, payload: Req<K>): Promise<Res<K>> {
     this.requests.push({ type, payload: structuredClone(payload) });
     const answer = this.answers.get(type);
     if (!answer)
       throw new Error(`FakeBridge has no answer for "${type}". Add bridge.answer('${type}', ...) to the test.`);
     // The real bridge sends JSON, so the UI never shares an object with the plugin. Copying keeps tests honest about that.
-    return structuredClone(await answer(payload)) as T;
-  }
-
-  state(): Promise<AppState> {
-    return this.call<AppState>('getState');
+    return structuredClone(await answer(payload)) as Res<K>;
   }
 }
 

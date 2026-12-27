@@ -367,7 +367,7 @@ export class Stats {
   readonly slowest = computed(() =>
     this.tools()
       .filter((i) => i.startedAt && i.doneAt)
-      .map((i) => ({ id: i.id, title: i.title || i.toolKind, ms: (i.doneAt as number) - (i.startedAt as number) }))
+      .map((i) => ({ id: i.id, title: i.title || i.toolKind, ms: (i.doneAt as number) - i.startedAt }))
       .sort((a, b) => b.ms - a.ms)
       .slice(0, 3)
       .filter((x) => x.ms >= 1000),

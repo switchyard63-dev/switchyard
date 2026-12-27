@@ -271,7 +271,7 @@ export class ProjectStats {
   readonly anyCost = computed(() => this.rows().some((r) => r.u?.cost != null));
   readonly avgCycle = computed(() => {
     const d = this.tasks().filter((t) => t.status === 'DONE' && t.doneAt && t.doneAt > t.createdAt);
-    return d.length ? d.reduce((a, t) => a + (t.doneAt! - t.createdAt), 0) / d.length : null;
+    return d.length ? d.reduce((a, t) => a + (t.doneAt - t.createdAt), 0) / d.length : null;
   });
 
   readonly metrics = [

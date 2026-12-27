@@ -150,7 +150,7 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
                   <circle cx="11" cy="11" r="7" />
                   <path d="m20 20-3.5-3.5" />
                 </svg>
-                <input placeholder="Search tasks" [value]="query()" (input)="query.set($any($event.target).value)"
+                <input #search placeholder="Search tasks" [value]="query()" (input)="query.set(search.value)"
               /></label>
               <div class="sbrow">
                 <button class="pri" [disabled]="!store.workspace()" (click)="store.dialog.set('newTask')">

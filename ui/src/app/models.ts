@@ -233,7 +233,7 @@ export class Models {
   readonly subModel = signal('');
   readonly subDirty = signal(false);
   readonly subOptions = computed<ModelOpt[]>(() => [
-    { id: '', name: 'Same as the main model' },
+    { id: '', name: 'Same as the main model', description: null },
     ...this.opts().filter((o) => o.id !== 'default'),
   ]);
   async setSub(o: ModelOpt) {
@@ -261,7 +261,7 @@ export class Models {
     effect(() => {
       if (!this.store.catalog()) this.store.loadCatalog();
     });
-    this.store.run<{ subagentModel?: string }>('getSettings').then((s) => this.subModel.set(s?.subagentModel ?? ''));
+    this.store.run('getSettings', {}).then((s) => this.subModel.set(s?.subagentModel ?? ''));
     effect(() => {
       const id = this.task().id;
       if (!this.store.chats()[id]) this.store.loadChat(id);

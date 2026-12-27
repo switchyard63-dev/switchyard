@@ -153,7 +153,7 @@ export class RepoDialog {
     this.error.set('');
   }
   async browse() {
-    const r = await this.store.run<{ path: string } | null>('pickFolder');
+    const r = await this.store.run('pickFolder', {});
     if (r) {
       this.path.set(r.path);
       this.pending.set(null);
@@ -161,7 +161,7 @@ export class RepoDialog {
     }
   }
   async browseParent() {
-    const r = await this.store.run<{ path: string } | null>('pickFolder');
+    const r = await this.store.run('pickFolder', {});
     if (r) this.parent.set(r.path);
   }
   canGo() {
@@ -190,7 +190,7 @@ export class RepoDialog {
         return;
       }
       if (!this.pending()) {
-        const info = await this.store.bridge.call<FolderInfoDto>('inspectFolder', {
+        const info = await this.store.bridge.call('inspectFolder', {
           workspaceId: ws,
           path: this.path().trim(),
         });
@@ -439,7 +439,7 @@ export class NewTaskDialog {
   }
   private async loadChoices(id: string) {
     if (this.choices()[id]) return;
-    const r = await this.store.run<{ branches: string[]; empty?: boolean; files?: number }>('repoBranches', {
+    const r = await this.store.run('repoBranches', {
       workspaceId: this.store.workspace()!.id,
       repoId: id,
     });
@@ -509,7 +509,7 @@ export class NewTaskDialog {
     if (!next.includes(this.primary())) this.primary.set(next[0] ?? '');
   }
   async browseDesign() {
-    const r = await this.store.run<{ path: string } | null>('pickFolder');
+    const r = await this.store.run('pickFolder', {});
     if (r) this.designDir.set(r.path);
   }
   mode(id: string): 'off' | 'edit' | 'read' {
@@ -540,12 +540,12 @@ export class NewTaskDialog {
   }
   async replan() {
     if (!this.ticket().trim() || !this.picked().length) return this.plan.set(null);
-    this.plan.set((await this.store.run<PlanDto>('planTask', this.payload())) ?? null);
+    this.plan.set((await this.store.run('planTask', this.payload())) ?? null);
   }
   async create() {
     this.busy.set(true);
     try {
-      const r = await this.store.bridge.call<{ taskId: string }>('createTask', { ...this.payload(), start: true });
+      const r = await this.store.bridge.call('createTask', { ...this.payload(), start: true });
       const t = this.store.state()?.tasks.find((x) => x.id === r.taskId);
       this.close();
       if (t) this.store.open(t);
@@ -684,9 +684,9 @@ export class SettingsDialog {
     this.store.run('setSettings', { copilotExe: this.exe() }, 'Saved.');
   }
   async preview() {
-    this.files.set((await this.store.run<HookFileDto[]>('hooksPreview')) ?? []);
+    this.files.set((await this.store.run('hooksPreview', {})) ?? []);
   }
-  async toggle(type: string) {
+  async toggle(type: 'hooksInstall' | 'hooksUninstall') {
     await this.store.run(type, {}, type === 'hooksInstall' ? 'Hooks installed.' : 'Hooks removed.');
     const s = await this.store.bridge.state();
     this.store.state.set(s);
