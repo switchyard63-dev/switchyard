@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { Store } from './store';
 import { TaskDto, TaskUsageDto } from './types';
 
-const W = 600, H = 110, DAY = 86_400_000;
+const W = 600, H = 110;
 
 @Component({
   selector: 'sy-project-stats',

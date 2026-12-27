@@ -1,7 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Store } from './store';
-import { parseMd } from './md';
 import { MdView } from './md-view';
 import { Pick } from './picker';
 import { ICON, LABEL, ChipKind, Run, Row, counts, failedCount, groupRows, needsYou, summarise } from './tool-rows';
@@ -290,7 +289,6 @@ const LOCAL_COMMANDS: SlashCmd[] = [
       <div class="sum" (click)="openThread(it.id)"><span class="br">⑂ {{ qCount(sd) }} question{{ qCount(sd) > 1 ? 's' : '' }}</span><span class="mu">Last: {{ headOf(lastAnswer(sd)) }}</span><span class="br">Expand</span></div>
     }
   </ng-template>
-  <ng-template #inl let-t="t">@switch (t.k) { @case ('code') { <code>{{ t.v }}</code> } @case ('b') { <b>{{ t.v }}</b> } @default { {{ t.v }} } }</ng-template>
   `,
   imports: [NgTemplateOutlet, Pick, MdView],
 })
@@ -324,7 +322,6 @@ export class Chat {
   pickChip(key: string, k: string) { this.chipSel.update((m) => ({ ...m, [key]: m[key] === k ? '' : k })); }
 
   readonly chat = () => this.store.chats()[this.task().id] as ChatDto | undefined;
-  readonly md = parseMd;
 
   constructor() {
     effect(() => {
@@ -346,6 +343,8 @@ export class Chat {
       // follow new content unless the reader scrolled up
       if (c && this.stick) setTimeout(() => this.scrollDown());
     });
+    // Keeps the box the right height whenever the text changes, also when it is cleared after sending (it used to stay tall until the next keystroke).
+    afterRenderEffect(() => { this.draft(); const el = this.box()?.nativeElement; if (el) this.grow(el); });
     setInterval(() => this.now.set(Date.now()), 1000);
   }
 
@@ -514,8 +513,6 @@ export class Chat {
     if (el) el.scrollTop = el.scrollHeight;
   }
   grow(el: HTMLTextAreaElement) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 180) + 'px'; }
-  /** Keeps the box the right height whenever the text changes, also when it is cleared after sending (it used to stay tall until the next keystroke). */
-  private readonly fit = afterRenderEffect(() => { this.draft(); const el = this.box()?.nativeElement; if (el) this.grow(el); });
   keydown(e: KeyboardEvent) {
     const list = this.slash();
     if (list.length) {
@@ -545,7 +542,6 @@ export class Chat {
   private pasteSeq = 0;
   toggleBlock(k: string) { this.opened.update((s) => { const n = new Set(s); if (!n.delete(k)) n.add(k); return n; }); }
   removePaste(id: number) { this.pastes.update((l) => l.filter((p) => p.id !== id)); }
-  head(t: string) { const l = t.split('\n').filter((x) => x.trim()); return l.slice(0, 3).join('\n') + (l.length > 3 ? '\n…' : ''); }
   private addPaste(name: string, text: string) {
     const body = text.replace(/\s+$/, '');
     this.pastes.update((l) => [...l, { id: ++this.pasteSeq, name, text: body, lines: body.split('\n').length }]);
@@ -606,7 +602,7 @@ export class Chat {
   }
   // ---- side threads (inline): a read-only agent session answers questions about one message ----
   readonly thOpen = signal<Set<string>>(new Set());
-  readonly thDraft = signal<Record<string, string>>({});
+  readonly thDraft = signal<Record<string, string | undefined>>({});
   /** The thread whose "Add to main" choices (short summary / whole thread) are showing. */
   readonly thMenu = signal<string | null>(null);
   hasAnswer(sd: SideDto | null) { return !!sd && sd.items.some((i) => i.kind === 'agent'); }

@@ -94,7 +94,6 @@ const FAMILIES = ['sonnet', 'opus', 'haiku', 'fable', 'mythos'];
 export class Models {
   readonly task = input.required<TaskDto>();
   readonly store = inject(Store);
-  readonly q = signal('');
 
   readonly chat = (): ChatDto | undefined => this.store.chats()[this.task().id];
   readonly opts = computed<ModelOpt[]>(() => this.chat()?.usage?.models ?? []);
@@ -218,17 +217,6 @@ export class Models {
     const used = u.contextUsed;
     return { pct: used != null ? Math.min(100, Math.round((used / u.contextSize) * 100)) : 0, text: (used != null ? this.tok(used) + ' of ' : '') + this.tok(u.contextSize) + ' tokens' };
   });
-
-  private readonly matchedIds = computed(() => new Set([...this.cache().values()].filter((x): x is CatalogModel => !!x).map((x) => x.provider + '/' + x.id)));
-  private readonly filtered = computed(() => {
-    const q = norm(this.q());
-    return (this.cat()?.models ?? [])
-      .filter((m) => !this.matchedIds().has(m.provider + '/' + m.id))
-      .filter((m) => !q || norm(m.name + m.id + m.provider).includes(q))
-      .sort((a, b) => (b.released ?? '').localeCompare(a.released ?? ''));
-  });
-  readonly others = computed(() => this.filtered().slice(0, 25));
-  readonly hidden = computed(() => Math.max(0, this.filtered().length - 25));
 
   tok(n: number) { return n >= 1_000_000 ? (n / 1_000_000).toFixed(n % 1_000_000 ? 1 : 0) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n); }
 

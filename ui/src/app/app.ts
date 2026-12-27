@@ -5,12 +5,12 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Store } from './store';
 import { PaneNode } from './pane-tree';
 import { Chat } from './chat';
-import { CompleteDialog, InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, WorkspaceDialog } from './dialogs';
+import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, WorkspaceDialog } from './dialogs';
 
 @Component({
   selector: 'sy-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chat, Dashboard, ProjectStats, Reviews, PaneNode, NewTaskDialog, WorkspaceDialog, RepoDialog, SettingsDialog, CompleteDialog, InstructionsDialog],
+  imports: [Chat, Dashboard, ProjectStats, Reviews, PaneNode, NewTaskDialog, WorkspaceDialog, RepoDialog, SettingsDialog, InstructionsDialog],
   template: `
   <div class="shell">
    <div class="app">
@@ -149,7 +149,6 @@ import { CompleteDialog, InstructionsDialog, NewTaskDialog, RepoDialog, Settings
     @case ('repo') { <sy-repo-dialog /> }
     @case ('instructions') { <sy-instructions-dialog /> }
     @case ('settings') { <sy-settings-dialog /> }
-    @case ('complete') { <sy-complete-dialog /> }
   }
   @if (store.toast()) { <div class="toast">{{ store.toast() }}</div> }
   `,

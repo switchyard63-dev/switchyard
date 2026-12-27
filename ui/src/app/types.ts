@@ -19,9 +19,6 @@ export interface ChangedFileDto { path: string; kind: string; added: number; rem
 export interface RepoChangesDto { repoId: string; merged: boolean; files: ChangedFileDto[] }
 export interface CommentDto { id: string; taskId: string; repoId: string; filePath: string; line: number; text: string; sent: boolean }
 export interface PlanDto { slug: string; branch: string; worktrees: { repoId: string; repoName: string; path: string; baseBranch: string }[] }
-export interface CompletePlanDto { order: { repoId: string; name: string; baseBranch: string; merged: boolean }[]; message: string; unsentComments: number }
-export interface RunResultDto { repoId: string; outcome: string; message: string; conflictFiles: string[]; committed?: boolean }
-export interface CompleteResultDto { completed: boolean; results: RunResultDto[] }
 export interface HookFileDto { path: string; content: string }
 
 export type ChatState = 'STOPPED' | 'STARTING' | 'READY' | 'WORKING' | 'WAITING' | 'ERROR';

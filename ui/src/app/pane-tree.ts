@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Store } from './store';
 import { TaskView } from './task-view';
 import { TreeNode, Zone, previewStyle } from './layouts';

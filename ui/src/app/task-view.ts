@@ -251,7 +251,6 @@ export class TaskView {
   }
   agentsRunning() { return (this.store.chats()[this.task().id]?.items ?? []).filter((i) => i.kind === 'tool' && i.subagent && i.status !== 'completed' && i.status !== 'failed').length; }
   unsent() { return this.comments().filter((c) => !c.sent).length; }
-  empty() { return this.changes().every((c) => !c.files.length); }
   readonly panelW = signal(this.loadW());
   private drag: { x: number; w: number } | null = null;
   private loadW() { try { const n = Number(localStorage.getItem('switchyard.panelW')); return n >= 300 && n <= 1000 ? n : 392; } catch { return 392; } }

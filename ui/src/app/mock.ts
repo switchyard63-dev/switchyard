@@ -159,8 +159,6 @@ export class MockBackend {
       }
       case 'chatAnswer': { const c = this.chatFor(p['taskId']); c.items.forEach((i) => (i.permission = null)); c.state = 'WORKING'; this.emit('chat', { taskId: p['taskId'], chat: c }); setTimeout(() => { c.state = 'READY'; this.emit('chat', { taskId: p['taskId'], chat: c }); }, 900); return null; }
       case 'getComments': return [{ id: 'c1', taskId: p['taskId'], repoId: 'r1', filePath: 'src/app.ts', line: 9, text: 'Missing null check', sent: false }];
-      case 'completePlan': return { order: this.s.workspaces[0].repos.map((r) => ({ repoId: r.id, name: r.name, baseBranch: r.defaultBranch, merged: false })), message: 'Switchyard: TB-101 Add login', unsentComments: 2 };
-      case 'completeTask': return { completed: true, results: this.s.workspaces[0].repos.map((r) => ({ repoId: r.id, outcome: 'PUSHED', message: '', conflictFiles: [] })) };
       case 'hooksPreview': return [{ path: '~/.copilot/hooks/switchyard.json', content: '{ "version": 1, "hooks": { "...": [] } }' }];
       case 'hooksInstall': this.s.hooks.installed = true; return this.s.hooks;
       case 'hooksUninstall': this.s.hooks.installed = false; return this.s.hooks;
