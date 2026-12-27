@@ -3,7 +3,7 @@ import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { anAppState, aRepo } from '../testing/fixtures';
 import { Bridge } from './bridge';
-import { InstructionsDialog } from './dialogs';
+import { InstructionsDialog } from './instructions-dialog';
 import { Store } from './store';
 
 describe('InstructionsDialog', () => {
@@ -22,7 +22,7 @@ describe('InstructionsDialog', () => {
     bridge = new FakeBridge().answer('getState', state).answer('setRepoInstructions', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     store = TestBed.inject(Store);
-    store.state.set(state);
+    store.setState(state);
     store.openInstructions();
     fixture = TestBed.createComponent(InstructionsDialog);
     page = fixture.nativeElement;

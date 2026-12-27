@@ -13,17 +13,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { Clock } from './core/state/clock';
+import { ChatDraft, DraftStore } from './core/state/draft-store';
 import { Notifications } from './core/state/notifications';
 import { Preferences } from './core/state/preferences';
-import { ChatDraft, DraftStore } from './draft-store';
 import { Store } from './store';
+import { ImagePreview } from './image-preview';
 import { MdView } from './md-view';
-import { Pick } from './picker';
+import { OptionPicker } from './shared/ui/option-picker';
 import { ElapsedPipe } from './shared/format/duration';
 import { MoneyPipe, money } from './shared/format/money';
 import { TokensPipe, tokens } from './shared/format/tokens';
 import { ICON, LABEL, ChipKind, Run, Row, counts, failedCount, groupRows, needsYou, summarise } from './tool-rows';
-import { ChatDto, ChatItemDto, ChatSubject, ModelOpt, PermissionOption, SideDto } from './types';
+import { ChatItemDto, ChatSubject, ModelOpt, PermissionOption, SideDto } from './types';
 
 interface SlashCmd {
   name: string;
@@ -59,7 +60,6 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
     '(dragover)': 'over($event)',
     '(dragleave)': 'leave($event)',
     '(drop)': 'drop($event)',
-    '(window:keydown.escape)': 'zoom.set(null)',
   },
   template: `
     <div class="feed" #feed [class.tv-classic]="toolView() === 'classic'" (scroll)="onScroll()">
@@ -141,28 +141,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
     </div>
 
     @if (zoom(); as z) {
-      <div
-        class="zoomv"
-        (click)="zoom.set(null)"
-        role="dialog"
-        aria-label="Image preview"
-        (keydown.escape)="zoom.set(null)"
-        tabindex="-1"
-      >
-        <div class="zimg">
-          <img
-            [src]="z"
-            alt=""
-            (click)="$event.stopPropagation()"
-            (error)="zoomBad.set(true)"
-            (load)="zoomBad.set(false)"
-          />
-          @if (zoomBad()) {
-            <div class="zbad">This image could not be shown.</div>
-          }
-        </div>
-        <button class="zclose" title="Close (Esc)" aria-label="Close" (click)="zoom.set(null)">✕</button>
-      </div>
+      <sy-image-preview [url]="z" (closed)="zoom.set(null)" />
     }
     @if (dragging()) {
       <div class="dropzone">Drop images or text files to add them to your message</div>
@@ -266,6 +245,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                     [value]="u.modelId"
                     [fallback]="u.model ?? 'Model'"
                     [disabled]="busy()"
+                    label="Model"
                     title="Switch model. Applies from your next message."
                     (picked)="setModel($event)"
                   />
@@ -278,6 +258,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                     [value]="u.effortId"
                     fallback="Effort"
                     [disabled]="busy()"
+                    label="Effort"
                     title="Effort: how hard the agent thinks. Applies from your next message."
                     (picked)="setEffort($event.id)"
                   />
@@ -350,9 +331,9 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                   <div class="thumbs">
                     @for (t of m.thumbs; track $index) {
                       @if (t.url) {
-                        <a class="th" [title]="t.name" (click)="zoom.set(t.url)"
-                          ><img [src]="t.url" [alt]="t.name"
-                        /></a>
+                        <button type="button" class="th" [title]="t.name" (click)="zoom.set(t.url)">
+                          <img [src]="t.url" [alt]="t.name" />
+                        </button>
                       } @else {
                         <a class="th nf" [title]="'Open ' + t.name" (click)="openAtt(t.name)"
                           >{{ icon(t.name) }} {{ t.name }}</a
@@ -691,7 +672,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
       }
     </ng-template>
   `,
-  imports: [NgTemplateOutlet, Pick, MdView, ElapsedPipe, MoneyPipe, TokensPipe],
+  imports: [NgTemplateOutlet, OptionPicker, MdView, ImagePreview, ElapsedPipe, MoneyPipe, TokensPipe],
 })
 export class Chat {
   readonly store = inject(Store);
@@ -742,7 +723,7 @@ export class Chat {
     this.keep({ chips: { ...this.chipSel(), [key]: this.chipSel()[key] === k ? '' : k } });
   }
 
-  readonly chat = () => this.store.chats()[this.task().id] as ChatDto | undefined;
+  readonly chat = () => this.store.chats()[this.task().id];
 
   constructor() {
     effect(() => {
@@ -1077,12 +1058,10 @@ export class Chat {
   async start(fresh: boolean) {
     if (this.task().ghost) return; // a ghost chat that has ended is closed, not restarted
     const taskId = this.task().id;
-    const c = await this.store.run('chatOpen', { taskId, fresh });
-    if (c) this.store.chats.update((m) => ({ ...m, [taskId]: c }));
+    await this.store.startChat(taskId, fresh);
   }
   private readonly autoStarted = new Set<string>();
   readonly zoom = linkedSignal<string, string | null>({ source: this.taskId, computation: () => null });
-  readonly zoomBad = signal(false);
   icon(n: string) {
     return /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(n) ? '🖼' : '📄';
   }

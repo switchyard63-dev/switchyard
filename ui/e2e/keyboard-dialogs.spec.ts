@@ -1,0 +1,147 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './mock-app';
+import { openTask } from './screens';
+
+// Real keys and real focus. The unit tests (dialogs.spec.ts) cover what counts as unsaved.
+
+interface DialogCase {
+  name: string | RegExp;
+  opener: (page: Page) => Locator;
+  /** Where focus starts. */
+  first: (box: Locator) => Locator;
+  /** Label of a field to type in, for dialogs that can hold unsaved text. */
+  field?: string;
+}
+
+const titled = (title: string) => (page: Page) => page.getByTitle(title, { exact: true });
+const button = (name: string) => (page: Page) => page.getByRole('button', { name, exact: true }).first();
+const labelled = (label: string) => (box: Locator) => box.getByLabel(label, { exact: true });
+
+const dialogs: DialogCase[] = [
+  { name: 'New Workspace', opener: titled('New Workspace'), first: labelled('Name'), field: 'Name' },
+  {
+    name: 'New task',
+    opener: button('New task'),
+    first: labelled('Ticket id or short name'),
+    field: 'Title (becomes the branch name)',
+  },
+  {
+    name: 'Add repo',
+    opener: titled('Add a repo to this Workspace'),
+    first: labelled('Folder path'),
+    field: 'Name (optional)',
+  },
+  { name: 'Repo instructions', opener: button('Repo instructions'), first: labelled('web-ui'), field: 'web-ui' },
+  {
+    name: 'Settings',
+    opener: button('Settings'),
+    first: (box) => box.getByRole('radio', { name: 'Spectrum Neon' }),
+    field: 'Copilot CLI command',
+  },
+  {
+    name: /^Discard .* Order export/,
+    opener: button('Discard task'),
+    first: (box) => box.getByRole('button', { name: 'Cancel' }),
+  },
+  {
+    name: 'Image preview',
+    opener: (page) => page.locator('.thumbs .th').first(),
+    first: (box) => box.getByRole('button', { name: 'Close' }),
+  },
+];
+
+for (const { name, opener, first, field } of dialogs) {
+  const title = typeof name === 'string' ? name : 'Discard task';
+  test.describe(`${title} dialog`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/');
+      await openTask(page);
+      await page.getByRole('tab', { name: 'Repos' }).click();
+    });
+    const box = (page: Page) => page.getByRole('dialog', { name });
+    const question = (page: Page) => page.getByRole('dialog', { name: 'Discard your changes?' });
+    const open = async (page: Page) => {
+      await opener(page).press('Enter');
+      await expect(box(page)).toBeVisible();
+    };
+    const expectClosed = async (page: Page) => {
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(opener(page)).toBeFocused();
+    };
+
+    test('starts on its first field and keeps Tab inside', async ({ page }) => {
+      await open(page);
+      const start = first(box(page));
+      await expect(start).toBeFocused();
+      for (const key of ['Tab', 'Shift+Tab']) {
+        let round = false;
+        for (let presses = 0; presses < 60 && !round; presses++) {
+          await page.keyboard.press(key);
+          expect(await page.evaluate(() => !!document.activeElement?.closest('dialog[open]')), key).toBe(true);
+          round = await start.evaluate((el) => el === document.activeElement);
+        }
+        expect(round, `${key} comes round to the start`).toBe(true);
+      }
+    });
+
+    test('closes on Escape and on a click outside, back to its opener', async ({ page }) => {
+      await open(page);
+      await page.keyboard.press('Escape');
+      await expectClosed(page);
+      await open(page);
+      await page.mouse.click(4, 4);
+      await expectClosed(page);
+    });
+
+    if (!field) return;
+
+    test('asks before losing what was typed', async ({ page }) => {
+      await open(page);
+      const typed = box(page).getByLabel(field, { exact: true });
+      // Escape follows the typing at once, before the page has had time to draw it.
+      await typed.fill('half written');
+      // Chrome lets a page refuse only one Escape in a row, so the ones after it must not get through either.
+      for (let i = 0; i < 3; i++) {
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('button', { name: 'Keep editing' })).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(question(page)).toHaveCount(0);
+        await expect(typed).toBeFocused();
+      }
+      await expect(typed).toHaveValue('half written');
+
+      // Clicking plain text takes the focus off every control.
+      await box(page).getByRole('heading', { name }).click();
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Keep editing' }).click();
+      await expect(question(page)).toHaveCount(0);
+
+      await page.mouse.click(4, 4);
+      await page.getByRole('button', { name: 'Discard changes' }).click();
+      await expectClosed(page);
+    });
+
+    test('stays open when text is selected past its edge', async ({ page }) => {
+      await open(page);
+      const from = await box(page).getByLabel(field, { exact: true }).boundingBox();
+      if (!from) throw new Error('The field is not on screen');
+      await page.mouse.move(from.x + 20, from.y + 8);
+      await page.mouse.down();
+      await page.mouse.move(4, 4, { steps: 4 });
+      await page.mouse.up();
+      await expect(box(page)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expectClosed(page);
+    });
+  });
+}
+
+test('a message shows above an open dialog', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+  const message = page.locator('.toast');
+  await expect(message).toHaveText('Saved.');
+  // Only popovers and dialogs reach the browser's top layer, where an open dialog is.
+  expect(await message.evaluate((el) => el.matches(':popover-open'))).toBe(true);
+});

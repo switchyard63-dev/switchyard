@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Segmented } from './shared/ui/segmented';
 import { DurationPipe, ElapsedPipe, duration } from './shared/format/duration';
 import { MoneyPipe, money } from './shared/format/money';
 import { StatusColourPipe, statusColour } from './shared/format/status-colour';
@@ -11,7 +12,7 @@ const W = 600,
 
 @Component({
   selector: 'sy-project-stats',
-  imports: [DurationPipe, ElapsedPipe, MoneyPipe, StatusColourPipe, TokensPipe],
+  imports: [Segmented, DurationPipe, ElapsedPipe, MoneyPipe, StatusColourPipe, TokensPipe],
   template: `
     <div class="page">
       <div class="pg">
@@ -135,22 +136,28 @@ const W = 600,
 
         <div class="ps-head">
           <h3 style="margin-top:22px">Usage over time</h3>
-          <div class="ps-seg">
-            @for (r of ranges; track r.k) {
-              <button [class.on]="range() === r.k" (click)="range.set(r.k)">{{ r.label }}</button>
-            }
-          </div>
-          <div class="ps-seg">
-            @for (k of kinds; track k) {
-              <button [class.on]="kind() === k" (click)="kind.set(k)">{{ k === 'bar' ? 'Bars' : 'Line' }}</button>
-            }
-          </div>
+          <sy-segmented
+            class="ps-seg"
+            label="Period"
+            [options]="ranges"
+            [value]="range()"
+            (valueChange)="range.set($event)"
+          />
+          <sy-segmented
+            class="ps-seg"
+            label="Chart type"
+            [options]="kinds"
+            [value]="kind()"
+            (valueChange)="kind.set($event)"
+          />
         </div>
-        <div class="ps-metric">
-          @for (m of metrics; track m.k) {
-            <button [class.on]="metric() === m.k" (click)="metric.set(m.k)">{{ m.label }}</button>
-          }
-        </div>
+        <sy-segmented
+          class="ps-metric"
+          label="What to chart"
+          [options]="metrics"
+          [value]="metric()"
+          (valueChange)="metric.set($event)"
+        />
         <div class="st-chart" style="margin-top:8px">
           <svg
             class="ps-svg"
@@ -282,16 +289,16 @@ export class ProjectStats {
   });
 
   readonly metrics = [
-    { k: 'totalTokens', label: 'Tokens' },
-    { k: 'cost', label: 'Cost' },
-    { k: 'workingMs', label: 'Working time' },
-    { k: 'turns', label: 'Turns' },
-    { k: 'toolCalls', label: 'Tool calls' },
-    { k: 'made', label: 'Tasks started' },
-    { k: 'done', label: 'Tasks done' },
+    { id: 'totalTokens', label: 'Tokens' },
+    { id: 'cost', label: 'Cost' },
+    { id: 'workingMs', label: 'Working time' },
+    { id: 'turns', label: 'Turns' },
+    { id: 'toolCalls', label: 'Tool calls' },
+    { id: 'made', label: 'Tasks started' },
+    { id: 'done', label: 'Tasks done' },
   ] as const;
-  readonly metric = signal<(typeof this.metrics)[number]['k']>('totalTokens');
-  readonly metricLabel = computed(() => this.metrics.find((m) => m.k === this.metric())!.label.toLowerCase());
+  readonly metric = signal<(typeof this.metrics)[number]['id']>('totalTokens');
+  readonly metricLabel = computed(() => this.metrics.find((m) => m.id === this.metric())!.label.toLowerCase());
   private key(ms: number) {
     const d = new Date(ms);
     return (
@@ -346,12 +353,15 @@ export class ProjectStats {
           : String(Math.round(v));
   }
   readonly ranges = [
-    { k: 'day', label: 'Daily' },
-    { k: 'week', label: 'Weekly' },
-    { k: 'month', label: 'Monthly' },
-    { k: 'year', label: 'Yearly' },
+    { id: 'day', label: 'Daily' },
+    { id: 'week', label: 'Weekly' },
+    { id: 'month', label: 'Monthly' },
+    { id: 'year', label: 'Yearly' },
   ] as const;
-  readonly kinds = ['bar', 'line'] as const;
+  readonly kinds = [
+    { id: 'bar', label: 'Bars' },
+    { id: 'line', label: 'Line' },
+  ] as const;
   readonly range = signal<'day' | 'week' | 'month' | 'year'>('day');
   readonly kind = signal<'bar' | 'line'>('bar');
   readonly unit = computed(() => this.range());
