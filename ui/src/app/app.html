@@ -1,0 +1,59 @@
+@if (app.connection() === 'unavailable') {
+  <sy-unreachable />
+} @else if (!app.state()) {
+  <sy-starting />
+} @else {
+  <div class="shell">
+    <div class="app">
+      <sy-nav-rail />
+      <sy-sidebar />
+      <main class="main">
+        <sy-tab-bar pageId="tab-page" />
+        <div class="body" id="tab-page" [attr.role]="tab() ? 'tabpanel' : null" [attr.aria-labelledby]="tab()">
+          @if (navigation.page() === 'task' && layout.tree(); as root) {
+            <sy-node [node]="root" [multi]="layout.paneCount() > 1" />
+          } @else if (navigation.page() === 'ghost' && ghosts.current(); as chat) {
+            <sy-ghost-view [chat]="chat" />
+          } @else if (navigation.page() === 'dash') {
+            <sy-dashboard />
+          } @else if (navigation.page() === 'reviews') {
+            <sy-reviews />
+          } @else if (navigation.page() === 'stats') {
+            <sy-project-stats />
+          } @else {
+            <sy-board />
+          }
+          @if (drag.taskId() && !drag.dropHint()?.leaf) {
+            <div class="snapprev everywhere"></div>
+          }
+        </div>
+      </main>
+      @if (dragged(); as task) {
+        <div class="dragghost" [style.left.px]="drag.pointer().x + 12" [style.top.px]="drag.pointer().y + 12">
+          {{ task.ticket }}
+        </div>
+      }
+    </div>
+    <sy-status-bar />
+  </div>
+  @switch (dialogs.current()) {
+    @case ('newTask') {
+      <sy-new-task />
+    }
+    @case ('workspace') {
+      <sy-workspace-dialog />
+    }
+    @case ('repo') {
+      <sy-repo-dialog />
+    }
+    @case ('instructions') {
+      <sy-instructions-dialog />
+    }
+    @case ('settings') {
+      <sy-settings-dialog />
+    }
+  }
+}
+@if (app.state()) {
+  <sy-messages />
+}

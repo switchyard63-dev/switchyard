@@ -1,0 +1,23 @@
+import { Component, inject } from '@angular/core';
+import { AppStore } from '../../core/state/app-store';
+import { Clock } from '../../core/state/clock';
+import { DraggableTask } from '../../core/state/draggable-task';
+import { Navigation } from '../../core/state/navigation';
+import { TaskGroups } from '../../core/state/task-groups';
+import { TaskStatuses } from '../../core/state/task-statuses';
+import { RelativeTimePipe } from '../../shared/format/relative-time';
+
+/** The Tasks of the Workspace in the sidebar, by how they stand with the person. A row opens its Task, and can be dragged to a pane. */
+@Component({
+  selector: 'sy-task-list',
+  imports: [DraggableTask, RelativeTimePipe],
+  templateUrl: './task-list.html',
+  styleUrl: './task-list.css',
+})
+export class TaskList {
+  protected readonly app = inject(AppStore);
+  protected readonly groups = inject(TaskGroups);
+  protected readonly statuses = inject(TaskStatuses);
+  protected readonly navigation = inject(Navigation);
+  protected readonly now = inject(Clock).forAges(() => this.app.tasks().length > 0);
+}

@@ -1,12 +1,4 @@
 {
-  "src/app/app.ts": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 3
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 3
-    }
-  },
   "src/app/core/backend/mock-backend.ts": {
     "@typescript-eslint/require-await": {
       "count": 1

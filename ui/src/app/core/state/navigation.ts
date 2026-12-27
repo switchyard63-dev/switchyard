@@ -15,6 +15,9 @@ export class Navigation {
   /** The last open Task can go by itself. There is then nothing to show but the board. */
   readonly page = computed<Page>(() => (this.current() === 'task' && !this.layout.tree() ? 'board' : this.current()));
 
+  /** The Task on screen, the focused one if there are several. Null on any other page. */
+  readonly task = computed(() => (this.page() === 'task' ? this.layout.focused() : null));
+
   goTo(page: Page): void {
     this.current.set(page);
   }

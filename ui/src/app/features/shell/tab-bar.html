@@ -1,0 +1,58 @@
+<div class="tabs" syTabStrip #strip>
+  <span role="tablist" aria-label="Open Tasks" [attr.aria-owns]="ids()"></span>
+  <div class="tab">
+    <button
+      class="cover"
+      role="tab"
+      [id]="boardTab"
+      [attr.aria-selected]="shown() === boardTab"
+      [attr.aria-controls]="shown() === boardTab ? pageId() : null"
+      [tabindex]="stop() === boardTab ? 0 : -1"
+      (click)="navigation.goTo('board')"
+    >
+      Board
+    </button>
+  </div>
+  @for (t of layout.openTasks(); track t.id) {
+    @let id = taskTab(t.id);
+    <div
+      class="tab"
+      [attr.data-tab]="t.id"
+      [class.over]="drag.overTab() === t.id && drag.taskId() !== t.id"
+      (auxclick)="$event.button === 1 && navigation.closeTab(t.id)"
+      [syDraggableTask]="t.id"
+    >
+      <button
+        class="cover"
+        role="tab"
+        [id]="id"
+        [attr.aria-selected]="shown() === id"
+        [attr.aria-controls]="shown() === id ? pageId() : null"
+        [tabindex]="stop() === id ? 0 : -1"
+        (click)="navigation.openTask(t.id)"
+        (keydown.delete)="close(t.id)"
+      >
+        <span [class]="'dot ' + statuses.dot(t)"></span><span class="tl">{{ t.ticket }}</span>
+      </button>
+      <button
+        class="x"
+        title="Close tab (the task keeps running)"
+        [attr.aria-label]="'Close ' + t.ticket"
+        (click)="close(t.id)"
+      >
+        ×
+      </button>
+    </div>
+  }
+  <span class="sp"></span>
+  @if (navigation.page() === 'task' && layout.paneCount() === 1) {
+    <button
+      class="ghost"
+      title="Toggle side panel"
+      [attr.aria-expanded]="layout.sidePanel()"
+      (click)="layout.toggleSidePanel()"
+    >
+      Panel
+    </button>
+  }
+</div>
