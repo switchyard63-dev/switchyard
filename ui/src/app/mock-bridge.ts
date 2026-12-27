@@ -1,6 +1,14 @@
 import { Service, signal } from '@angular/core';
 import { Bridge, BridgeStatus } from './bridge';
+import { CommandName, Req, Res } from './bridge-commands';
 import { MockBackend } from './mock';
+
+declare global {
+  interface Window {
+    /** Lets the browser tests see what the dialogs asked for. */
+    __mock?: MockBackend;
+  }
+}
 
 /** Answers from fake data in memory. Only the mock build includes it. */
 @Service({ autoProvided: false })
@@ -10,11 +18,12 @@ export class MockBridge extends Bridge {
 
   constructor() {
     super();
-    (window as unknown as { __mock?: MockBackend }).__mock = this.backend; // lets the browser tests see what the dialogs asked for
+    window.__mock = this.backend;
   }
 
-  async call<T = any>(type: string, payload: Record<string, unknown> = {}): Promise<T> {
-    return this.backend.handle(type, payload) as T;
+  async call<K extends CommandName>(type: K, payload: Req<K>): Promise<Res<K>> {
+    // The mock answers null to commands it does not act out, whatever the plugin would send.
+    return (await this.backend.handle(type, payload)) as Res<K>;
   }
 
   retry() {

@@ -142,7 +142,7 @@ export class RepoDialog {
     this.error.set('');
   }
   async browse() {
-    const r = await this.store.run<{ path: string } | null>('pickFolder');
+    const r = await this.store.run('pickFolder', {});
     if (r) {
       this.path.set(r.path);
       this.pending.set(null);
@@ -150,7 +150,7 @@ export class RepoDialog {
     }
   }
   async browseParent() {
-    const r = await this.store.run<{ path: string } | null>('pickFolder');
+    const r = await this.store.run('pickFolder', {});
     if (r) this.parent.set(r.path);
   }
   canGo() {
@@ -179,7 +179,7 @@ export class RepoDialog {
         return;
       }
       if (!this.pending()) {
-        const info = await this.store.bridge.call<FolderInfoDto>('inspectFolder', {
+        const info = await this.store.bridge.call('inspectFolder', {
           workspaceId: ws,
           path: this.path().trim(),
         });

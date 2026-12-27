@@ -1,4 +1,7 @@
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { DurationPipe, ElapsedPipe, duration } from './shared/format/duration';
+import { MoneyPipe, money } from './shared/format/money';
+import { TokensPipe, tokens } from './shared/format/tokens';
 import { Store } from './store';
 import { ChatDto, TaskDto, TurnStat } from './types';
 
@@ -14,6 +17,7 @@ const W = 300,
 
 @Component({
   selector: 'sy-stats',
+  imports: [DurationPipe, ElapsedPipe, MoneyPipe, TokensPipe],
   host: { style: 'display:block' },
   template: `
     @if (!chat() || !s()) {
@@ -24,34 +28,35 @@ const W = 300,
     } @else {
       <div class="st-tiles">
         <div>
-          <b>{{ dur(working()) }}</b><span>agent working</span>
+          <b>{{ working() | duration }}</b><span>agent working</span>
         </div>
         <div>
-          <b>{{ dur(waiting()) }}</b><span>waiting on you</span>
+          <b>{{ waiting() | duration }}</b><span>waiting on you</span>
         </div>
         <div>
           <b>{{ turns().length + (s()!.current ? 1 : 0) }}</b><span>turns</span>
         </div>
         <div>
-          <b>{{ s()!.toolCalls }}</b><span>tool calls · {{ dur(toolTime()) }}</span>
+          <b>{{ s()!.toolCalls }}</b><span>tool calls · {{ toolTime() | duration }}</span>
         </div>
         <div>
-          <b>{{ u()?.totalTokens ? tok(u()!.totalTokens!) : '–' }}</b><span
+          <b>{{ u()?.totalTokens ? (u()!.totalTokens! | tokens) : '–' }}</b><span
             >tokens{{ u()?.totalTokens ? '' : ' (not reported)' }}</span
           >
         </div>
         <div>
-          <b>{{ u()?.cost != null ? money(u()!.cost!) : '–' }}</b><span
+          <b>{{ u()?.cost != null ? (u()!.cost! | money: u()!.currency) : '–' }}</b><span
             >cost{{ u()?.cost != null ? '' : ' (not reported)' }}</span
           >
         </div>
       </div>
-      <div class="st-sub">Task open for {{ dur(now() - task().createdAt) }}</div>
+      <div class="st-sub">Task open for {{ task().createdAt | elapsed: now() }}</div>
 
       <h4>Context</h4>
       @if (u()?.contextSize) {
         <div class="st-row">
-          <b>{{ u()!.contextUsed != null ? tok(u()!.contextUsed!) : '?' }}</b> of {{ tok(u()!.contextSize!) }} tokens
+          <b>{{ u()!.contextUsed != null ? (u()!.contextUsed! | tokens) : '?' }}</b> of
+          {{ u()!.contextSize! | tokens }} tokens
           @if (u()!.contextUsed != null) {
             <span class="mu">({{ pct() }}%)</span>
           }
@@ -63,14 +68,14 @@ const W = 300,
             <i
               [style.flex]="g.tokens"
               [style.background]="g.color"
-              [title]="g.label + ': about ' + tok(g.tokens) + ' tokens'"
+              [title]="g.label + ': about ' + (g.tokens | tokens) + ' tokens'"
             ></i>
           }
         </div>
         <div class="st-leg">
           @for (g of segs(); track g.key) {
             <span
-              ><i [style.background]="g.color"></i>{{ g.label }} <b>{{ tok(g.tokens) }}</b>
+              ><i [style.background]="g.color"></i>{{ g.label }} <b>{{ g.tokens | tokens }}</b>
               <span class="mu">{{ share(g) }}</span></span
             >
           }
@@ -143,7 +148,8 @@ const W = 300,
           }
         </svg>
         <div class="st-ax">
-          <span>turn 1</span><span>blue working · amber waiting on you</span><span>longest {{ dur(tmax()) }}</span>
+          <span>turn 1</span><span>blue working · amber waiting on you</span
+          ><span>longest {{ tmax() | duration }}</span>
         </div>
       } @else {
         <div class="st-note">Needs at least one finished turn.</div>
@@ -161,7 +167,7 @@ const W = 300,
         <div class="st-sub" style="margin-top:8px">Slowest</div>
         @for (t of slowest(); track t.id) {
           <div class="st-slow">
-            <span class="mono" [title]="t.title">{{ t.title }}</span><b>{{ dur(t.ms) }}</b>
+            <span class="mono" [title]="t.title">{{ t.title }}</span><b>{{ t.ms | duration }}</b>
           </div>
         }
       }
@@ -296,7 +302,7 @@ export class Stats {
       label: m,
       t0: this.clock(t0),
       t1: this.clock(pts[pts.length - 1].t),
-      max: m === 'cost' ? this.money(max) : this.tok(max),
+      max: m === 'cost' ? money(max, this.u()?.currency) : tokens(max),
     };
   });
 
@@ -330,7 +336,7 @@ export class Stats {
         h1,
         y2: H - h2,
         h2,
-        tip: `Turn ${t.n}: ${this.tok(a[i])} ${this.perTurnTokens() ? 'in' : 'added'}${this.perTurnTokens() ? ', ' + this.tok(b[i]) + ' out' : ''}`,
+        tip: `Turn ${t.n}: ${tokens(a[i])} ${this.perTurnTokens() ? 'in' : 'added'}${this.perTurnTokens() ? ', ' + tokens(b[i]) + ' out' : ''}`,
       };
     });
   });
@@ -353,7 +359,7 @@ export class Stats {
         h1,
         y2: H - h2,
         h2,
-        tip: `Turn ${t.n}: ${this.dur(total)} (${this.dur(wait)} waiting on you), ${t.tools} tool calls`,
+        tip: `Turn ${t.n}: ${duration(total)} (${duration(wait)} waiting on you), ${t.tools} tool calls`,
       };
     });
   });
@@ -367,29 +373,9 @@ export class Stats {
   readonly slowest = computed(() =>
     this.tools()
       .filter((i) => i.startedAt && i.doneAt)
-      .map((i) => ({ id: i.id, title: i.title || i.toolKind, ms: (i.doneAt as number) - (i.startedAt as number) }))
+      .map((i) => ({ id: i.id, title: i.title || i.toolKind, ms: (i.doneAt as number) - i.startedAt }))
       .sort((a, b) => b.ms - a.ms)
       .slice(0, 3)
       .filter((x) => x.ms >= 1000),
   );
-
-  tok(n: number) {
-    return n >= 1_000_000
-      ? (n / 1_000_000).toFixed(1) + 'M'
-      : n >= 1000
-        ? (n / 1000).toFixed(n >= 100_000 ? 0 : 1) + 'k'
-        : String(Math.round(n));
-  }
-  money(n: number) {
-    const c = this.u()?.currency;
-    return (!c || c === 'USD' ? '$' : c + ' ') + n.toFixed(n < 1 ? 3 : 2);
-  }
-  dur(ms: number) {
-    const s = Math.max(0, Math.round(ms / 1000));
-    if (s < 60) return s + 's';
-    const m = Math.floor(s / 60);
-    if (m < 60) return m + 'm ' + String(s % 60).padStart(2, '0') + 's';
-    const h = Math.floor(m / 60);
-    return h < 24 ? h + 'h ' + String(m % 60).padStart(2, '0') + 'm' : Math.floor(h / 24) + 'd ' + (h % 24) + 'h';
-  }
 }

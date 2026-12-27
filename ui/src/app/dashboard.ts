@@ -1,10 +1,15 @@
-import { Component, DestroyRef, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { MoneyPipe } from './shared/format/money';
+import { RelativeTimePipe } from './shared/format/relative-time';
+import { StatusColourPipe } from './shared/format/status-colour';
+import { TokensPipe } from './shared/format/tokens';
 import { Store } from './store';
 import { ChatDto, ChatItemDto, TaskDto } from './types';
 
 /** A live overview of every Task that is not finished: what each agent is doing right now, and how far along it is. */
 @Component({
   selector: 'sy-dashboard',
+  imports: [MoneyPipe, RelativeTimePipe, StatusColourPipe, TokensPipe],
   template: `
     <div class="page">
       <div class="pg wide">
@@ -27,8 +32,8 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
             <b>{{ changedFiles() }}</b><span>changed files across {{ repoCount() }} repos</span>
           </div>
           <div>
-            <b>{{ tokens() ? tok(tokens()) : '–' }}</b><span
-              >tokens in these tasks{{ cost() ? ' · ' + money(cost()) : '' }}</span
+            <b>{{ tokens() ? (tokens() | tokens) : '–' }}</b><span
+              >tokens in these tasks{{ cost() ? ' · ' + (cost() | money) : '' }}</span
             >
           </div>
         </div>
@@ -40,7 +45,7 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
                 <i
                   class="ps-dot"
                   [class.pulse]="c.t.status === 'WORKING'"
-                  [style.background]="store.dot(c.t) === 'READY' ? '#a78bfa' : color(c.t.status)"
+                  [style.background]="store.dot(c.t) | statusColour"
                 ></i>
                 <b>{{ c.t.ticket }}</b><span class="tt">{{ c.t.title }}</span>
                 <span class="chip">{{ store.label(c.t) }}</span>
@@ -50,7 +55,7 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
                 @if (c.model) {
                   <span>· {{ c.model }}</span>
                 }
-                <span>· started {{ ago(c.t.createdAt) }}</span>
+                <span>· started {{ c.t.createdAt | relativeTime: now() }}</span>
               </div>
 
               <div class="db-now" [class.quiet]="!c.live">
@@ -89,10 +94,10 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
                   ><b>{{ c.turns }}</b> {{ c.turns === 1 ? 'turn' : 'turns' }}</span
                 >
                 <span
-                  ><b>{{ c.tokens ? tok(c.tokens) : '–' }}</b> tokens</span
+                  ><b>{{ c.tokens ? (c.tokens | tokens) : '–' }}</b> tokens</span
                 >
                 <span
-                  ><b>{{ c.cost != null ? money(c.cost) : '–' }}</b> cost</span
+                  ><b>{{ c.cost != null ? (c.cost | money) : '–' }}</b> cost</span
                 >
                 @if (c.ctx !== null) {
                   <span title="Context window used"
@@ -122,9 +127,11 @@ import { ChatDto, ChatItemDto, TaskDto } from './types';
 })
 export class Dashboard {
   readonly store = inject(Store);
+  readonly now = signal(Date.now());
 
   constructor() {
     const load = () => {
+      this.now.set(Date.now());
       for (const t of this.active()) this.store.loadChat(t.id);
     };
     load();
@@ -133,17 +140,6 @@ export class Dashboard {
   }
 
   private readonly active = computed(() => this.store.tasks().filter((x) => x.status !== 'DONE'));
-  private readonly palette: Record<string, string> = {
-    WORKING: '#5b86ff',
-    WAITING: '#d9b866',
-    DONE: '#7fb592',
-    ERROR: '#c98383',
-    STOPPED: '#6b6b6b',
-    IDLE: '#8a8a8a',
-  };
-  color(s: string) {
-    return this.palette[s] ?? '#6b6b6b';
-  }
 
   readonly cards = computed(() => {
     const chats = this.store.chats(),
@@ -219,25 +215,4 @@ export class Dashboard {
   readonly repoCount = computed(() => new Set(this.cards().flatMap((c) => c.t.repos.map((r) => r.repoId))).size);
   readonly tokens = computed(() => this.cards().reduce((a, c) => a + c.tokens, 0));
   readonly cost = computed(() => this.cards().reduce((a, c) => a + (c.cost ?? 0), 0));
-
-  tok(n: number) {
-    return n >= 1_000_000
-      ? (n / 1_000_000).toFixed(1) + 'M'
-      : n >= 1000
-        ? (n / 1000).toFixed(n >= 100_000 ? 0 : 1) + 'k'
-        : String(Math.round(n));
-  }
-  money(n: number) {
-    return '$' + n.toFixed(n < 1 ? 3 : 2);
-  }
-  ago(ms: number) {
-    const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
-    return m < 1
-      ? 'just now'
-      : m < 60
-        ? m + 'm ago'
-        : m < 2880
-          ? Math.round(m / 60) + 'h ago'
-          : Math.round(m / 1440) + 'd ago';
-  }
 }

@@ -2,7 +2,7 @@ import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getAllByRole, getByLabelText, getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
-import { anAppState } from '../testing/fixtures';
+import { aRepo, anAppState } from '../testing/fixtures';
 import { Bridge } from './bridge';
 import { InstructionsDialog } from './instructions-dialog';
 import { NewTaskDialog } from './new-task-dialog';
@@ -22,7 +22,7 @@ const state = anAppState({
     {
       id: 'w1',
       name: 'Shop',
-      repos: [{ id: 'r1', name: 'api', path: '/api', defaultBranch: 'main', instructions: '' }],
+      repos: [aRepo({ id: 'r1', name: 'api' })],
     },
   ],
 });

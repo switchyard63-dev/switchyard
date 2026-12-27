@@ -79,6 +79,10 @@ with sync_playwright() as p:
         c = cards.nth(i).bounding_box(); n = cards.nth(i).locator('.db-now').bounding_box()
         ok &= n['x'] + n['width'] <= c['x'] + c['width'] + 1
     check('dashboard status line stays inside its card', ok)
+    # A status looks the same on the dashboard and in the Task list. A misspelt colour variable would leave the dot see-through.
+    dots = pg.evaluate("[...document.querySelectorAll('.db-card header .ps-dot')].map(e => getComputedStyle(e).backgroundColor)")
+    listed = pg.evaluate("[...document.querySelectorAll('.trow .dot.WAITING, .trow .dot.READY')].map(e => getComputedStyle(e).backgroundColor)")
+    check('dashboard dots have a colour, shared with the task list', 'rgba(0, 0, 0, 0)' not in dots and len(listed) > 0 and set(listed) <= set(dots), f'{dots} {listed}')
     pg.close()
 
     # Project stats: per-day section with a graph and a table.

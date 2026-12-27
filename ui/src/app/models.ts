@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Pick } from './picker';
+import { TokensPipe, tokens } from './shared/format/tokens';
 import { Store } from './store';
 import { ArenaRow, CatalogModel, ChatDto, ModelOpt, TaskDto } from './types';
 
@@ -20,7 +21,7 @@ const FAMILIES = ['sonnet', 'opus', 'haiku', 'fable', 'mythos'];
 
 @Component({
   selector: 'sy-models',
-  imports: [DecimalPipe, Pick],
+  imports: [DecimalPipe, Pick, TokensPipe],
   host: { style: 'display:block' },
   template: `
     @if (efforts().length) {
@@ -127,10 +128,10 @@ const FAMILIES = ['sonnet', 'opus', 'haiku', 'fable', 'mythos'];
           @if (st) {
             <span class="mo-s">
               @if (st.context) {
-                <i title="Context window">{{ tok(st.context) }} ctx</i>
+                <i title="Context window">{{ st.context | tokens }} ctx</i>
               }
               @if (st.output) {
-                <i title="Maximum output">{{ tok(st.output) }} out</i>
+                <i title="Maximum output">{{ st.output | tokens }} out</i>
               }
               @if (st.costIn != null) {
                 <i title="Price per million tokens, input / output">{{ '$' + st.costIn }} / {{ '$' + st.costOut }}</i>
@@ -233,7 +234,7 @@ export class Models {
   readonly subModel = signal('');
   readonly subDirty = signal(false);
   readonly subOptions = computed<ModelOpt[]>(() => [
-    { id: '', name: 'Same as the main model' },
+    { id: '', name: 'Same as the main model', description: null },
     ...this.opts().filter((o) => o.id !== 'default'),
   ]);
   async setSub(o: ModelOpt) {
@@ -261,7 +262,7 @@ export class Models {
     effect(() => {
       if (!this.store.catalog()) this.store.loadCatalog();
     });
-    this.store.run<{ subagentModel?: string }>('getSettings').then((s) => this.subModel.set(s?.subagentModel ?? ''));
+    this.store.run('getSettings', {}).then((s) => this.subModel.set(s?.subagentModel ?? ''));
     effect(() => {
       const id = this.task().id;
       if (!this.store.chats()[id]) this.store.loadChat(id);
@@ -371,17 +372,9 @@ export class Models {
     const used = u.contextUsed;
     return {
       pct: used != null ? Math.min(100, Math.round((used / u.contextSize) * 100)) : 0,
-      text: (used != null ? this.tok(used) + ' of ' : '') + this.tok(u.contextSize) + ' tokens',
+      text: (used != null ? tokens(used) + ' of ' : '') + tokens(u.contextSize) + ' tokens',
     };
   });
-
-  tok(n: number) {
-    return n >= 1_000_000
-      ? (n / 1_000_000).toFixed(n % 1_000_000 ? 1 : 0) + 'M'
-      : n >= 1000
-        ? Math.round(n / 1000) + 'k'
-        : String(n);
-  }
 
   async pick(m: ModelOpt) {
     const taskId = this.task().id;

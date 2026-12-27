@@ -5,14 +5,6 @@ import { ReplyOrder } from './reply-order';
 import { Store } from './store';
 import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
 
-interface PushResultDto {
-  repoId: string;
-  outcome: string;
-  message: string;
-  url: string;
-  committed: boolean;
-}
-
 /**
  * Reviews: every Task that is not finished, with what each repo would send for review. Push sends the Task's branch (named after its title)
  * to origin and GitLab opens the merge request; Switchyard never merges into the base branch itself.
@@ -115,13 +107,14 @@ interface PushResultDto {
           }
           <div class="rvw-f2">
             <label class="k">Commit message and merge request title</label>
-            <input class="w" [value]="message(t)" (input)="setMessage(t.id, $any($event.target).value)" />
+            <input #msg class="w" [value]="message(t)" (input)="setMessage(t.id, msg.value)" />
             <div class="bar" style="margin-top:8px">
               <label class="mu"
                 ><input
+                  #squashBox
                   type="checkbox"
                   [checked]="squash()[t.id]"
-                  (change)="setSquash(t.id, $any($event.target).checked)"
+                  (change)="setSquash(t.id, squashBox.checked)"
                 />
                 Squash into one commit (before the first push only)</label
               >
@@ -191,7 +184,7 @@ export class Reviews {
   private readonly order = new ReplyOrder();
   async load(id: string) {
     const isNewest = this.order.ask(id);
-    const c = await this.store.run<RepoChangesDto[]>('getChanges', { taskId: id });
+    const c = await this.store.run('getChanges', { taskId: id });
     if (c && isNewest()) this.changes.update((m) => ({ ...m, [id]: c }));
   }
   readonly STATUS = STATUS_NAME;
@@ -259,7 +252,7 @@ export class Reviews {
 
   async push(t: TaskDto) {
     this.setBusy(t.id, true);
-    const r = await this.store.run<{ results: PushResultDto[] }>('reviewPush', {
+    const r = await this.store.run('reviewPush', {
       taskId: t.id,
       message: this.message(t),
       squash: !!this.squash()[t.id],
@@ -284,12 +277,12 @@ export class Reviews {
   }
   async check(t: TaskDto) {
     this.setBusy(t.id, true);
-    const r = await this.store.run<{ done: boolean }>('reviewCheck', { taskId: t.id });
+    const r = await this.store.run('reviewCheck', { taskId: t.id });
     this.setBusy(t.id, false);
     this.store.say(r?.done ? 'Everything has merged. Task done.' : 'Not merged yet.');
   }
   async update(t: TaskDto, r: TaskRepoDto) {
-    const x = await this.store.run<{ outcome: string; message: string; conflictFiles: string[] }>('reviewUpdate', {
+    const x = await this.store.run('reviewUpdate', {
       taskId: t.id,
       repoId: r.repoId,
     });

@@ -211,7 +211,7 @@ export class NewTaskDialog {
   }
   private async loadChoices(id: string) {
     if (this.choices()[id]) return;
-    const r = await this.store.run<{ branches: string[]; empty?: boolean; files?: number }>('repoBranches', {
+    const r = await this.store.run('repoBranches', {
       workspaceId: this.store.workspace()!.id,
       repoId: id,
     });
@@ -295,7 +295,7 @@ export class NewTaskDialog {
     if (!next.includes(this.primary())) this.primary.set(next[0] ?? '');
   }
   async browseDesign() {
-    const r = await this.store.run<{ path: string } | null>('pickFolder');
+    const r = await this.store.run('pickFolder', {});
     if (r) this.designDir.set(r.path);
   }
   mode(id: string): 'off' | 'edit' | 'read' {
@@ -326,12 +326,12 @@ export class NewTaskDialog {
   }
   async replan() {
     if (!this.ticket().trim() || !this.picked().length) return this.plan.set(null);
-    this.plan.set((await this.store.run<PlanDto>('planTask', this.payload())) ?? null);
+    this.plan.set((await this.store.run('planTask', this.payload())) ?? null);
   }
   async create() {
     this.busy.set(true);
     try {
-      const r = await this.store.bridge.call<{ taskId: string }>('createTask', { ...this.payload(), start: true });
+      const r = await this.store.bridge.call('createTask', { ...this.payload(), start: true });
       const t = this.store.state()?.tasks.find((x) => x.id === r.taskId);
       this.shell().close();
       if (t) this.store.open(t);

@@ -1,4 +1,4 @@
-import { AppState, ChangedFileDto, ChatItemDto, TaskDto, TaskRepoDto } from '../app/types';
+import { AppState, ChangedFileDto, ChatDto, ChatItemDto, RepoDto, TaskDto, TaskRepoDto } from '../app/types';
 
 /** Complete, valid DTOs with dull defaults. A test names only the fields it is about. */
 export const anAppState = (over: Partial<AppState> = {}): AppState => ({
@@ -6,6 +6,7 @@ export const anAppState = (over: Partial<AppState> = {}): AppState => ({
   activeWorkspaceId: null,
   workspaces: [],
   tasks: [],
+  ghosts: [],
   hooks: {
     installed: false,
     disabledBySettings: false,
@@ -14,6 +15,7 @@ export const anAppState = (over: Partial<AppState> = {}): AppState => ({
     claudeAcp: '',
     claudeExe: '',
     ideMcpUrl: '',
+    subagentModel: '',
   },
   ...over,
 });
@@ -37,6 +39,7 @@ export const aTask = (over: Partial<TaskDto> = {}): TaskDto => ({
   readOnlyRepos: [],
   source: 'CHAT',
   createdAt: 0,
+  doneAt: 0,
   portOffset: 0,
   unsentComments: 0,
   repos: [],
@@ -49,6 +52,11 @@ export const aTaskRepo = (over: Partial<TaskRepoDto> = {}): TaskRepoDto => ({
   worktreePath: '/work/web',
   baseBranch: 'develop',
   merged: false,
+  pushed: false,
+  mrUrl: '',
+  running: false,
+  setupDone: false,
+  runUrl: null,
   isPrimary: true,
   changed: 0,
   ahead: 0,
@@ -79,5 +87,34 @@ export const aChatItem = (over: Partial<ChatItemDto> = {}): ChatItemDto => ({
   locations: [],
   entries: [],
   permission: null,
+  startedAt: 0,
+  doneAt: null,
+  subagent: false,
+  agentType: '',
+  desc: '',
+  parentId: null,
+  ...over,
+});
+
+export const aRepo = (over: Partial<RepoDto> = {}): RepoDto => ({
+  id: 'r1',
+  name: 'web',
+  path: '/src/web',
+  defaultBranch: 'develop',
+  instructions: '',
+  runCommand: '',
+  setupCommand: '',
+  runUrl: '',
+  ...over,
+});
+
+export const aChat = (over: Partial<ChatDto> = {}): ChatDto => ({
+  state: 'READY',
+  sessionId: 's1',
+  turnStartedAt: 0,
+  error: null,
+  items: [],
+  commands: [],
+  sides: {},
   ...over,
 });
