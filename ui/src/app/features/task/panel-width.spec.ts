@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByTitle } from '@testing-library/dom';
-import { FakeBridge, settle } from '../testing/fake-bridge';
-import { aTask } from '../testing/fixtures';
-import { Bridge } from './bridge';
+import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { aTask } from '../../../testing/fixtures';
+import { Bridge } from '../../core/backend/bridge';
 import { TaskView } from './task-view';
 
 const KEY = 'switchyard.panelW';

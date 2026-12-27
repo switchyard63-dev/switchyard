@@ -1,5 +1,5 @@
 import { Service, inject, signal } from '@angular/core';
-import { DailyUsageDto, TaskUsageDto } from '../../types';
+import { DailyUsageDto, TaskUsageDto } from '../models/usage';
 import { Requests } from './requests';
 
 /** Tokens, cost and time, recorded by the plugin across sessions and restarts. */

@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByPlaceholderText, getByRole } from '@testing-library/dom';
-import { FakeBridge } from '../testing/fake-bridge';
-import { anAppState, aRepo } from '../testing/fixtures';
-import { Bridge } from './bridge';
+import { FakeBridge } from '../../../testing/fake-bridge';
+import { anAppState, aRepo } from '../../../testing/fixtures';
+import { Bridge } from '../../core/backend/bridge';
 import { NewTaskDialog } from './new-task-dialog';
-import { AppStore } from './core/state/app-store';
-import { Notifications } from './core/state/notifications';
+import { AppStore } from '../../core/state/app-store';
+import { Notifications } from '../../core/state/notifications';
 
 describe('The plan in New task', () => {
   let bridge: FakeBridge;

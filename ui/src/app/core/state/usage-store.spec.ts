@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
-import { Bridge } from '../../bridge';
+import { Bridge } from '../backend/bridge';
 import { Notifications } from './notifications';
 import { UsageStore } from './usage-store';
 

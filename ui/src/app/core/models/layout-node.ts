@@ -1,23 +1,23 @@
 /** Tiling layout: a binary tree. A split puts [a] left of [b] ('h') or above it ('v'). Leaves are task ids. */
 export type Zone = 'left' | 'right' | 'top' | 'bottom' | 'center';
-export type TreeNode =
-  { t: 'leaf'; id: string } | { t: 'split'; dir: 'h' | 'v'; ratio: number; a: TreeNode; b: TreeNode };
+export type LayoutNode =
+  { t: 'leaf'; id: string } | { t: 'split'; dir: 'h' | 'v'; ratio: number; a: LayoutNode; b: LayoutNode };
 
 export const MAX_PANES = 4;
 
-export const leaf = (id: string): TreeNode => ({ t: 'leaf', id });
+export const leaf = (id: string): LayoutNode => ({ t: 'leaf', id });
 
-export function leaves(n: TreeNode | null): string[] {
+export function leaves(n: LayoutNode | null): string[] {
   if (!n) return [];
   return n.t === 'leaf' ? [n.id] : [...leaves(n.a), ...leaves(n.b)];
 }
 
 /** Whether [v], read from storage, is a layout this version can draw. */
-export function isPaneTree(v: unknown): v is TreeNode {
+export function isPaneTree(v: unknown): v is LayoutNode {
   return isNode(v, 0) && leaves(v).length <= MAX_PANES;
 }
 
-function isNode(v: unknown, depth: number): v is TreeNode {
+function isNode(v: unknown, depth: number): v is LayoutNode {
   if (typeof v !== 'object' || v === null || depth >= 5) return false;
   const n: Partial<Record<string, unknown>> = { ...v };
   return n['t'] === 'leaf'
@@ -30,7 +30,7 @@ function isNode(v: unknown, depth: number): v is TreeNode {
 }
 
 /** The tree without leaf [id]; the sibling of a removed leaf takes the split's place. */
-export function removeLeaf(n: TreeNode | null, id: string): TreeNode | null {
+export function removeLeaf(n: LayoutNode | null, id: string): LayoutNode | null {
   if (!n) return null;
   if (n.t === 'leaf') return n.id === id ? null : n;
   const a = removeLeaf(n.a, id),
@@ -41,18 +41,18 @@ export function removeLeaf(n: TreeNode | null, id: string): TreeNode | null {
 }
 
 /** Replaces leaf [target] with whatever [fn] returns for it. */
-export function mapLeaf(n: TreeNode, target: string, fn: (l: TreeNode) => TreeNode): TreeNode {
+export function mapLeaf(n: LayoutNode, target: string, fn: (l: LayoutNode) => LayoutNode): LayoutNode {
   if (n.t === 'leaf') return n.id === target ? fn(n) : n;
   return { ...n, a: mapLeaf(n.a, target, fn), b: mapLeaf(n.b, target, fn) };
 }
 
-export function swapLeaves(n: TreeNode, x: string, y: string): TreeNode {
+export function swapLeaves(n: LayoutNode, x: string, y: string): LayoutNode {
   if (n.t === 'leaf') return n.id === x ? leaf(y) : n.id === y ? leaf(x) : n;
   return { ...n, a: swapLeaves(n.a, x, y), b: swapLeaves(n.b, x, y) };
 }
 
 /** Sets the ratio of the split at [path] ('a'/'b' steps from the root, '' is the root). */
-export function setRatioAt(n: TreeNode, path: string, ratio: number): TreeNode {
+export function setRatioAt(n: LayoutNode, path: string, ratio: number): LayoutNode {
   if (n.t === 'leaf') return n;
   if (path === '') return { ...n, ratio };
   return path[0] === 'a'
@@ -61,7 +61,7 @@ export function setRatioAt(n: TreeNode, path: string, ratio: number): TreeNode {
 }
 
 /** The tree without the leaves that [keep] refuses, or the same tree when it keeps them all. */
-export function prune(n: TreeNode | null, keep: (id: string) => boolean): TreeNode | null {
+export function prune(n: LayoutNode | null, keep: (id: string) => boolean): LayoutNode | null {
   if (!n) return null;
   if (n.t === 'leaf') return keep(n.id) ? n : null;
   const a = prune(n.a, keep),

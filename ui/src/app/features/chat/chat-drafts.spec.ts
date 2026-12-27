@@ -11,11 +11,11 @@ import {
 } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { aChatItem, anAppState, aTask } from '../../../testing/fixtures';
-import { Bridge } from '../../bridge';
-import { Chat } from '../../chat';
-import { ChatDto, ChatSubject, GhostDto } from '../../types';
-import { GhostStore } from './ghost-store';
-import { Preferences } from './preferences';
+import { Bridge } from '../../core/backend/bridge';
+import { Chat } from './chat';
+import { ChatDto, ChatSubject, GhostDto } from '../../core/models/chat';
+import { GhostStore } from '../../core/state/ghost-store';
+import { Preferences } from '../../core/state/preferences';
 
 // One chat component is reused for every Task, so these tests switch the Task under it, as clicking another tab does.
 describe('Unsent messages', () => {

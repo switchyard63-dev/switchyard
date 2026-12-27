@@ -1,5 +1,5 @@
 import { Service, computed, inject } from '@angular/core';
-import { Status, TaskDto } from '../../types';
+import { Status, TaskDto } from '../models/task';
 import { AppStore } from './app-store';
 import { ChatStore } from './chat-store';
 

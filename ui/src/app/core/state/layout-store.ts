@@ -1,7 +1,7 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import {
   MAX_PANES,
-  TreeNode,
+  LayoutNode,
   Zone,
   leaf,
   leaves,
@@ -10,8 +10,8 @@ import {
   removeLeaf,
   setRatioAt,
   swapLeaves,
-} from '../../layouts';
-import { TaskDto } from '../../types';
+} from '../models/layout-node';
+import { TaskDto } from '../models/task';
 import { AppStore } from './app-store';
 import { Preferences } from './preferences';
 
@@ -90,7 +90,7 @@ export class LayoutStore {
     this.focusedId.set(id);
   }
 
-  private dropped(id: string, target: string | null, zone: Zone): TreeNode {
+  private dropped(id: string, target: string | null, zone: Zone): LayoutNode {
     const tree = this.tree();
     if (!tree || target === null || !leaves(tree).includes(target)) return leaf(id);
     if (id === target) return tree;
@@ -165,7 +165,7 @@ export class LayoutStore {
     if (!tabs.includes(id)) this.preferences.setOpenTabs([...tabs, id]);
   }
 
-  private setTree(tree: TreeNode | null): void {
+  private setTree(tree: LayoutNode | null): void {
     if (tree !== this.tree()) this.preferences.setPaneTree(tree);
   }
 }

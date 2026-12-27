@@ -1,7 +1,7 @@
 import { Service, signal } from '@angular/core';
 import { Bridge, BridgeStatus } from './bridge';
-import { CommandName, Req, Res } from './bridge-commands';
-import { MockBackend } from './mock';
+import { CommandName, Req, Res } from './commands';
+import { MockBackend } from './mock-backend';
 
 declare global {
   interface Window {

@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { Clock } from './core/state/clock';
-import { DurationPipe } from './shared/format/duration';
-import { ChatStore } from './core/state/chat-store';
-import { ChatDto, ChatItemDto, TaskDto } from './types';
+import { Clock } from '../../core/state/clock';
+import { DurationPipe } from '../../shared/format/duration';
+import { ChatStore } from '../../core/state/chat-store';
+import { ChatDto, ChatItemDto } from '../../core/models/chat';
+import { TaskDto } from '../../core/models/task';
 
 @Component({
   selector: 'sy-subagents',

@@ -21,7 +21,7 @@ def check(name, cond, detail=''):
 
 URL = args.url
 if not URL:
-    # Phrases from mock.ts and mock-bridge.ts that appear nowhere else in the source.
+    # Phrases from mock-backend.ts and mock-bridge.ts that appear nowhere else in the source.
     bundle = '\n'.join(f.read_text('utf-8') for f in pathlib.Path(args.dist).rglob('*') if f.suffix in ('.js', '.html'))
     check('the bundle was read', '__switchyardReady' in bundle)
     for text in ('Browser mock', '__mock', '(mock reply)', 'Order export', 'orders-api'): check(f'the bundle does not contain "{text}"', text not in bundle)

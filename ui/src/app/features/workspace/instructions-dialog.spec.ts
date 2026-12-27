@@ -1,12 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByRole, queryByRole } from '@testing-library/dom';
-import { FakeBridge, settle } from '../testing/fake-bridge';
-import { anAppState, aRepo } from '../testing/fixtures';
-import { Bridge } from './bridge';
+import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { anAppState, aRepo } from '../../../testing/fixtures';
+import { Bridge } from '../../core/backend/bridge';
 import { InstructionsDialog } from './instructions-dialog';
-import { AppStore } from './core/state/app-store';
-import { Dialogs } from './core/state/dialogs';
-import { Notifications } from './core/state/notifications';
+import { AppStore } from '../../core/state/app-store';
+import { Dialogs } from '../../core/state/dialogs';
+import { Notifications } from '../../core/state/notifications';
 
 describe('InstructionsDialog', () => {
   let bridge: FakeBridge;

@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByRole, queryByRole } from '@testing-library/dom';
-import { FakeBridge, settle } from '../testing/fake-bridge';
-import { aTask } from '../testing/fixtures';
-import { Bridge } from './bridge';
-import { Navigation } from './core/state/navigation';
-import { Notifications } from './core/state/notifications';
+import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { aTask } from '../../../testing/fixtures';
+import { Bridge } from '../../core/backend/bridge';
+import { Navigation } from '../../core/state/navigation';
+import { Notifications } from '../../core/state/notifications';
 import { TaskView } from './task-view';
 
 describe('Discarding a Task', () => {

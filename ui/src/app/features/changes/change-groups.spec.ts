@@ -1,4 +1,4 @@
-import { aFile } from '../testing/fixtures';
+import { aFile } from '../../../testing/fixtures';
 import {
   buildTree,
   dirName,
@@ -6,12 +6,12 @@ import {
   filterFiles,
   groupFiles,
   groupKeys,
-  isChangeView,
   kindOf,
   statusCounts,
   totals,
 } from './change-groups';
-import { ChangedFileDto } from './types';
+import { isChangeView } from '../../core/models/change-view';
+import { ChangedFileDto } from '../../core/models/changes';
 
 const paths = (files: ChangedFileDto[]) => files.map((f) => f.path);
 

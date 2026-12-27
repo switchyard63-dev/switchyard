@@ -1,6 +1,6 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { App } from './app/app';
-import { bridgeProvider } from './app/bridge.provider';
+import { bridgeProvider } from './app/core/backend/bridge.provider';
 
 bootstrapApplication(App, { providers: [bridgeProvider] }).catch((err) => console.error(err));
 

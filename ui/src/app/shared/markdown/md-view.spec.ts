@@ -1,17 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getAllByRole, getByRole, queryByRole } from '@testing-library/dom';
-import { FakeBridge, settle } from '../testing/fake-bridge';
-import { Bridge } from './bridge';
+import { settle } from '../../../testing/fake-bridge';
 import { MdView } from './md-view';
 
 describe('MdView links', () => {
-  let bridge: FakeBridge;
   let fixture: ComponentFixture<MdView>;
   let page: HTMLElement;
 
   async function show(text: string): Promise<void> {
-    bridge = new FakeBridge().answer('openLink', null);
-    TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     fixture = TestBed.createComponent(MdView);
     fixture.componentRef.setInput('text', text);
     page = fixture.nativeElement;
@@ -34,12 +30,14 @@ describe('MdView links', () => {
     expect(queryByRole(page, 'img')).toBeNull();
   });
 
-  it('opens a link in the system browser, not in the app', async () => {
+  it('hands over the address of a clicked link, and does not follow it', async () => {
     await show('[the ticket](https://gitlab.internal/x/1)');
+    const opened: string[] = [];
+    fixture.componentInstance.linkClicked.subscribe((url) => opened.push(url));
     const click = new MouseEvent('click', { bubbles: true, cancelable: true });
     getByRole(page, 'link', { name: 'the ticket' }).dispatchEvent(click);
     await settle(fixture);
     expect(click.defaultPrevented).toBe(true);
-    expect(bridge.callsTo('openLink')).toEqual([{ url: 'https://gitlab.internal/x/1' }]);
+    expect(opened).toEqual(['https://gitlab.internal/x/1']);
   });
 });

@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getAllByRole, getByText } from '@testing-library/dom';
-import { FakeBridge, settle } from '../testing/fake-bridge';
-import { aFile, anAppState, aTask, aTaskRepo } from '../testing/fixtures';
-import { Bridge } from './bridge';
+import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { aFile, anAppState, aTask, aTaskRepo } from '../../../testing/fixtures';
+import { Bridge } from '../../core/backend/bridge';
 import { Reviews } from './reviews';
-import { Notifications } from './core/state/notifications';
-import { AppState, TaskRepoDto } from './types';
+import { Notifications } from '../../core/state/notifications';
+import { AppState } from '../../core/models/app-state';
+import { TaskRepoDto } from '../../core/models/task';
 
 describe('Reviews', () => {
   let bridge: FakeBridge;

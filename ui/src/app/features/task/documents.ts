@@ -1,10 +1,11 @@
 import { Component, DestroyRef, computed, effect, inject, input, linkedSignal } from '@angular/core';
-import { Clock } from './core/state/clock';
-import { ReplyOrder } from './reply-order';
-import { FileSizePipe } from './shared/format/file-size';
-import { RelativeTimePipe } from './shared/format/relative-time';
-import { Requests } from './core/state/requests';
-import { AgentDocDto, AttachmentDto, TaskDto } from './types';
+import { Clock } from '../../core/state/clock';
+import { ReplyOrder } from '../../core/backend/reply-order';
+import { FileSizePipe } from '../../shared/format/file-size';
+import { RelativeTimePipe } from '../../shared/format/relative-time';
+import { Requests } from '../../core/state/requests';
+import { AgentDocDto, AttachmentDto } from '../../core/models/documents';
+import { TaskDto } from '../../core/models/task';
 
 type Doc = AgentDocDto | (AttachmentDto & { source: 'you'; repoId?: undefined });
 

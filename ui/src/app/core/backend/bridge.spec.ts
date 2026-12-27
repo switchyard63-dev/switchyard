@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeBridge } from '../testing/fake-bridge';
-import { aChat, anAppState } from '../testing/fixtures';
+import { FakeBridge } from '../../../testing/fake-bridge';
+import { aChat, anAppState } from '../../../testing/fixtures';
 import { Bridge } from './bridge';
-import { AppStore } from './core/state/app-store';
-import { ChatStore } from './core/state/chat-store';
-import { Requests } from './core/state/requests';
+import { AppStore } from '../state/app-store';
+import { ChatStore } from '../state/chat-store';
+import { Requests } from '../state/requests';
 
 describe('Listening to the plugin', () => {
   it('ends for the one listener that stops', () => {

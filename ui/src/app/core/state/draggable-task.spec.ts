@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByText } from '@testing-library/dom';
-import { FakeBridge, settle } from '../testing/fake-bridge';
-import { LayoutStore } from './core/state/layout-store';
-import { Navigation } from './core/state/navigation';
-import { aTask, anAppState } from '../testing/fixtures';
-import { Bridge } from './bridge';
-import { leaf } from './layouts';
-import { DraggableTask, TaskDrag } from './task-drag';
+import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { LayoutStore } from './layout-store';
+import { Navigation } from './navigation';
+import { aTask, anAppState } from '../../../testing/fixtures';
+import { Bridge } from '../backend/bridge';
+import { leaf } from '../models/layout-node';
+import { DraggableTask } from './draggable-task';
+import { TaskDrag } from './task-drag';
 
 @Component({
   imports: [DraggableTask],

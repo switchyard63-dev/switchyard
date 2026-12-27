@@ -1,9 +1,9 @@
 import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
-import { Notifications } from './core/state/notifications';
-import { DialogShell } from './dialog-shell';
-import { AppStore } from './core/state/app-store';
-import { Bridge } from './bridge';
-import { Dialogs } from './core/state/dialogs';
+import { Notifications } from '../../core/state/notifications';
+import { DialogShell } from '../../shared/ui/dialog-shell';
+import { AppStore } from '../../core/state/app-store';
+import { Bridge } from '../../core/backend/bridge';
+import { Dialogs } from '../../core/state/dialogs';
 
 @Component({
   selector: 'sy-instructions-dialog',

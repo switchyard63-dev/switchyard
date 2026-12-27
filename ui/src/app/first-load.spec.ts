@@ -3,7 +3,7 @@ import { getByRole, getByText, queryByRole, queryByText } from '@testing-library
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { anAppState } from '../testing/fixtures';
 import { App } from './app';
-import { Bridge } from './bridge';
+import { Bridge } from './core/backend/bridge';
 
 describe('The first load', () => {
   let bridge: FakeBridge;

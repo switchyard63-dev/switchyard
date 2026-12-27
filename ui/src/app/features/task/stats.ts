@@ -1,11 +1,13 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { Clock } from './core/state/clock';
-import { Segmented } from './shared/ui/segmented';
-import { DurationPipe, ElapsedPipe, duration } from './shared/format/duration';
-import { MoneyPipe, money } from './shared/format/money';
-import { TokensPipe, tokens } from './shared/format/tokens';
-import { ChatStore } from './core/state/chat-store';
-import { ChatDto, TaskDto, TurnStat } from './types';
+import { Clock } from '../../core/state/clock';
+import { Segmented } from '../../shared/ui/segmented';
+import { DurationPipe, ElapsedPipe, duration } from '../../shared/format/duration';
+import { MoneyPipe, money } from '../../shared/format/money';
+import { TokensPipe, tokens } from '../../shared/format/tokens';
+import { ChatStore } from '../../core/state/chat-store';
+import { ChatDto } from '../../core/models/chat';
+import { TaskDto } from '../../core/models/task';
+import { TurnStat } from '../../core/models/usage';
 
 interface Seg {
   key: string;

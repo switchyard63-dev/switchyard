@@ -1,6 +1,6 @@
 import { Service, inject } from '@angular/core';
-import { Bridge } from '../../bridge';
-import { CommandName, Req, Res } from '../../bridge-commands';
+import { Bridge } from '../backend/bridge';
+import { CommandName, Req, Res } from '../backend/commands';
 import { Notifications } from './notifications';
 
 /** Sends commands to the plugin for callers that have nothing better to do with a failure than show it. */

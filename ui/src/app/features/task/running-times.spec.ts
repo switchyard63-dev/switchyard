@@ -1,12 +1,13 @@
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByText } from '@testing-library/dom';
-import { FakeBridge, settle } from '../testing/fake-bridge';
-import { aChat, aChatItem, aTask } from '../testing/fixtures';
-import { Bridge } from './bridge';
-import { Chat } from './chat';
-import { ChatDto, TaskDto } from './types';
-import { ChatStore } from './core/state/chat-store';
+import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { aChat, aChatItem, aTask } from '../../../testing/fixtures';
+import { Bridge } from '../../core/backend/bridge';
+import { Chat } from '../chat/chat';
+import { ChatDto } from '../../core/models/chat';
+import { TaskDto } from '../../core/models/task';
+import { ChatStore } from '../../core/state/chat-store';
 import { Subagents } from './subagents';
 import { TaskView } from './task-view';
 

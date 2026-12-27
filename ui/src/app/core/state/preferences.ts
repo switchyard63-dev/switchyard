@@ -1,8 +1,8 @@
 import { DOCUMENT, Service, inject, signal } from '@angular/core';
-import { ChangeView, isChangeView } from '../../change-groups';
-import { TreeNode, isPaneTree } from '../../layouts';
-import { DEFAULT_THEME, ThemeId, isTheme } from '../../themes';
-import { ToolView, isToolView } from '../../tool-rows';
+import { ChangeView, isChangeView } from '../models/change-view';
+import { LayoutNode, isPaneTree } from '../models/layout-node';
+import { DEFAULT_THEME, ThemeId, isTheme } from '../models/themes';
+import { ToolView, isToolView } from '../models/tool-view';
 
 export type AgentId = 'copilot' | 'claude';
 
@@ -28,7 +28,7 @@ const tabs: Read<string[]> = (text) => {
   return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : undefined;
 };
 
-const paneTree: Read<TreeNode> = (text) => {
+const paneTree: Read<LayoutNode> = (text) => {
   const v: unknown = JSON.parse(text);
   return isPaneTree(v) ? v : undefined;
 };
@@ -78,7 +78,7 @@ export class Preferences {
   private readonly savedAgent = new Saved<AgentId>('switchyard.agent', 'copilot', oneOf(isAgent));
   private readonly savedPanelWidth = new Saved<number>('switchyard.panelW', DEFAULT_PANEL_WIDTH, panelWidth);
   private readonly savedTabs = new Saved<string[]>('switchyard.tabs', [], tabs, JSON.stringify);
-  private readonly savedTree = new Saved<TreeNode | null>('switchyard.tree', null, paneTree, JSON.stringify);
+  private readonly savedTree = new Saved<LayoutNode | null>('switchyard.tree', null, paneTree, JSON.stringify);
 
   /** The colour theme. It is set on <html> so the stylesheet can switch. */
   readonly theme = this.savedTheme.value;
@@ -118,7 +118,7 @@ export class Preferences {
   setOpenTabs(ids: string[]): void {
     this.savedTabs.set(ids);
   }
-  setPaneTree(tree: TreeNode | null): void {
+  setPaneTree(tree: LayoutNode | null): void {
     this.savedTree.set(tree);
   }
 

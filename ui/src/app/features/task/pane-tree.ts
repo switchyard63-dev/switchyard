@@ -1,10 +1,11 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { LayoutStore } from './core/state/layout-store';
-import { Navigation } from './core/state/navigation';
-import { AppStore } from './core/state/app-store';
-import { DraggableTask, TaskDrag } from './task-drag';
+import { LayoutStore } from '../../core/state/layout-store';
+import { Navigation } from '../../core/state/navigation';
+import { AppStore } from '../../core/state/app-store';
+import { DraggableTask } from '../../core/state/draggable-task';
+import { TaskDrag } from '../../core/state/task-drag';
 import { TaskView } from './task-view';
-import { TreeNode, previewStyle } from './layouts';
+import { LayoutNode, previewStyle } from '../../core/models/layout-node';
 
 /** One node of the tiling tree: a task pane, or a split of two nodes with a draggable divider. */
 @Component({
@@ -62,12 +63,12 @@ import { TreeNode, previewStyle } from './layouts';
       </div>
     }`,
 })
-export class PaneNode {
+export class PaneTree {
   private readonly app = inject(AppStore);
   protected readonly layout = inject(LayoutStore);
   protected readonly navigation = inject(Navigation);
   private readonly drag = inject(TaskDrag);
-  readonly node = input.required<TreeNode>();
+  readonly node = input.required<LayoutNode>();
   readonly path = input('');
   readonly multi = input(false);
 

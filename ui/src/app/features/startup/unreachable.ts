@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { Bridge } from './bridge';
+import { Bridge } from '../../core/backend/bridge';
 
 /** Shown in place of the whole app while there is no IDE to talk to. */
 @Component({

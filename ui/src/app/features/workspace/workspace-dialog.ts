@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
-import { DialogShell } from './dialog-shell';
-import { Requests } from './core/state/requests';
-import { Dialogs } from './core/state/dialogs';
+import { DialogShell } from '../../shared/ui/dialog-shell';
+import { Requests } from '../../core/state/requests';
+import { Dialogs } from '../../core/state/dialogs';
 
 @Component({
   selector: 'sy-workspace-dialog',

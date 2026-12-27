@@ -1,6 +1,6 @@
 import { Service, signal } from '@angular/core';
 import { Bridge, BridgeStatus } from './bridge';
-import { CommandName, EventName, Events, QUICK_READS, Req, Res, isEventName } from './bridge-commands';
+import { CommandName, EventName, Events, QUICK_READS, Req, Res, isEventName } from './commands';
 
 declare global {
   interface Window {
@@ -18,7 +18,7 @@ type PluginMessage =
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
-/** Checks the outer shape only; what is inside is trusted to match bridge-commands.ts. Null when it is not a message this UI knows. */
+/** Checks the outer shape only; what is inside is trusted to match commands.ts. Null when it is not a message this UI knows. */
 function read(m: unknown): PluginMessage | null {
   if (!isObject(m)) return null;
   const { event, payload, id, ok, result, error } = m;

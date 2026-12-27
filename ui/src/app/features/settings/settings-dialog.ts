@@ -1,13 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Preferences } from './core/state/preferences';
-import { DialogShell } from './dialog-shell';
-import { Segmented } from './shared/ui/segmented';
-import { AppStore } from './core/state/app-store';
-import { Requests } from './core/state/requests';
-import { Dialogs } from './core/state/dialogs';
-import { THEMES } from './themes';
-import { TOOL_VIEWS } from './tool-rows';
-import { HookFileDto } from './types';
+import { Preferences } from '../../core/state/preferences';
+import { DialogShell } from '../../shared/ui/dialog-shell';
+import { Segmented } from '../../shared/ui/segmented';
+import { AppStore } from '../../core/state/app-store';
+import { Requests } from '../../core/state/requests';
+import { Dialogs } from '../../core/state/dialogs';
+import { THEMES } from '../../core/models/themes';
+import { TOOL_VIEWS } from '../../core/models/tool-view';
+import { HookFileDto } from '../../core/models/settings';
 
 @Component({
   selector: 'sy-settings-dialog',

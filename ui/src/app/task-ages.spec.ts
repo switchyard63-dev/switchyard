@@ -3,9 +3,9 @@ import { getByText } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { anAppState, aTask } from '../testing/fixtures';
 import { App } from './app';
-import { Bridge } from './bridge';
-import { Dashboard } from './dashboard';
-import { ProjectStats } from './project-stats';
+import { Bridge } from './core/backend/bridge';
+import { Dashboard } from './features/dashboard/dashboard';
+import { ProjectStats } from './features/stats/project-stats';
 
 const HOUR = 3_600_000;
 

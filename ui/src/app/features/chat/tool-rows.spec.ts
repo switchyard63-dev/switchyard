@@ -1,4 +1,4 @@
-import { aChatItem } from '../testing/fixtures';
+import { aChatItem } from '../../../testing/fixtures';
 import {
   Run,
   cleanCommand,
@@ -9,7 +9,7 @@ import {
   needsYou,
   summarise,
 } from './tool-rows';
-import { ChatItemDto, DiffDto } from './types';
+import { ChatItemDto, DiffDto } from '../../core/models/chat';
 
 const tool = (title: string, over: Partial<ChatItemDto> = {}) => aChatItem({ id: title, kind: 'tool', title, ...over });
 const diff = (path: string, isNew = false): DiffDto => ({ path, isNew, line: 1, added: 1, removed: 0, lines: [] });

@@ -1,6 +1,6 @@
-import { Dashboard } from './dashboard';
-import { ProjectStats } from './project-stats';
-import { Reviews } from './reviews';
+import { Dashboard } from './features/dashboard/dashboard';
+import { ProjectStats } from './features/stats/project-stats';
+import { Reviews } from './features/reviews/reviews';
 import {
   Component,
   ElementRef,
@@ -18,23 +18,24 @@ import { RelativeTimePipe } from './shared/format/relative-time';
 import { GhostStore } from './core/state/ghost-store';
 import { LayoutStore } from './core/state/layout-store';
 import { Navigation } from './core/state/navigation';
-import { DraggableTask, TaskDrag } from './task-drag';
+import { DraggableTask } from './core/state/draggable-task';
+import { TaskDrag } from './core/state/task-drag';
 import { AppStore } from './core/state/app-store';
 import { Requests } from './core/state/requests';
 import { Dialogs } from './core/state/dialogs';
 import { TaskStatuses } from './core/state/task-statuses';
-import { PaneNode } from './pane-tree';
-import { Chat } from './chat';
+import { PaneTree } from './features/task/pane-tree';
+import { Chat } from './features/chat/chat';
 import { OptionPicker } from './shared/ui/option-picker';
 import { Choice, Segmented } from './shared/ui/segmented';
 import { TabStrip } from './shared/ui/tab-strip';
-import { Starting } from './starting';
-import { Unreachable } from './unreachable';
-import { InstructionsDialog } from './instructions-dialog';
-import { NewTaskDialog } from './new-task-dialog';
-import { RepoDialog } from './repo-dialog';
-import { SettingsDialog } from './settings-dialog';
-import { WorkspaceDialog } from './workspace-dialog';
+import { Starting } from './features/startup/starting';
+import { Unreachable } from './features/startup/unreachable';
+import { InstructionsDialog } from './features/workspace/instructions-dialog';
+import { NewTaskDialog } from './features/task/new-task-dialog';
+import { RepoDialog } from './features/workspace/repo-dialog';
+import { SettingsDialog } from './features/settings/settings-dialog';
+import { WorkspaceDialog } from './features/workspace/workspace-dialog';
 
 @Component({
   selector: 'sy-root',
@@ -44,7 +45,7 @@ import { WorkspaceDialog } from './workspace-dialog';
     Dashboard,
     ProjectStats,
     Reviews,
-    PaneNode,
+    PaneTree,
     NewTaskDialog,
     WorkspaceDialog,
     RepoDialog,

@@ -1,5 +1,5 @@
 import {
-  TreeNode,
+  LayoutNode,
   leaf,
   leaves,
   mapLeaf,
@@ -9,9 +9,15 @@ import {
   setRatioAt,
   swapLeaves,
   zoneAt,
-} from './layouts';
+} from './layout-node';
 
-const split = (dir: 'h' | 'v', a: TreeNode, b: TreeNode, ratio = 0.5): TreeNode => ({ t: 'split', dir, ratio, a, b });
+const split = (dir: 'h' | 'v', a: LayoutNode, b: LayoutNode, ratio = 0.5): LayoutNode => ({
+  t: 'split',
+  dir,
+  ratio,
+  a,
+  b,
+});
 
 describe('the pane layout tree', () => {
   /** x on the left; y above z on the right. */

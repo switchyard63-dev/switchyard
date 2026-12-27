@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
 import { aChat, aTask, anAppState } from '../../../testing/fixtures';
-import { Bridge } from '../../bridge';
+import { Bridge } from '../backend/bridge';
 import { AppStore } from './app-store';
 import { ChatStore } from './chat-store';
 import { Notifications } from './notifications';

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { getByRole } from '@testing-library/dom';
-import { FakeBridge, settle } from '../testing/fake-bridge';
-import { Bridge } from './bridge';
+import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { Bridge } from '../../core/backend/bridge';
 import { Unreachable } from './unreachable';
 
 describe('Unreachable', () => {

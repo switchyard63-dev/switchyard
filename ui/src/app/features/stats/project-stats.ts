@@ -1,14 +1,15 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { Clock } from './core/state/clock';
-import { Segmented } from './shared/ui/segmented';
-import { DurationPipe, ElapsedPipe, duration } from './shared/format/duration';
-import { MoneyPipe, money } from './shared/format/money';
-import { StatusColourPipe, statusColour } from './shared/format/status-colour';
-import { TokensPipe, tokens } from './shared/format/tokens';
-import { Navigation } from './core/state/navigation';
-import { AppStore } from './core/state/app-store';
-import { UsageStore } from './core/state/usage-store';
-import { TaskDto, TaskUsageDto } from './types';
+import { Clock } from '../../core/state/clock';
+import { Segmented } from '../../shared/ui/segmented';
+import { DurationPipe, ElapsedPipe, duration } from '../../shared/format/duration';
+import { MoneyPipe, money } from '../../shared/format/money';
+import { StatusColourPipe, statusColour } from '../../shared/format/status-colour';
+import { TokensPipe, tokens } from '../../shared/format/tokens';
+import { Navigation } from '../../core/state/navigation';
+import { AppStore } from '../../core/state/app-store';
+import { UsageStore } from '../../core/state/usage-store';
+import { TaskDto } from '../../core/models/task';
+import { TaskUsageDto } from '../../core/models/usage';
 
 const W = 600,
   H = 110;

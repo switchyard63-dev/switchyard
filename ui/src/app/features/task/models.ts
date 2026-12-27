@@ -1,12 +1,14 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { OptionPicker } from './shared/ui/option-picker';
-import { Segmented } from './shared/ui/segmented';
-import { TokensPipe, tokens } from './shared/format/tokens';
-import { Requests } from './core/state/requests';
-import { ChatStore } from './core/state/chat-store';
-import { ModelCatalog } from './core/state/model-catalog';
-import { ArenaRow, CatalogModel, ChatDto, ModelOpt, TaskDto } from './types';
+import { OptionPicker } from '../../shared/ui/option-picker';
+import { Segmented } from '../../shared/ui/segmented';
+import { TokensPipe, tokens } from '../../shared/format/tokens';
+import { Requests } from '../../core/state/requests';
+import { ChatStore } from '../../core/state/chat-store';
+import { ModelCatalog } from '../../core/state/model-catalog';
+import { ArenaRow, CatalogModel, ModelOpt } from '../../core/models/model-catalog';
+import { ChatDto } from '../../core/models/chat';
+import { TaskDto } from '../../core/models/task';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 /** Keys a model can be matched by: its id and name, without a "provider/" prefix, trailing date stamp or "latest". */

@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
 import { aChat, aTask, anAppState } from '../../../testing/fixtures';
-import { Bridge } from '../../bridge';
-import { TaskDto } from '../../types';
+import { Bridge } from '../backend/bridge';
+import { TaskDto } from '../models/task';
 import { AppStore } from './app-store';
 import { TaskStatuses } from './task-statuses';
 

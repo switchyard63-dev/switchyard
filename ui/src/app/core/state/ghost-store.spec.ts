@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
 import { aChat, aChatItem, anAppState } from '../../../testing/fixtures';
-import { Bridge } from '../../bridge';
-import { GhostDto } from '../../types';
+import { Bridge } from '../backend/bridge';
+import { GhostDto } from '../models/chat';
 import { AppStore } from './app-store';
 import { ChatStore } from './chat-store';
 import { DraftStore } from './draft-store';

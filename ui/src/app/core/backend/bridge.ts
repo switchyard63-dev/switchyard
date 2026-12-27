@@ -1,6 +1,6 @@
 import { Signal } from '@angular/core';
-import { CommandName, EventName, Events, Req, Res } from './bridge-commands';
-import { AppState } from './types';
+import { CommandName, EventName, Events, Req, Res } from './commands';
+import { AppState } from '../models/app-state';
 
 export type BridgeStatus = 'connecting' | 'ready' | 'unavailable';
 

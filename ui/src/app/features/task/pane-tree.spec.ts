@@ -1,23 +1,23 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FakeBridge, settle } from '../testing/fake-bridge';
-import { aTask, anAppState } from '../testing/fixtures';
-import { Bridge } from './bridge';
-import { LayoutStore } from './core/state/layout-store';
-import { leaf } from './layouts';
-import { PaneNode } from './pane-tree';
+import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { aTask, anAppState } from '../../../testing/fixtures';
+import { Bridge } from '../../core/backend/bridge';
+import { LayoutStore } from '../../core/state/layout-store';
+import { leaf } from '../../core/models/layout-node';
+import { PaneTree } from './pane-tree';
 
 const KEY = 'switchyard.tree';
 const saved = () => (JSON.parse(localStorage.getItem(KEY)!) as { ratio: number }).ratio;
 
 describe('The divider between two panes', () => {
-  let fixture: ComponentFixture<PaneNode>;
+  let fixture: ComponentFixture<PaneTree>;
   let page: HTMLElement;
 
   beforeEach(async () => {
     localStorage.setItem(KEY, JSON.stringify({ t: 'split', dir: 'h', ratio: 0.5, a: leaf('a'), b: leaf('b') }));
     const bridge = new FakeBridge().answer('getState', anAppState({ tasks: [aTask({ id: 'a' }), aTask({ id: 'b' })] }));
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
-    fixture = TestBed.createComponent(PaneNode);
+    fixture = TestBed.createComponent(PaneTree);
     page = fixture.nativeElement as HTMLElement;
     await show();
     // jsdom has neither layout nor pointer capture.

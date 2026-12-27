@@ -1,15 +1,11 @@
-import { CommandName, EventName, Events, Req, Res } from './bridge-commands';
-import {
-  ChatItemDto,
-  StatsDto,
-  AppState,
-  ChatDto,
-  PushResultDto,
-  RepoDto,
-  SettingsDto,
-  Status,
-  TaskDto,
-} from './types';
+import { CommandName, EventName, Events, Req, Res } from './commands';
+import { ChatItemDto, ChatDto } from '../models/chat';
+import { StatsDto } from '../models/usage';
+import { AppState } from '../models/app-state';
+import { PushResultDto } from '../models/changes';
+import { RepoDto } from '../models/workspace';
+import { SettingsDto } from '../models/settings';
+import { Status, TaskDto } from '../models/task';
 
 /** A command with its own payload, so that each case below knows what it was sent. */
 type Call = { [K in CommandName]: { type: K; p: Req<K> } }[CommandName];

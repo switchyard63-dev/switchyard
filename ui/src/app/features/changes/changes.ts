@@ -1,13 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { Preferences } from './core/state/preferences';
-import { Segmented } from './shared/ui/segmented';
+import { Preferences } from '../../core/state/preferences';
+import { Segmented } from '../../shared/ui/segmented';
 import {
   Group,
-  ChangeView,
   STATUS_NAME,
-  TreeNode,
-  VIEWS,
+  FolderNode,
   baseName,
   buildTree,
   dirName,
@@ -17,7 +15,8 @@ import {
   statusCounts,
   totals,
 } from './change-groups';
-import { ChangedFileDto, RepoChangesDto } from './types';
+import { ChangeView, VIEWS } from '../../core/models/change-view';
+import { ChangedFileDto, RepoChangesDto } from '../../core/models/changes';
 
 /**
  * The Changes tab: the files a task has changed, laid out one of five ways. Whatever the layout, every file stays under its own repo.
@@ -251,7 +250,7 @@ export class Changes {
           files,
           t: totals(files),
           groups: view === 'status' || view === 'type' || view === 'kind' ? groupFiles(files, view) : ([] as Group[]),
-          tree: view === 'tree' ? buildTree(files) : { dirs: [] as TreeNode[], files: [] as ChangedFileDto[] },
+          tree: view === 'tree' ? buildTree(files) : { dirs: [] as FolderNode[], files: [] as ChangedFileDto[] },
         };
       })
       .filter((r) => r.files.length);
@@ -267,10 +266,10 @@ export class Changes {
   gt(g: Group) {
     return totals(g.files);
   }
-  nt(n: TreeNode) {
+  nt(n: FolderNode) {
     return totals(n.all);
   }
-  nodeCounts(n: TreeNode) {
+  nodeCounts(n: FolderNode) {
     return statusCounts(n.all);
   }
 

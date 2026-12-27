@@ -1,6 +1,6 @@
 import { DestroyRef, Service, effect, inject, signal, untracked } from '@angular/core';
-import { Bridge } from '../../bridge';
-import { ChatDto } from '../../types';
+import { Bridge } from '../backend/bridge';
+import { ChatDto } from '../models/chat';
 import { AppStore } from './app-store';
 import { Requests } from './requests';
 

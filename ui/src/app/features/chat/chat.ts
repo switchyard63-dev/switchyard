@@ -12,23 +12,24 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Clock } from './core/state/clock';
-import { ChatDraft, DraftStore } from './core/state/draft-store';
-import { Notifications } from './core/state/notifications';
-import { Preferences } from './core/state/preferences';
-import { LayoutStore } from './core/state/layout-store';
-import { Requests } from './core/state/requests';
-import { ChatStore } from './core/state/chat-store';
-import { MessageQueue } from './core/state/message-queue';
-import { PinStore } from './core/state/pin-store';
-import { ImagePreview } from './image-preview';
-import { MdView } from './md-view';
-import { OptionPicker } from './shared/ui/option-picker';
-import { ElapsedPipe } from './shared/format/duration';
-import { MoneyPipe, money } from './shared/format/money';
-import { TokensPipe, tokens } from './shared/format/tokens';
+import { Clock } from '../../core/state/clock';
+import { ChatDraft, DraftStore } from '../../core/state/draft-store';
+import { Notifications } from '../../core/state/notifications';
+import { Preferences } from '../../core/state/preferences';
+import { LayoutStore } from '../../core/state/layout-store';
+import { Requests } from '../../core/state/requests';
+import { ChatStore } from '../../core/state/chat-store';
+import { MessageQueue } from '../../core/state/message-queue';
+import { PinStore } from '../../core/state/pin-store';
+import { ImagePreview } from '../../shared/ui/image-preview';
+import { MdView } from '../../shared/markdown/md-view';
+import { OptionPicker } from '../../shared/ui/option-picker';
+import { ElapsedPipe } from '../../shared/format/duration';
+import { MoneyPipe, money } from '../../shared/format/money';
+import { TokensPipe, tokens } from '../../shared/format/tokens';
 import { ICON, LABEL, ChipKind, Run, Row, counts, failedCount, groupRows, needsYou, summarise } from './tool-rows';
-import { ChatItemDto, ChatSubject, ModelOpt, PermissionOption, SideDto } from './types';
+import { ChatItemDto, ChatSubject, PermissionOption, SideDto } from '../../core/models/chat';
+import { ModelOpt } from '../../core/models/model-catalog';
 
 interface SlashCmd {
   name: string;
@@ -402,7 +403,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                 </button>
               </div>
             }
-            <sy-md [text]="it.text" />
+            <sy-md [text]="it.text" (linkClicked)="openLink($event)" />
           </div>
           <ng-container [ngTemplateOutlet]="thread" [ngTemplateOutletContext]="{ it: it, sd: side(it.id) }" />
         }
@@ -607,7 +608,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                 <span class="who">{{ m.kind === 'user' ? 'You' : 'Agent' }}</span>
                 <div class="rbody">
                   @if (m.kind === 'agent') {
-                    <sy-md [text]="m.text" />
+                    <sy-md [text]="m.text" (linkClicked)="openLink($event)" />
                   } @else {
                     {{ m.text }}
                   }
@@ -1097,6 +1098,10 @@ export class Chat {
   }
   base(p: string) {
     return p.split(/[\\/]/).slice(-2).join('/');
+  }
+  /** In the system browser: following it here would replace the app. */
+  protected openLink(url: string) {
+    this.requests.tell('openLink', { url });
   }
   openFile(d: { path: string; line?: number }) {
     this.requests.tell('openFile', { taskId: this.task().id, path: d.path, line: d.line || 1 });

@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getAllByRole, getByRole, getByText, queryByRole } from '@testing-library/dom';
-import { FakeBridge, settle } from '../testing/fake-bridge';
-import { aTask } from '../testing/fixtures';
-import { Bridge } from './bridge';
+import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { aTask } from '../../../testing/fixtures';
+import { Bridge } from '../../core/backend/bridge';
 import { Documents } from './documents';
 
 // The component test to copy: a fake bridge below, the rendered page above, and nothing in between. Find things by role and name,

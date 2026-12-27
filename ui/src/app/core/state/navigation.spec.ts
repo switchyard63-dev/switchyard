@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
 import { aChat } from '../../../testing/fixtures';
-import { Bridge } from '../../bridge';
+import { Bridge } from '../backend/bridge';
 import { GhostStore } from './ghost-store';
 import { LayoutStore } from './layout-store';
 import { Navigation } from './navigation';

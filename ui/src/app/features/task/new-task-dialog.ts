@@ -1,14 +1,14 @@
 import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
-import { Notifications } from './core/state/notifications';
-import { AgentId, Preferences } from './core/state/preferences';
-import { DialogShell } from './dialog-shell';
-import { Choice, Segmented } from './shared/ui/segmented';
-import { Navigation } from './core/state/navigation';
-import { AppStore } from './core/state/app-store';
-import { Requests } from './core/state/requests';
-import { Bridge } from './bridge';
-import { Dialogs } from './core/state/dialogs';
-import { PlanDto } from './types';
+import { Notifications } from '../../core/state/notifications';
+import { AgentId, Preferences } from '../../core/state/preferences';
+import { DialogShell } from '../../shared/ui/dialog-shell';
+import { Choice, Segmented } from '../../shared/ui/segmented';
+import { Navigation } from '../../core/state/navigation';
+import { AppStore } from '../../core/state/app-store';
+import { Requests } from '../../core/state/requests';
+import { Bridge } from '../../core/backend/bridge';
+import { Dialogs } from '../../core/state/dialogs';
+import { PlanDto } from '../../core/models/task';
 
 @Component({
   selector: 'sy-new-task',

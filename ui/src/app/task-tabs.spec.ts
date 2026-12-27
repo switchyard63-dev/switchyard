@@ -3,7 +3,7 @@ import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { aTask, anAppState } from '../testing/fixtures';
 import { App } from './app';
-import { Bridge } from './bridge';
+import { Bridge } from './core/backend/bridge';
 import { LayoutStore } from './core/state/layout-store';
 import { Navigation } from './core/state/navigation';
 

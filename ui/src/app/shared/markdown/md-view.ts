@@ -1,9 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
-import { Requests } from './core/state/requests';
-import { Inline, parseMd } from './md';
+import { Component, computed, input, output } from '@angular/core';
+import { parseMd } from './md';
 
-/** Renders an agent reply: headings, lists, task checkboxes, tables, quotes, code, and links that open in the browser. Links share one bundled icon: fetching a site's own would tell others which hosts a chat mentions. */
+/** Renders an agent reply: headings, lists, task checkboxes, tables, quotes, code, and links, which the owner opens. Links share one bundled icon: fetching a site's own would tell others which hosts a chat mentions. */
 @Component({
   selector: 'sy-md',
   imports: [NgTemplateOutlet],
@@ -110,8 +109,9 @@ import { Inline, parseMd } from './md';
   `,
 })
 export class MdView {
-  private readonly requests = inject(Requests);
   readonly text = input.required<string>();
+  /** The address of a link that was clicked. It never opens here, because that would replace the app. */
+  readonly linkClicked = output<string>();
   readonly blocks = computed(() => parseMd(this.text()));
   /** Short cells (a number, an id, "01, 02") must not wrap, or they break mid-word in a narrow column. */
   short(c: { v: string }[]) {
@@ -119,8 +119,6 @@ export class MdView {
   }
   open(e: Event, href: string) {
     e.preventDefault();
-    this.requests.tell('openLink', { url: href });
+    this.linkClicked.emit(href);
   }
 }
-
-export type { Inline };

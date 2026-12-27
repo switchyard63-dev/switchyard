@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
 import { aChat } from '../../../testing/fixtures';
-import { Bridge } from '../../bridge';
-import { ChatDto } from '../../types';
+import { Bridge } from '../backend/bridge';
+import { ChatDto } from '../models/chat';
 import { ChatStore } from './chat-store';
 import { MessageQueue } from './message-queue';
 import { Notifications } from './notifications';

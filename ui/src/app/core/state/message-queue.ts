@@ -1,5 +1,5 @@
 import { DestroyRef, Service, effect, inject, signal, untracked } from '@angular/core';
-import { Bridge } from '../../bridge';
+import { Bridge } from '../backend/bridge';
 import { ChatStore } from './chat-store';
 import { Notifications } from './notifications';
 import { PinStore, pinnedText } from './pin-store';

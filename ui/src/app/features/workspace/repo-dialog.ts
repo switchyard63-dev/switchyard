@@ -1,11 +1,11 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
-import { DialogShell } from './dialog-shell';
-import { Choice, Segmented } from './shared/ui/segmented';
-import { AppStore } from './core/state/app-store';
-import { Requests } from './core/state/requests';
-import { Bridge } from './bridge';
-import { Dialogs } from './core/state/dialogs';
-import { FolderInfoDto } from './types';
+import { DialogShell } from '../../shared/ui/dialog-shell';
+import { Choice, Segmented } from '../../shared/ui/segmented';
+import { AppStore } from '../../core/state/app-store';
+import { Requests } from '../../core/state/requests';
+import { Bridge } from '../../core/backend/bridge';
+import { Dialogs } from '../../core/state/dialogs';
+import { FolderInfoDto } from '../../core/models/workspace';
 
 @Component({
   selector: 'sy-repo-dialog',

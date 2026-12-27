@@ -1,15 +1,16 @@
 import { Component, DestroyRef, computed, inject } from '@angular/core';
-import { Clock } from './core/state/clock';
-import { MoneyPipe } from './shared/format/money';
-import { RelativeTimePipe } from './shared/format/relative-time';
-import { StatusColourPipe } from './shared/format/status-colour';
-import { TokensPipe } from './shared/format/tokens';
-import { Navigation } from './core/state/navigation';
-import { AppStore } from './core/state/app-store';
-import { ChatStore } from './core/state/chat-store';
-import { UsageStore } from './core/state/usage-store';
-import { TaskStatuses } from './core/state/task-statuses';
-import { ChatDto, ChatItemDto, TaskDto } from './types';
+import { Clock } from '../../core/state/clock';
+import { MoneyPipe } from '../../shared/format/money';
+import { RelativeTimePipe } from '../../shared/format/relative-time';
+import { StatusColourPipe } from '../../shared/format/status-colour';
+import { TokensPipe } from '../../shared/format/tokens';
+import { Navigation } from '../../core/state/navigation';
+import { AppStore } from '../../core/state/app-store';
+import { ChatStore } from '../../core/state/chat-store';
+import { UsageStore } from '../../core/state/usage-store';
+import { TaskStatuses } from '../../core/state/task-statuses';
+import { ChatDto, ChatItemDto } from '../../core/models/chat';
+import { TaskDto } from '../../core/models/task';
 
 /** A live overview of every Task that is not finished: what each agent is doing right now, and how far along it is. */
 @Component({

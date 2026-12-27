@@ -1,16 +1,5 @@
-import { ChangedFileDto } from './types';
-
-/** How the Changes tab lays out a repo's files. Whatever the view, files always stay under their own repo. */
-export type ChangeView = 'list' | 'status' | 'type' | 'kind' | 'tree';
-export const VIEWS: { id: ChangeView; label: string; tip: string }[] = [
-  { id: 'list', label: 'List', tip: 'One flat list of every changed file' },
-  { id: 'status', label: 'Change', tip: 'Group by added, modified, deleted and renamed' },
-  { id: 'type', label: 'Type', tip: 'Group by file type: TypeScript, HTML, C# and so on' },
-  { id: 'kind', label: 'Kind', tip: 'Group by code, tests, documentation and config' },
-  { id: 'tree', label: 'Folders', tip: "The project's folders, showing only those with a change" },
-];
-
-export const isChangeView = (v: unknown): v is ChangeView => VIEWS.some((x) => x.id === v);
+import { ChangeView } from '../../core/models/change-view';
+import { ChangedFileDto } from '../../core/models/changes';
 
 export interface Group {
   key: string;
@@ -19,10 +8,10 @@ export interface Group {
   cls?: string;
   files: ChangedFileDto[];
 }
-export interface TreeNode {
+export interface FolderNode {
   key: string;
   label: string;
-  dirs: TreeNode[];
+  dirs: FolderNode[];
   files: ChangedFileDto[];
   all: ChangedFileDto[];
 }
@@ -151,7 +140,7 @@ export function groupFiles(files: ChangedFileDto[], view: 'status' | 'type' | 'k
  * The folder tree for the Folders view: only folders that hold a change. A folder whose only content is one subfolder is joined to it
  * ("src/app/orders"), so the tree is not a staircase of single-entry levels.
  */
-export function buildTree(files: ChangedFileDto[]): { dirs: TreeNode[]; files: ChangedFileDto[] } {
+export function buildTree(files: ChangedFileDto[]): { dirs: FolderNode[]; files: ChangedFileDto[] } {
   interface Raw {
     dirs: Map<string, Raw>;
     files: ChangedFileDto[];
@@ -168,7 +157,7 @@ export function buildTree(files: ChangedFileDto[]): { dirs: TreeNode[]; files: C
     n.files.push(f);
   }
   const all = (r: Raw): ChangedFileDto[] => [...r.files, ...[...r.dirs.values()].flatMap(all)];
-  const conv = (r: Raw, prefix: string): TreeNode[] =>
+  const conv = (r: Raw, prefix: string): FolderNode[] =>
     [...r.dirs.entries()]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([name, raw]) => {
@@ -191,7 +180,7 @@ export function groupKeys(files: ChangedFileDto[], view: ChangeView): string[] {
   if (view === 'list') return [];
   if (view === 'tree') {
     const keys: string[] = [];
-    const walk = (ns: TreeNode[]) =>
+    const walk = (ns: FolderNode[]) =>
       ns.forEach((n) => {
         keys.push(n.key);
         walk(n.dirs);

@@ -1,22 +1,12 @@
-import {
-  AgentDocDto,
-  AppState,
-  AttachmentDto,
-  CatalogDto,
-  ChatDto,
-  CommentDto,
-  DailyUsageDto,
-  FileProgressDto,
-  FolderInfoDto,
-  HookFileDto,
-  HookStatusDto,
-  PlanDto,
-  PushResultDto,
-  RepoChangesDto,
-  SettingsDto,
-  TaskUsageDto,
-  UpdateResultDto,
-} from './types';
+import { AgentDocDto, AttachmentDto } from '../models/documents';
+import { AppState } from '../models/app-state';
+import { CatalogDto } from '../models/model-catalog';
+import { ChatDto } from '../models/chat';
+import { CommentDto, PushResultDto, RepoChangesDto, UpdateResultDto } from '../models/changes';
+import { DailyUsageDto, TaskUsageDto } from '../models/usage';
+import { FileProgressDto, PlanDto } from '../models/task';
+import { FolderInfoDto } from '../models/workspace';
+import { HookFileDto, HookStatusDto, SettingsDto } from '../models/settings';
 
 type Agent = 'copilot' | 'claude';
 type OpenMode = 'ide' | 'system' | 'folder';

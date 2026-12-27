@@ -1,12 +1,13 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { Changes } from './changes';
-import { STATUS_NAME, statusCounts, totals } from './change-groups';
-import { Notifications } from './core/state/notifications';
-import { ReplyOrder } from './reply-order';
-import { LayoutStore } from './core/state/layout-store';
-import { AppStore } from './core/state/app-store';
-import { Requests } from './core/state/requests';
-import { RepoChangesDto, TaskDto, TaskRepoDto } from './types';
+import { Changes } from '../changes/changes';
+import { STATUS_NAME, statusCounts, totals } from '../changes/change-groups';
+import { Notifications } from '../../core/state/notifications';
+import { ReplyOrder } from '../../core/backend/reply-order';
+import { LayoutStore } from '../../core/state/layout-store';
+import { AppStore } from '../../core/state/app-store';
+import { Requests } from '../../core/state/requests';
+import { RepoChangesDto } from '../../core/models/changes';
+import { TaskDto, TaskRepoDto } from '../../core/models/task';
 
 /**
  * Reviews: every Task that is not finished, with what each repo would send for review. Push sends the Task's branch (named after its title)
