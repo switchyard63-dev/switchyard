@@ -350,18 +350,68 @@ test('the theme is chosen with the arrow keys', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic');
 });
 
-test('effort in the Models tab is chosen with the arrow keys', async ({ page }) => {
+test('effort in the Models tab is chosen with the arrow keys, and sent once', async ({ page }) => {
   await openTask(page, 'Order export');
   await page.getByRole('button', { name: 'Allow once' }).first().click();
   await page.getByRole('tab', { name: 'Models' }).click();
-  const effort = page.getByRole('radiogroup', { name: 'Effort' });
-  const current = effort.getByRole('radio', { checked: true });
+  const sent = await watchCommands(page, 'chatSetEffort');
+  const current = page.getByRole('radiogroup', { name: 'Effort' }).getByRole('radio', { checked: true });
   await expect(current).toBeEnabled({ timeout: 10_000 });
-  const before = await current.inputValue();
+  await expect(current).toHaveValue('medium');
   await current.focus();
   await press(page, 'ArrowRight');
-  await expect.poll(() => current.inputValue()).not.toBe(before);
+  await expect(current).toHaveValue('high');
+  await press(page, 'ArrowRight');
+  await expect(current).toHaveValue('xhigh');
   await expect(current).toBeFocused();
+  await expect.poll(sent).toEqual([['chatSetEffort', { taskId: 't2', value: 'xhigh' }]]);
+  await expect(page.getByRole('combobox', { name: 'Effort', exact: true })).toHaveText('Extra high');
+  expect(await sent()).toHaveLength(1);
+});
+
+test('a Dashboard card and a row of the Task table open their Task with the keys', async ({ page }) => {
+  const main = page.getByRole('main');
+  const rail = page.getByRole('navigation', { name: 'Pages' });
+  await rail.getByRole('button', { name: 'Dashboard' }).click();
+  await tabTo(page, main.getByRole('list', { name: 'Ongoing tasks' }).getByRole('button', { name: /^TB-102/ }));
+  await press(page, 'Enter');
+  await expect(main.getByRole('heading', { level: 1, name: 'Order export' })).toBeVisible();
+
+  await rail.getByRole('button', { name: 'Project stats' }).click();
+  await tabTo(page, main.getByRole('table', { name: 'Tasks', exact: true }).getByRole('button', { name: /^TB-101/ }));
+  await press(page, 'Space');
+  await expect(main.getByRole('heading', { level: 1, name: 'Add login' })).toBeVisible();
+});
+
+test('all of a Dashboard card and of a Task row can be clicked', async ({ page }) => {
+  const main = page.getByRole('main');
+  const rail = page.getByRole('navigation', { name: 'Pages' });
+  await rail.getByRole('button', { name: 'Dashboard' }).click();
+  const clickOn = async (target: Locator, x: number) => {
+    await target.scrollIntoViewIfNeeded();
+    const box = (await target.boundingBox())!;
+    await page.mouse.click(box.x + box.width * x, box.y + box.height / 2);
+  };
+  await clickOn(main.getByText('9 turns'), 0.5);
+  await expect(main.getByRole('heading', { level: 1, name: 'Order export' })).toBeVisible();
+  await rail.getByRole('button', { name: 'Project stats' }).click();
+  await clickOn(main.getByRole('table', { name: 'Tasks', exact: true }).getByRole('row', { name: /TB-101/ }), 0.98);
+  await expect(main.getByRole('heading', { level: 1, name: 'Add login' })).toBeVisible();
+});
+
+test('a chart is turned into a table and back with the keys', async ({ page }) => {
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Project stats' }).click();
+  const chart = page.getByRole('img', { name: 'Tokens per day, last 30 days' });
+  await expect(chart).toBeVisible();
+  await tabTo(page, page.getByRole('button', { name: 'Show as table (Tokens per day, last 30 days)' }));
+  await press(page, 'Enter');
+  const table = page.getByRole('table', { name: 'Tokens per day, last 30 days' });
+  await expect(table.getByRole('rowheader')).toHaveCount(30);
+  await expect(chart).toHaveCount(0);
+  const back = page.getByRole('button', { name: 'Show as chart (Tokens per day, last 30 days)' });
+  await expect(back).toBeFocused();
+  await press(page, 'Space');
+  await expect(chart).toBeVisible();
 });
 
 test('a run, a step in it and a comment on a change are opened with the keys', async ({ page }) => {

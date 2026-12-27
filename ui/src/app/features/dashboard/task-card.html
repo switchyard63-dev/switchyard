@@ -1,0 +1,73 @@
+@let c = facts();
+@let t = c.task;
+<button class="cover head" (click)="navigation.openTask(t.id)">
+  <i class="dot" [class.pulse]="t.status === 'WORKING'" [style.background]="statuses.dot(t) | statusColour"></i>
+  <b>{{ t.ticket }}</b>&ngsp;<span class="tt">{{ t.title }}</span
+  >&ngsp;<span class="chip">{{ statuses.label(t) }}</span>
+</button>
+<div class="about">
+  <span>{{ t.agentLabel.replace(' CLI', '') }}</span>
+  @if (c.model) {
+    <span>· {{ c.model }}</span>
+  }
+  <span>· started {{ t.createdAt | relativeTime: now() }}</span>
+</div>
+
+<div class="db-now" [class.quiet]="!c.live">
+  @if (c.live) {
+    <span class="spin"></span><span class="text">{{ c.live }}</span>
+  } @else {
+    <span class="text">{{ c.quiet }}</span>
+  }
+</div>
+
+@if (c.reply) {
+  <p class="db-say">{{ c.reply }}</p>
+}
+
+@if (c.plan.total) {
+  <div class="plan">
+    <span class="track"><i [style.width.%]="(c.plan.done / c.plan.total) * 100"></i></span
+    ><span>{{ c.plan.done }}/{{ c.plan.total }} steps</span>
+  </div>
+}
+
+@if (c.recent.length) {
+  <ul class="recent" aria-label="Last steps">
+    @for (r of c.recent; track r.id) {
+      <li>
+        <i [class]="'ts ' + r.status"></i>
+        <span [class.sr-only]="r.status !== 'failed'">{{ stepState(r.status) }}:</span>&ngsp;<span class="text">{{
+          r.title || r.toolKind
+        }}</span>
+      </li>
+    }
+  </ul>
+}
+
+<div class="figures">
+  <span
+    ><b>{{ c.turns }}</b> {{ c.turns === 1 ? 'turn' : 'turns' }}</span
+  >
+  <span
+    ><b>{{ c.tokens ? (c.tokens | tokens) : '–' }}</b> tokens</span
+  >
+  <span
+    ><b>{{ c.cost !== null ? (c.cost | money) : '–' }}</b> cost</span
+  >
+  @if (c.context !== null) {
+    <span title="Context window used"
+      ><b>{{ c.context }}%</b> context</span
+    >
+  }
+</div>
+
+<ul class="repos" aria-label="Repos">
+  @for (r of t.repos; track r.repoId) {
+    <li [class.dirty]="r.changed > 0 || r.uncommitted" [title]="repoText(r)">
+      <span aria-hidden="true"
+        >{{ r.name }}<em>{{ r.error ? '!' : r.changed || '✓' }}</em></span
+      ><span class="sr-only">{{ repoText(r) }}</span>
+    </li>
+  }
+</ul>

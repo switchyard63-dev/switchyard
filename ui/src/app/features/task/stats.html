@@ -1,0 +1,113 @@
+@if (stats(); as s) {
+  @let u = usage();
+  <ul class="tiles" aria-label="Totals">
+    <li>
+      <b>{{ time().working | duration }}</b>&ngsp;<span>agent working</span>
+    </li>
+    <li>
+      <b>{{ time().waiting | duration }}</b>&ngsp;<span>waiting on you</span>
+    </li>
+    <li>
+      <b>{{ turnCount() }}</b>&ngsp;<span>turns</span>
+    </li>
+    <li>
+      <b>{{ s.toolCalls }}</b>&ngsp;<span>tool calls · {{ tools().time | duration }}</span>
+    </li>
+    <li>
+      <b>{{ u?.totalTokens ? (u!.totalTokens! | tokens) : '–' }}</b>&ngsp;<span
+        >tokens{{ u?.totalTokens ? '' : ' (not reported)' }}</span
+      >
+    </li>
+    <li>
+      <b>{{ u?.cost !== undefined ? (u!.cost! | money: u!.currency) : '–' }}</b>&ngsp;<span
+        >cost{{ u?.cost !== undefined ? '' : ' (not reported)' }}</span
+      >
+    </li>
+  </ul>
+  <div class="mu small">Task open for {{ task().createdAt | elapsed: now() }}</div>
+
+  <h2>Context</h2>
+  @if (u?.contextSize) {
+    <div class="total">
+      <b>{{ u!.contextUsed !== undefined ? (u!.contextUsed | tokens) : '?' }}</b> of
+      {{ u!.contextSize! | tokens }} tokens
+      @if (percent() !== null) {
+        <span class="mu">({{ percent() }}%)</span>
+      }
+    </div>
+  }
+  @if (parts().chart; as chart) {
+    <sy-chart label="What the context is made of" kind="share" [data]="chart" />
+    <div class="note">{{ parts().note }}</div>
+  } @else {
+    <div class="note">Nothing in the conversation yet.</div>
+  }
+
+  <div class="head">
+    <h2>Over time</h2>
+    <sy-segmented
+      class="st-chips"
+      label="What to chart"
+      [options]="metrics"
+      [value]="metric()"
+      (valueChange)="metric.set($event)"
+    />
+  </div>
+  @if (history(); as h) {
+    <sy-chart [label]="h.data.series[0].name + ' over time'" kind="line" [data]="h.data" [captions]="h.captions" />
+  } @else {
+    <div class="note">{{ noHistory() }}</div>
+  }
+
+  <h2>{{ turnTokensTitle() }}</h2>
+  @if (turnTokens(); as data) {
+    <sy-chart [label]="turnTokensTitle()" kind="stacked" [data]="data" [captions]="[firstTurn(), lastTurn()]" />
+  } @else {
+    <div class="note">Needs at least one finished turn, and an agent that reports token or context numbers.</div>
+  }
+
+  <h2>Time per turn</h2>
+  @if (turnTimes(); as data) {
+    <sy-chart label="Time per turn" kind="stacked" [data]="data" [captions]="[firstTurn(), longest(), lastTurn()]" />
+  } @else {
+    <div class="note">Needs at least one finished turn.</div>
+  }
+
+  <h2>Tool calls</h2>
+  @if (tools().kinds.length) {
+    <table class="kinds" aria-label="Tool calls">
+      <thead class="sr-only">
+        <tr>
+          <th scope="col">Kind</th>
+          <th scope="col">Calls</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (k of tools().kinds; track k.kind) {
+          <tr>
+            <th scope="row">{{ k.kind }}</th>
+            <td>
+              <span class="track"><i [style.width.%]="k.percent"></i></span><b>{{ k.count }}</b>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <div class="note">No tool calls yet.</div>
+  }
+  @if (tools().slowest.length) {
+    <h3>Slowest</h3>
+    <ul>
+      @for (t of tools().slowest; track t.id) {
+        <li class="slow">
+          <span class="mono" [title]="t.title">{{ t.title }}</span>&ngsp;<b>{{ t.ms | duration }}</b>
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <div class="note">
+    Open this task's chat to see its statistics. They are collected while the agent runs and cover this agent session.
+  </div>
+}

@@ -7,20 +7,6 @@
       "count": 1
     }
   },
-  "src/app/features/dashboard/dashboard.ts": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 1
-    },
-    "@angular-eslint/template/eqeqeq": {
-      "count": 1
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "src/app/features/reviews/reviews.spec.ts": {
     "@typescript-eslint/no-unsafe-argument": {
       "count": 2
@@ -31,33 +17,9 @@
       "count": 1
     }
   },
-  "src/app/features/stats/project-stats.ts": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 1
-    },
-    "@angular-eslint/template/eqeqeq": {
-      "count": 3
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 1
-    }
-  },
   "src/app/features/task/documents.spec.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
-    }
-  },
-  "src/app/features/task/models.ts": {
-    "@angular-eslint/template/eqeqeq": {
-      "count": 1
-    }
-  },
-  "src/app/features/task/stats.ts": {
-    "@angular-eslint/template/eqeqeq": {
-      "count": 4
     }
   },
   "src/app/features/task/task-view.spec.ts": {

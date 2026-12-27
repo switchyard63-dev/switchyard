@@ -88,6 +88,27 @@ describe('The page', () => {
     expect(current()).toEqual([]);
   });
 
+  it.each([
+    ['Tasks', ['Task', 'Status', 'Agent', 'Age', 'Working', 'Turns', 'Tokens', 'Cost'], /^TB-1 Add login/],
+    ['Daily usage', ['Date', 'Started', 'Done', 'Tokens', 'Cost', 'Working', 'Turns', 'Tool calls'], /Jan/],
+    ['By agent', ['Agent', 'Tasks', 'Working', 'Tokens', 'Cost'], 'GitHub Copilot'],
+  ])('has %s on Project stats as a table with headings', async (name, columns, row) => {
+    navigation.goTo('stats');
+    await settle(fixture);
+    const table = getByRole(page, 'table', { name });
+    expect(getAllByRole(table, 'columnheader').map((h) => h.textContent?.trim())).toEqual(columns);
+    expect(getByRole(table, 'rowheader', { name: row })).toBeTruthy();
+  });
+
+  it('shows a card on the Dashboard for each Task, with its state in words', async () => {
+    navigation.goTo('dash');
+    await settle(fixture);
+    const cards = getByRole(page, 'list', { name: 'Ongoing tasks' });
+    getByRole(cards, 'button', { name: 'TB-2 Order export Idle' }).click();
+    await settle(fixture);
+    expect(navigation.task()).toBe('t2');
+  });
+
   it('shows a card on the board for each Task, which opens it', async () => {
     const board = getByRole(page, 'main');
     getByRole(getByRole(board, 'list', { name: 'In progress' }), 'button', { name: 'TB-2 Order export' }).click();
