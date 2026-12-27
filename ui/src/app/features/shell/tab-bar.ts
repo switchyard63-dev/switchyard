@@ -10,7 +10,6 @@ import { BOARD_TAB, shownTab, taskTab } from './shown-tab';
 /** The row of tabs above the page: the board, and each open Task. */
 @Component({
   selector: 'sy-tab-bar',
-  host: { style: 'flex:none' },
   imports: [DraggableTask, TabStrip],
   templateUrl: './tab-bar.html',
   styleUrl: './tab-bar.css',

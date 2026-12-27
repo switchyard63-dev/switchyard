@@ -1,3 +1,6 @@
+:host {
+  flex: none;
+}
 .sb {
   width: 272px;
   height: 100%;

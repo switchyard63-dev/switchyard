@@ -13,7 +13,6 @@ import { TaskList } from './task-list';
 /** The panel beside the rail: the Workspace, what can be added to it, the ghost chats and the Tasks. */
 @Component({
   selector: 'sy-sidebar',
-  host: { style: 'flex:none' },
   imports: [GhostList, OptionPicker, Segmented, TaskList],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css',
