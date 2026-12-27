@@ -36,40 +36,31 @@
     "color-contrast": 1
   },
   "neon / task changes": {
-    "aria-required-parent": 1,
     "color-contrast": 5,
     "target-size": 6
   },
   "neon / task progress": {
-    "aria-required-parent": 1,
     "color-contrast": 7
   },
   "neon / task review": {
-    "aria-required-parent": 1,
     "color-contrast": 7
   },
   "neon / task repos": {
-    "aria-required-parent": 1,
     "color-contrast": 5
   },
   "neon / task documents": {
-    "aria-required-parent": 1,
     "color-contrast": 5
   },
   "neon / task run": {
-    "aria-required-parent": 1,
     "color-contrast": 7
   },
   "neon / task models": {
-    "aria-required-parent": 1,
     "color-contrast": 5
   },
   "neon / task agents": {
-    "aria-required-parent": 1,
     "color-contrast": 5
   },
   "neon / task stats": {
-    "aria-required-parent": 1,
     "color-contrast": 6
   },
   "neon / ghost chat": {
@@ -92,32 +83,9 @@
     "aria-input-field-name": 1
   },
   "classic / task changes": {
-    "aria-required-parent": 1,
     "target-size": 6
   },
   "classic / task progress": {
-    "aria-required-parent": 1,
     "color-contrast": 2
-  },
-  "classic / task review": {
-    "aria-required-parent": 1
-  },
-  "classic / task repos": {
-    "aria-required-parent": 1
-  },
-  "classic / task documents": {
-    "aria-required-parent": 1
-  },
-  "classic / task run": {
-    "aria-required-parent": 1
-  },
-  "classic / task models": {
-    "aria-required-parent": 1
-  },
-  "classic / task agents": {
-    "aria-required-parent": 1
-  },
-  "classic / task stats": {
-    "aria-required-parent": 1
   }
 }

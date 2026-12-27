@@ -59,7 +59,7 @@ export const screens: Screen[] = [
   {
     name: 'workspace menu',
     open: async (page) => {
-      await page.getByTitle('Switch Workspace').click();
+      await page.getByRole('combobox', { name: 'Workspace' }).click();
       await expect(page.getByRole('option').first()).toBeVisible();
     },
   },
