@@ -31,12 +31,14 @@ export function inline(s: string): Inline[] {
 }
 
 const cells = (l: string) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
-const isSep = (l: string) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l) && l.includes('-');
+/** One dash in a cell is enough, but it is also how people write "none", so then the row must have pipes and match the heading cell for cell. */
+const isSep = (l: string, head: string) => /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(l)
+  && (cells(l).every((c) => c.includes('--')) || l.includes('|') && cells(l).length === cells(head).length);
 
 /** Models sometimes put a whole table on one line; split it back into rows so it still renders as a table. */
 function unflatten(text: string): string {
   return text.split('\n').map((l) => {
-    if (!/^\s*\|.*\|\s*\|\s*\|?-/.test(l) && !/\|\s*\|\s*:?-{3}/.test(l)) return l;
+    if (!/^\s*\|.*\|\s*\|\s*\|?-{2}/.test(l) && !/\|\s*\|\s*:?-{3}/.test(l)) return l;
     return l.replace(/\|\s*\|(?=\s*[^\s|])/g, '|\n|');
   }).join('\n');
 }
@@ -63,7 +65,7 @@ export function parseMd(raw: string): Block[] {
       flush(); out.push({ k: 'h', level: m[1].length, inl: inline(m[2].replace(/\s+#+\s*$/, '')) }); i++;
     } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) {
       flush(); out.push({ k: 'hr' }); i++;
-    } else if (l.trimStart().startsWith('|') && i + 1 < lines.length && isSep(lines[i + 1])) {
+    } else if (l.trimStart().startsWith('|') && i + 1 < lines.length && isSep(lines[i + 1], l)) {
       flush();
       const head = cells(l).map(inline), align = cells(lines[i + 1]).map((c) => (c.startsWith(':') && c.endsWith(':') ? 'center' : c.endsWith(':') ? 'right' : 'left'));
       i += 2;
