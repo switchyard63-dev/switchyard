@@ -19,7 +19,7 @@ describe('New Workspace', () => {
     dialogs = TestBed.inject(Dialogs);
     dialogs.open('workspace');
     fixture = TestBed.createComponent(WorkspaceDialog);
-    page = fixture.nativeElement;
+    page = fixture.nativeElement as HTMLElement;
     document.body.append(page);
     await settle(fixture);
   });

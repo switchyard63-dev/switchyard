@@ -35,7 +35,7 @@ describe('Add repo', () => {
     dialogs = TestBed.inject(Dialogs);
     dialogs.open('repo');
     fixture = TestBed.createComponent(RepoDialog);
-    page = fixture.nativeElement;
+    page = fixture.nativeElement as HTMLElement;
     document.body.append(page);
     await settle(fixture);
   });

@@ -39,8 +39,7 @@ export class WorkspaceDialog {
       await this.bridge.call('createWorkspace', this.workspace().value());
       this.shell().close();
     } catch (e) {
-      const failure = this.failed(e);
-      return failure && { ...failure, field: this.workspace.name };
+      return this.failed(e, this.workspace.name);
     }
   };
 }
