@@ -13,7 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { ChatDraft, DraftStore } from './draft-store';
+import { ChatDraft, DraftStore } from './core/state/draft-store';
 import { Store } from './store';
 import { MdView } from './md-view';
 import { Pick } from './picker';
@@ -1076,8 +1076,7 @@ export class Chat {
   async start(fresh: boolean) {
     if (this.task().ghost) return; // a ghost chat that has ended is closed, not restarted
     const taskId = this.task().id;
-    const c = await this.store.run('chatOpen', { taskId, fresh });
-    if (c) this.store.chats.update((m) => ({ ...m, [taskId]: c }));
+    await this.store.startChat(taskId, fresh);
   }
   private readonly autoStarted = new Set<string>();
   readonly zoom = linkedSignal<string, string | null>({ source: this.taskId, computation: () => null });

@@ -176,9 +176,9 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
                   👻 Ghost chat
                 </button>
                 <span class="seg"
-                  ><button [class.on]="store.ghostAgent() === 'copilot'" (click)="store.ghostAgent.set('copilot')">
+                  ><button [class.on]="store.ghostAgent() === 'copilot'" (click)="store.setGhostAgent('copilot')">
                     Copilot</button
-                  ><button [class.on]="store.ghostAgent() === 'claude'" (click)="store.ghostAgent.set('claude')">
+                  ><button [class.on]="store.ghostAgent() === 'claude'" (click)="store.setGhostAgent('claude')">
                     Claude
                   </button></span
                 >

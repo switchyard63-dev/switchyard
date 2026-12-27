@@ -689,7 +689,7 @@ export class SettingsDialog {
   async toggle(type: 'hooksInstall' | 'hooksUninstall') {
     await this.store.run(type, {}, type === 'hooksInstall' ? 'Hooks installed.' : 'Hooks removed.');
     const s = await this.store.bridge.state();
-    this.store.state.set(s);
+    this.store.setState(s);
   }
 }
 
