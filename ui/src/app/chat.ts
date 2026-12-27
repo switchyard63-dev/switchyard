@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { ChatDraft, DraftStore } from './draft-store';
 import { Store } from './store';
+import { ImagePreview } from './image-preview';
 import { MdView } from './md-view';
 import { Pick } from './picker';
 import { ICON, LABEL, ChipKind, Run, Row, counts, failedCount, groupRows, needsYou, summarise } from './tool-rows';
@@ -54,7 +55,6 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
     '(dragover)': 'over($event)',
     '(dragleave)': 'leave($event)',
     '(drop)': 'drop($event)',
-    '(window:keydown.escape)': 'zoom.set(null)',
   },
   template: `
     <div class="feed" #feed [class.tv-classic]="toolView() === 'classic'" (scroll)="onScroll()">
@@ -132,28 +132,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
     </div>
 
     @if (zoom(); as z) {
-      <div
-        class="zoomv"
-        (click)="zoom.set(null)"
-        role="dialog"
-        aria-label="Image preview"
-        (keydown.escape)="zoom.set(null)"
-        tabindex="-1"
-      >
-        <div class="zimg">
-          <img
-            [src]="z"
-            alt=""
-            (click)="$event.stopPropagation()"
-            (error)="zoomBad.set(true)"
-            (load)="zoomBad.set(false)"
-          />
-          @if (zoomBad()) {
-            <div class="zbad">This image could not be shown.</div>
-          }
-        </div>
-        <button class="zclose" title="Close (Esc)" aria-label="Close" (click)="zoom.set(null)">✕</button>
-      </div>
+      <sy-image-preview [url]="z" (closed)="zoom.set(null)" />
     }
     @if (dragging()) {
       <div class="dropzone">Drop images or text files to add them to your message</div>
@@ -337,9 +316,9 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
                   <div class="thumbs">
                     @for (t of m.thumbs; track $index) {
                       @if (t.url) {
-                        <a class="th" [title]="t.name" (click)="zoom.set(t.url)"
-                          ><img [src]="t.url" [alt]="t.name"
-                        /></a>
+                        <button type="button" class="th" [title]="t.name" (click)="zoom.set(t.url)">
+                          <img [src]="t.url" [alt]="t.name" />
+                        </button>
                       } @else {
                         <a class="th nf" [title]="'Open ' + t.name" (click)="openAtt(t.name)"
                           >{{ icon(t.name) }} {{ t.name }}</a
@@ -677,7 +656,7 @@ function flip(set: ReadonlySet<string>, key: string): Set<string> {
       }
     </ng-template>
   `,
-  imports: [NgTemplateOutlet, Pick, MdView],
+  imports: [NgTemplateOutlet, Pick, MdView, ImagePreview],
 })
 export class Chat {
   readonly store = inject(Store);
@@ -1084,7 +1063,6 @@ export class Chat {
   }
   private readonly autoStarted = new Set<string>();
   readonly zoom = linkedSignal<string, string | null>({ source: this.taskId, computation: () => null });
-  readonly zoomBad = signal(false);
   icon(n: string) {
     return /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(n) ? '🖼' : '📄';
   }

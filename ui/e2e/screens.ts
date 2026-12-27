@@ -43,7 +43,7 @@ const taskTab = (tab: string, shows: string): Screen => ({
     await expect(page.locator(shows).first()).toBeVisible();
   },
 });
-/** The 20 screens the audit scanned. Each opens from a fresh page, so one failing does not hide the rest. */
+/** The 20 screens the audit scanned, and those added since. Each opens from a fresh page, so one failing does not hide the rest. */
 export const screens: Screen[] = [
   {
     name: 'board',
@@ -58,6 +58,23 @@ export const screens: Screen[] = [
   dialog('add repo dialog', 'Add a repo to this Workspace', 'Add repo'),
   dialog('new workspace dialog', 'New Workspace', 'New Workspace'),
   dialog('repo instructions dialog', 'Repo instructions', 'Repo instructions'),
+  {
+    name: 'unsaved changes question',
+    open: async (page) => {
+      await page.getByTitle('New Workspace', { exact: true }).click();
+      await page.getByLabel('Name', { exact: true }).fill('Shop');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog', { name: 'Discard your changes?' })).toBeVisible();
+    },
+  },
+  {
+    name: 'image preview',
+    open: async (page) => {
+      await openTask(page);
+      await page.locator('.thumbs .th').first().click();
+      await expect(page.getByRole('dialog', { name: 'Image preview' }).getByRole('img')).toBeVisible();
+    },
+  },
 
   {
     name: 'workspace menu',

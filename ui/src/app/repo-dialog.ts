@@ -1,0 +1,215 @@
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { DialogShell } from './dialog-shell';
+import { Store } from './store';
+import { FolderInfoDto } from './types';
+
+@Component({
+  selector: 'sy-repo-dialog',
+  imports: [DialogShell],
+  template: `<sy-dialog-shell #shell heading="Add repo" [unsaved]="unsaved()" (closed)="closed()">
+    <div class="bar">
+      <span class="ps-seg" role="group" aria-label="What to add">
+        <button [class.on]="mode() === 'add'" (click)="setMode('add')">Existing folder</button>
+        <button [class.on]="mode() === 'new'" (click)="setMode('new')">New project</button>
+      </span>
+    </div>
+    @if (mode() === 'add') {
+      <div class="sub">Pick the folder of a project. If it is not a git repository yet, you can create one here.</div>
+      <div class="bar">
+        <!-- eslint-disable @angular-eslint/template/no-autofocus -->
+        <input
+          class="w sp"
+          autofocus
+          aria-label="Folder path"
+          placeholder="Folder path"
+          [value]="path()"
+          (input)="onPath($event)"
+        /><!-- eslint-enable @angular-eslint/template/no-autofocus -->
+        <button class="out" (click)="browse()">Browse…</button>
+      </div>
+      <label class="k" for="repo-name">Name (optional)</label
+      ><input id="repo-name" class="w" [value]="name()" (input)="name.set(val($event))" />
+      @if (pending(); as p) {
+        <div class="rd-prep">
+          @if (p.added) {
+            <b
+              >{{ p.added }} is already in this workspace, but it
+              {{ p.kind === 'not_git' ? 'is not a git repository' : 'has no commits' }} yet.</b
+            >
+            <div class="mu">
+              That is why tasks cannot start in it. Switchyard can
+              {{ p.kind === 'not_git' ? 'create the repository' : 'make the first commit' }} now and fix the repo,
+              without adding it twice.
+            </div>
+          } @else if (p.kind === 'not_git') {
+            <b>This folder is not a git repository yet.</b>
+            <div class="mu">
+              Switchyard needs git so each task can work on its own branch. It can create the repository here, on a
+              branch called main.
+            </div>
+          } @else {
+            <b>This repository has no commits yet.</b>
+            <div class="mu">
+              A task branches from a commit, so there has to be a first one. Switchyard can make it now.
+            </div>
+          }
+          @if (p.files > 0) {
+            <label class="rd-chk"
+              ><input type="checkbox" [checked]="includeFiles()" (change)="includeFiles.set(!includeFiles())" />
+              <span
+                >Put the {{ p.files }} {{ p.files === 1 ? 'file or folder' : 'files and folders' }} already here in the
+                first commit
+                @if (!p.hasGitignore) {
+                  <span class="mu">
+                    (a starter .gitignore is added so node_modules, build output and .env stay out)</span
+                  >
+                } @else {
+                  <span class="mu"> (your .gitignore is respected)</span>
+                }
+              </span></label
+            >
+          }
+        </div>
+      }
+    } @else {
+      <div class="sub">Creates a new folder with git set up and a first commit, then adds it.</div>
+      <label class="k" for="repo-project">Project name</label
+      ><input
+        id="repo-project"
+        class="w"
+        placeholder="my-new-app"
+        [value]="projectName()"
+        (input)="projectName.set(val($event))"
+      />
+      <label class="k" for="repo-parent">Create it inside</label>
+      <div class="bar">
+        <input
+          id="repo-parent"
+          class="w sp"
+          placeholder="Parent folder, for example C:\\Projects"
+          [value]="parent()"
+          (input)="parent.set(val($event))"
+        />
+        <button class="out" (click)="browseParent()">Browse…</button>
+      </div>
+      @if (target()) {
+        <div class="mu mono" style="margin-top:6px">{{ target() }}</div>
+      }
+    }
+    @if (error()) {
+      <div class="err">{{ error() }}</div>
+    }
+    <div class="bar" style="margin-top:14px">
+      <span class="sp"></span><button (click)="shell.close()">Cancel</button>
+      <button class="pri" [disabled]="busy() || !canGo()" (click)="save()">{{ goLabel() }}</button>
+    </div>
+  </sy-dialog-shell>`,
+})
+export class RepoDialog {
+  private store = inject(Store);
+  mode = signal<'add' | 'new'>('add');
+  path = signal('');
+  name = signal('');
+  error = signal('');
+  busy = signal(false);
+  /** Set when the chosen folder needs a repository or a first commit before it can be added. */
+  pending = signal<FolderInfoDto | null>(null);
+  includeFiles = signal(true);
+  projectName = signal('');
+  parent = signal('');
+  readonly target = computed(() => {
+    const p = this.parent().trim(),
+      n = this.projectName().trim();
+    return p && n ? p.replace(/[\\/]+$/, '') + (p.includes('\\') ? '\\' : '/') + n : '';
+  });
+  val(e: Event) {
+    return (e.target as HTMLInputElement).value;
+  }
+  unsaved() {
+    return [this.path(), this.name(), this.projectName(), this.parent()].some((typed) => typed.trim());
+  }
+  private readonly shell = viewChild.required(DialogShell);
+  closed() {
+    this.store.dialog.set(null);
+  }
+  setMode(m: 'add' | 'new') {
+    this.mode.set(m);
+    this.error.set('');
+  }
+  onPath(e: Event) {
+    this.path.set(this.val(e));
+    this.pending.set(null);
+    this.error.set('');
+  }
+  async browse() {
+    const r = await this.store.run<{ path: string } | null>('pickFolder');
+    if (r) {
+      this.path.set(r.path);
+      this.pending.set(null);
+      this.error.set('');
+    }
+  }
+  async browseParent() {
+    const r = await this.store.run<{ path: string } | null>('pickFolder');
+    if (r) this.parent.set(r.path);
+  }
+  canGo() {
+    return this.mode() === 'add' ? !!this.path().trim() : !!this.projectName().trim() && !!this.parent().trim();
+  }
+  goLabel() {
+    if (this.busy()) return 'Working…';
+    if (this.mode() === 'new') return 'Create project';
+    const p = this.pending();
+    if (!p) return 'Add';
+    const act = p.kind === 'not_git' ? 'Create repository' : 'Make first commit';
+    return p.added ? act : act + ' and add';
+  }
+  async save() {
+    this.error.set('');
+    this.busy.set(true);
+    try {
+      const ws = this.store.workspace()!.id;
+      if (this.mode() === 'new') {
+        await this.store.bridge.call('createProject', {
+          workspaceId: ws,
+          parent: this.parent().trim(),
+          name: this.projectName().trim(),
+        });
+        this.shell().close();
+        return;
+      }
+      if (!this.pending()) {
+        const info = await this.store.bridge.call<FolderInfoDto>('inspectFolder', {
+          workspaceId: ws,
+          path: this.path().trim(),
+        });
+        if (info.kind === 'missing') {
+          this.error.set('That folder does not exist.');
+          return;
+        }
+        if (info.kind === 'ready' && info.added) {
+          this.error.set('That folder is already in this workspace as ' + info.added + '.');
+          return;
+        }
+        if (info.kind !== 'ready') {
+          this.includeFiles.set(info.files > 0);
+          this.pending.set(info);
+          return;
+        }
+      }
+      const p = this.pending();
+      await this.store.bridge.call('addRepo', {
+        workspaceId: ws,
+        path: this.path().trim(),
+        name: this.name(),
+        prepare: !!p,
+        includeFiles: !!p && p.files > 0 && this.includeFiles(),
+      });
+      this.shell().close();
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

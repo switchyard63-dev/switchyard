@@ -3,7 +3,7 @@ import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../testing/fake-bridge';
 import { anAppState } from '../testing/fixtures';
 import { Bridge } from './bridge';
-import { InstructionsDialog } from './dialogs';
+import { InstructionsDialog } from './instructions-dialog';
 import { Store } from './store';
 
 describe('InstructionsDialog', () => {
@@ -110,6 +110,7 @@ describe('InstructionsDialog', () => {
     expect(sentTo()).toEqual(['r1']);
     finish();
     await settle(fixture);
+    await settle(fixture); // the browser reports the close a moment after it
     expect(store.dialog()).toBeNull();
   });
 

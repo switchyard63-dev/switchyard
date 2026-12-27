@@ -612,6 +612,64 @@ with sync_playwright() as p:
         check('after a discard the board is shown', pg.locator('.cols .col').count() == 4)
     pg.close()
 
+    # Dialogs: with real keys and focus, which jsdom does not have. Each is opened with the keyboard from its button, and focus has to come back to that button.
+    pg = fresh(b); open_task(pg, 'Order export')
+    pg.locator('.rt').get_by_role('button', name='Repos').click(); pg.wait_for_timeout(300)
+    focus = lambda: pg.evaluate("() => { const e = document.activeElement; return (e.labels?.[0]?.textContent || e.getAttribute('aria-label') || e.title || e.textContent).trim(); }")
+    held = "() => !!document.activeElement.closest('dialog[open]')"
+    question = pg.get_by_role('dialog', name='Discard your changes?', exact=True)
+    first_picture = pg.locator('.thumbs .th').first
+    for name, opener, first, typed in (
+        ('New Workspace', pg.get_by_title('New Workspace', exact=True), 'Name', 'Name'),
+        ('New task', pg.get_by_role('button', name='New task', exact=True).first, 'Ticket id or short name', 'Title (becomes the branch name)'),
+        ('Add repo', pg.get_by_title('Add a repo to this Workspace', exact=True), 'Folder path', 'Name (optional)'),
+        ('Repo instructions', pg.get_by_role('button', name='Repo instructions', exact=True).first, 'web-ui', 'web-ui'),
+        ('Settings', pg.get_by_role('button', name='Settings', exact=True).first, None, 'Copilot CLI command'),
+        (re.compile('^Discard .* Order export'), pg.get_by_role('button', name='Discard task'), 'Cancel', None),
+        ('Image preview', first_picture, 'Close', None),
+    ):
+        said = name if isinstance(name, str) else 'Discard'
+        box = pg.get_by_role('dialog', name=name)
+        opener.focus(); mark = pg.evaluate("() => { document.querySelectorAll('[data-opener]').forEach(e => e.removeAttribute('data-opener')); document.activeElement.setAttribute('data-opener', ''); return document.activeElement !== document.body; }")
+        returned = lambda: mark and pg.get_by_role('dialog').count() == 0 and pg.evaluate("document.activeElement.hasAttribute('data-opener')")
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+        check(f'{said}: opens from the keyboard, named by its heading', box.count() == 1)
+        check(f'{said}: starts on its first field', pg.evaluate(held) and (first is None or focus() == first), focus())
+        start = pg.evaluate_handle('document.activeElement')
+        for key in ('Tab', 'Shift+Tab'):
+            inside = True; came_round = False
+            for _ in range(60):
+                pg.keyboard.press(key); inside = inside and pg.evaluate(held)
+                if pg.evaluate('(e) => e === document.activeElement', start): came_round = True; break
+            check(f'{said}: {key} goes round and never leaves', inside and came_round)
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        check(f'{said}: Escape closes it and focus returns to the opener', returned(), focus())
+        opener.press('Enter'); pg.wait_for_timeout(300); pg.mouse.click(4, 4); pg.wait_for_timeout(200)
+        check(f'{said}: a click outside closes it and focus returns to the opener', returned(), focus())
+        if not typed: continue
+        opener.press('Enter'); pg.wait_for_timeout(300)
+        field = box.get_by_label(typed, exact=True); field.fill('half written')
+        # Chrome lets a page refuse only one Escape in a row, so more of them must not get through either.
+        for _ in range(2):
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(150); asked = question.count() == 1 and focus() == 'Keep editing'
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+        check(f'{said}: Escape asks before losing typing, and again next time', asked and question.count() == 0 and field.input_value() == 'half written')
+        check(f'{said}: keeping it goes back to the field', focus() == typed, focus())
+        r = field.bounding_box(); pg.mouse.move(r['x'] + 20, r['y'] + 8); pg.mouse.down(); pg.mouse.move(4, 4, steps=4); pg.mouse.up(); pg.wait_for_timeout(150)
+        check(f'{said}: selecting text past its edge does not count as a click outside', question.count() == 0 and box.count() == 1)
+        box.get_by_role('heading', name=name).click(); pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+        check(f'{said}: Escape works after a click on plain text', question.count() == 1)
+        pg.get_by_role('button', name='Keep editing').click(); pg.wait_for_timeout(150)
+        pg.mouse.click(4, 4); pg.wait_for_timeout(150)
+        check(f'{said}: a click outside asks too', question.count() == 1)
+        pg.get_by_role('button', name='Discard changes').click(); pg.wait_for_timeout(200)
+        check(f'{said}: discarding closes both and returns to the opener', returned(), focus())
+    # A message has to be readable while the dialog that caused it is still open.
+    pg.get_by_role('button', name='Settings', exact=True).first.click(); pg.wait_for_timeout(200)
+    pg.get_by_role('button', name='Save', exact=True).first.click(); pg.wait_for_timeout(300)
+    check('a message shows above an open dialog, in its corner', pg.evaluate("() => { const t = document.querySelector('.toast'), r = t.getBoundingClientRect(); return t.matches(':popover-open') && Math.round(innerWidth - r.right) === 16 && Math.round(innerHeight - r.bottom) === 36; }"))
+    pg.close()
+
     # Themes: Spectrum Neon is the default, Classic is one click away, the choice is remembered and applied before first paint.
     pg = fresh(b)
     check('the app starts in Spectrum Neon', pg.evaluate("document.documentElement.getAttribute('data-theme')") == 'neon')

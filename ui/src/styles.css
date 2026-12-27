@@ -672,16 +672,12 @@ code,
   color: var(--mfg);
   font-size: 11.5px;
 }
-.ov {
-  position: fixed;
-  inset: 0;
+/* Dialogs are native dialog elements, so the browser centres them and puts them above everything else. */
+dialog::backdrop {
   background: rgba(0, 0, 0, 0.65);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 50;
 }
 .dlg {
+  color: inherit;
   background: var(--card);
   border: 1px solid var(--bd2);
   border-radius: 12px;
@@ -700,7 +696,7 @@ code,
   color: var(--mfg);
   margin-bottom: 10px;
 }
-.dlg label.k {
+.dlg .k {
   display: block;
   color: var(--mfg);
   font-size: 11.5px;
@@ -737,13 +733,13 @@ pre {
 }
 .toast {
   position: fixed;
-  bottom: 36px;
-  right: 16px;
+  inset: auto 16px 36px auto;
+  margin: 0;
+  color: inherit;
   background: var(--card);
   border: 1px solid var(--bd2);
   border-radius: var(--r);
   padding: 8px 12px;
-  z-index: 90;
 }
 
 .trow .kids {
@@ -1270,7 +1266,7 @@ sy-chat {
 .dlg.nt .sub {
   margin-bottom: 14px;
 }
-.dlg.nt label.k {
+.dlg.nt .k {
   margin: 16px 0 6px;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -1613,13 +1609,9 @@ body.dragging-any * {
 .dlg.ins {
   width: 700px;
 }
-dialog.dlg {
-  color: inherit;
+.dlg.ask {
   width: 440px;
   overflow-wrap: anywhere;
-}
-dialog.dlg::backdrop {
-  background: rgba(0, 0, 0, 0.65);
 }
 .ins-body {
   display: flex;
@@ -2603,6 +2595,7 @@ button.mo:disabled {
 }
 .th {
   display: block;
+  padding: 0;
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--bd2);
@@ -2621,22 +2614,6 @@ button.mo:disabled {
   cursor: default;
   color: var(--mfg);
 }
-.zoomv {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: rgba(0, 0, 0, 0.8);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: zoom-out;
-}
-.zoomv img {
-  max-width: 92vw;
-  max-height: 92vh;
-  border-radius: 8px;
-}
-
 /* ---- motion: short, quiet, and off for people who ask for less ---- */
 @keyframes sy-in {
   from {
@@ -2718,12 +2695,6 @@ button:not(:disabled):not(.trh):not(.stpb):not(.chv-rh):not(.chv-gh):not(.wsm-b)
 .thumbs .th:hover {
   transform: scale(1.03);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-}
-.zoomv {
-  animation: sy-fade 0.15s ease-out both;
-}
-.zoomv img {
-  animation: sy-pop 0.18s ease-out both;
 }
 .dropzone {
   animation: sy-fade 0.12s ease-out both;
@@ -3693,40 +3664,36 @@ sy-md {
 }
 
 .zoomv {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+}
+.zoomv::backdrop {
   background: rgba(0, 0, 0, 0.85);
-  display: block;
   cursor: zoom-out;
-  animation: none;
 }
-.zoomv .zimg {
+.zoomv h2 {
   position: absolute;
-  inset: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
-.zoomv .zimg img {
+.zoomv img {
   display: block;
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
+  max-width: calc(100vw - 80px);
+  max-height: calc(100vh - 80px);
   border-radius: 8px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-  animation: none;
-  cursor: default;
 }
 .zoomv .zbad {
-  position: absolute;
   color: #fff;
   font-size: 13px;
 }
 .zoomv .zclose {
-  position: absolute;
+  position: fixed;
   top: 12px;
   right: 14px;
   width: 30px;

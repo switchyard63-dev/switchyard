@@ -1,12 +1,16 @@
 import { Dashboard } from './dashboard';
 import { ProjectStats } from './project-stats';
 import { Reviews } from './reviews';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
 import { Store } from './store';
 import { PaneNode } from './pane-tree';
 import { Chat } from './chat';
 import { Unreachable } from './unreachable';
-import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, WorkspaceDialog } from './dialogs';
+import { InstructionsDialog } from './instructions-dialog';
+import { NewTaskDialog } from './new-task-dialog';
+import { RepoDialog } from './repo-dialog';
+import { SettingsDialog } from './settings-dialog';
+import { WorkspaceDialog } from './workspace-dialog';
 
 @Component({
   selector: 'sy-root',
@@ -379,13 +383,23 @@ import { InstructionsDialog, NewTaskDialog, RepoDialog, SettingsDialog, Workspac
       }
     }
     @if (store.toast()) {
-      <div class="toast">{{ store.toast() }}</div>
+      <div #toast class="toast" popover="manual">{{ store.toast() }}</div>
     }
   `,
 })
 export class App {
   readonly store = inject(Store);
   readonly query = signal('');
+  private readonly toastBox = viewChild<ElementRef<HTMLElement>>('toast');
+  constructor() {
+    // As a popover it shows above an open dialog. Showing it again for each message puts it above a dialog opened since the last one.
+    afterRenderEffect(() => {
+      const box = this.toastBox()?.nativeElement;
+      if (!box || !this.store.toast()) return;
+      box.hidePopover();
+      box.showPopover();
+    });
+  }
   ghostLabel(id: string) {
     return this.store.tasks().find((t) => t.id === id)?.ticket ?? '';
   }
