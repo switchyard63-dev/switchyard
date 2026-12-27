@@ -813,14 +813,6 @@ dialog::backdrop {
 .dlg textarea.w {
   width: 100%;
 }
-.rrow {
-  display: grid;
-  grid-template-columns: 18px 1fr 90px 130px;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--bd);
-}
 pre {
   background: var(--bg);
   border: 1px solid var(--bd);
@@ -929,10 +921,6 @@ pre {
   font-weight: 500;
 }
 /* ---- chat ---- */
-/* Here and not with the feed, whose own styles do not reach what the chat draws into it (side threads). */
-.feed > * {
-  flex-shrink: 0;
-}
 .codeblk {
   margin: 4px 0 8px;
   background: #101010;
@@ -2617,7 +2605,7 @@ select {
     opacity 0.15s ease,
     transform 0.12s ease;
 }
-button:not(:disabled):not(.trh):not(.stpb):not(.chv-rh):not(.chv-gh):not(.wsm-b):not(.tab-b):active,
+button:not(:disabled):not(.trh):not(.stpb):not(.chv-rh):not(.chv-gh):not(.wsm-b):not(.tab-b):not(.sum):active,
 sy-segmented label:not(:has(:disabled)):active {
   transform: scale(0.97);
 }
@@ -3026,68 +3014,6 @@ html {
 .tab img {
   -webkit-user-drag: none;
   pointer-events: none;
-}
-
-/* Side threads: an inline thread under an agent message, read-only, with pinned answers going back to the main chat */
-.inl {
-  margin: 2px 0 6px 14px;
-  border-left: 2px solid #a78bfa;
-  padding-left: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 780px;
-}
-.rep {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  line-height: 1.5;
-}
-.rep .who {
-  font-size: 10.5px;
-  color: var(--mfg);
-  min-width: 34px;
-  padding-top: 2px;
-}
-.rep .rbody {
-  min-width: 0;
-  flex: 1;
-  word-break: break-word;
-  --md-gap: 4px;
-  --md-code-bg: none;
-  --md-code-pad: 0;
-}
-.rep .pin {
-  opacity: 0;
-  margin-left: auto;
-}
-.rep:hover .pin,
-.rep:has(:focus-visible) .pin {
-  opacity: 1;
-}
-.rrow {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.rrow input {
-  flex: 1;
-  min-width: 0;
-}
-.sum {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 0 0 4px 14px;
-  cursor: pointer;
-  font-size: 12px;
-}
-.sum:hover {
-  color: var(--fg);
-}
-.br {
-  color: #a78bfa;
 }
 
 /* Ghost chat */

@@ -277,3 +277,41 @@ test('an attachment that is not a picture opens with the keys', async ({ page })
   const opened = () => page.evaluate(() => (window as unknown as { __mock: { opened: unknown[] } }).__mock.opened);
   await expect.poll(opened).toEqual([{ taskId: 't2', name: 'plan.pdf' }]);
 });
+
+test('opening a side thread puts the cursor in its own input, also with another one open', async ({ page }) => {
+  // By place and not by role or name, so that this can also be run against 373eddf, which had the fault.
+  await page.locator('.trow', { hasText: 'Order export' }).click();
+  await page.getByText('Allow once').first().click();
+  const openers = page.locator('.amsg .act button');
+  const cursorIsUnder = (message: number) =>
+    page.evaluate((at) => {
+      const input = document.activeElement;
+      const above = [...document.querySelectorAll('.amsg')].filter(
+        (m) => input && m.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      return input?.tagName === 'INPUT' && above.length === at + 1;
+    }, message);
+  for (const message of [0, 1, 0]) {
+    await openers.nth(message).focus();
+    await press(page, 'Enter');
+    await expect.poll(() => cursorIsUnder(message)).toBe(true);
+  }
+});
+
+test('a side thread is asked, collapsed and opened again with the keys', async ({ page }) => {
+  await openTask(page, 'Order export');
+  await page.getByText('Allow once').first().click();
+  await page.getByRole('button', { name: 'Ask in thread' }).first().focus();
+  await press(page, 'Enter');
+  await expect(page.getByRole('textbox', { name: 'Ask about this message' })).toBeFocused();
+  await page.keyboard.type('what about dates?');
+  await press(page, 'Enter');
+  const reply = page.getByRole('textbox', { name: 'Reply in thread' });
+  await expect(reply).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Add to main' })).toBeEnabled();
+  await press(page, 'Tab', 'Tab', 'Enter');
+  const summary = page.getByRole('button', { name: /1 question Last: Dates are exported.* Expand/ });
+  await expect(summary).toBeFocused();
+  await press(page, 'Enter');
+  await expect(reply).toBeFocused();
+});

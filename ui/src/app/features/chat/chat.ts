@@ -17,14 +17,11 @@ import { LayoutStore } from '../../core/state/layout-store';
 import { Requests } from '../../core/state/requests';
 import { ChatStore } from '../../core/state/chat-store';
 import { MessageQueue } from '../../core/state/message-queue';
-import { PinStore } from '../../core/state/pin-store';
-import { MdView } from '../../shared/markdown/md-view';
 import { OptionPicker } from '../../shared/ui/option-picker';
 import { MoneyPipe, money } from '../../shared/format/money';
 import { TokensPipe, tokens } from '../../shared/format/tokens';
 import { ChatFeed } from './chat-feed';
-import { firstWords } from './first-words';
-import { ChatItemDto, ChatSubject, SideDto, isBusy } from '../../core/models/chat';
+import { ChatSubject, isBusy } from '../../core/models/chat';
 import { ModelOpt } from '../../core/models/model-catalog';
 
 interface SlashCmd {
@@ -56,12 +53,7 @@ const LOCAL_COMMANDS: SlashCmd[] = [
     '(drop)': 'drop($event)',
   },
   template: `
-    <sy-chat-feed
-      [task]="task()"
-      [thread]="thread"
-      (started)="start($event.fresh)"
-      (threadAsked)="openThread($event)"
-    />
+    <sy-chat-feed [task]="task()" (started)="start($event.fresh)" />
     @if (dragging()) {
       <div class="dropzone">Drop images or text files to add them to your message</div>
     }
@@ -238,99 +230,15 @@ const LOCAL_COMMANDS: SlashCmd[] = [
         </div>
       </div>
     </div>
-
-    <ng-template #thread let-it="it" let-sd="sd">
-      @if (thOpen().has(it.id)) {
-        <div class="inl">
-          @for (m of sd?.items ?? []; track m.id) {
-            @if (m.kind === 'notice') {
-              <div class="mu">{{ m.text }}</div>
-            } @else {
-              <div class="rep">
-                <span class="who">{{ m.kind === 'user' ? 'You' : 'Agent' }}</span>
-                <div class="rbody">
-                  @if (m.kind === 'agent') {
-                    <sy-md [text]="m.text" (linkClicked)="openLink($event)" />
-                  } @else {
-                    {{ m.text }}
-                  }
-                </div>
-                @if (m.kind === 'agent') {
-                  <button
-                    class="ghost pin"
-                    (click)="pinAnswer(it, sd, m)"
-                    title="Add this question and answer to the main chat: it goes to the agent with your next message"
-                  >
-                    {{ pins.isPinned(task().id, it.id + ':' + m.id) ? 'In main ✓' : '↥ Pin to main' }}
-                  </button>
-                }
-              </div>
-            }
-          }
-          @if (sd && (sd.state === 'WORKING' || sd.state === 'STARTING')) {
-            <div class="mu"><span class="spin"></span> ⑂ answering…</div>
-          }
-          @if (sd?.state === 'ERROR') {
-            <div class="bad">{{ sd.error }}</div>
-          }
-          <div class="rrow">
-            <input
-              #reply
-              [placeholder]="sd ? 'Reply in thread…' : 'Ask about this message…'"
-              [value]="thDraft()[it.id] ?? ''"
-              (input)="setTh(it.id, reply.value)"
-              (keydown.enter)="askThread(it.id)"
-            />
-            @if (thMenu() === it.id) {
-              <button
-                class="out"
-                title="Each question with the start of its answer"
-                (click)="exportThread(it, sd, 'short')"
-              >
-                Short summary
-              </button>
-              <button class="out" title="Each question with its whole answer" (click)="exportThread(it, sd, 'whole')">
-                Whole thread
-              </button>
-            } @else {
-              <button
-                class="out"
-                [disabled]="!hasAnswer(sd)"
-                title="Put this thread into the main chat as context for the agent (sent with your next message)"
-                (click)="keep({ threadMenu: it.id })"
-              >
-                Add to main ▾
-              </button>
-            }
-            <button class="ghost" (click)="collapseThread(it.id)">Collapse</button>
-            <button
-              class="ghost dng"
-              title="Close this thread and its read-only agent session"
-              (click)="discardThread(it.id)"
-            >
-              Discard
-            </button>
-          </div>
-        </div>
-      } @else if (sd) {
-        <div class="sum" (click)="openThread(it.id)">
-          <span class="br">⑂ {{ qCount(sd) }} question{{ qCount(sd) > 1 ? 's' : '' }}</span
-          ><span class="mu">Last: {{ firstWords(lastAnswer(sd)) }}</span
-          ><span class="br">Expand</span>
-        </div>
-      }
-    </ng-template>
   `,
-  imports: [ChatFeed, OptionPicker, MdView, MoneyPipe, TokensPipe],
+  imports: [ChatFeed, OptionPicker, MoneyPipe, TokensPipe],
 })
 export class Chat {
   private readonly requests = inject(Requests);
   private readonly chats = inject(ChatStore);
   protected readonly messages = inject(MessageQueue);
-  protected readonly pins = inject(PinStore);
   private readonly layout = inject(LayoutStore);
   private readonly notifications = inject(Notifications);
-  private readonly host = inject(ElementRef);
   readonly task = input.required<ChatSubject>();
   /** The ID on its own: a state push replaces the Task object many times a second, and per-Task state must not reset with it. */
   private readonly taskId = computed(() => this.task().id);
@@ -650,10 +558,6 @@ export class Chat {
     const fence = p.text.includes('```') ? '~~~~' : '```';
     return `${p.name} (${p.lines} lines):\n${fence}\n${p.text}\n${fence}`;
   }
-  /** In the system browser: following it here would replace the app. */
-  protected openLink(url: string) {
-    this.requests.tell('openLink', { url });
-  }
   async send() {
     if (!this.canSend()) return;
     const typed = this.draft().trim();
@@ -678,76 +582,6 @@ export class Chat {
       return;
     }
     await this.messages.send(this.task().id, text, images);
-  }
-  // ---- side threads (inline): a read-only agent session answers questions about one message ----
-  readonly thOpen = computed(() => this.mine().threads);
-  readonly thDraft = computed(() => this.mine().questions);
-  protected readonly firstWords = firstWords;
-  readonly thMenu = computed(() => this.mine().threadMenu);
-  hasAnswer(sd: SideDto | null) {
-    return !!sd && sd.items.some((i) => i.kind === 'agent');
-  }
-  /** Pins every question and answer of a thread, as a short summary (the start of each answer) or whole. Pinned again, it replaces what was pinned before. */
-  exportThread(anchor: ChatItemDto, sd: SideDto, mode: 'short' | 'whole') {
-    const tid = this.task().id;
-    sd.items.forEach((m, i) => {
-      if (m.kind !== 'agent') return;
-      const q = [...sd.items.slice(0, i)].reverse().find((x) => x.kind === 'user')?.text ?? '';
-      const t = m.text.replace(/\s+/g, ' ').trim();
-      this.pins.pin(tid, {
-        id: anchor.id + ':' + m.id,
-        anchorId: anchor.id,
-        anchorText: anchor.text,
-        q,
-        a: mode === 'short' && t.length > 240 ? t.slice(0, 240) + '…' : mode === 'short' ? t : m.text,
-      });
-    });
-    this.keep({ threadMenu: null });
-  }
-  qCount(sd: SideDto) {
-    return sd.items.filter((i) => i.kind === 'user').length;
-  }
-  lastAnswer(sd: SideDto) {
-    return [...sd.items].reverse().find((i) => i.kind === 'agent')?.text ?? '…';
-  }
-  setTh(id: string, v: string, chatId = this.task().id) {
-    this.drafts.change(chatId, (d) => ({ questions: { ...d.questions, [id]: v } }));
-  }
-  openThread(id: string) {
-    this.keep({ threads: new Set(this.thOpen()).add(id) });
-    setTimeout(
-      () =>
-        (this.host.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.inl input').forEach((e) => {
-          if (!e.value) e.focus();
-        }),
-      0,
-    );
-  }
-  collapseThread(id: string) {
-    this.keep({ threads: new Set([...this.thOpen()].filter((x) => x !== id)) });
-  }
-  async discardThread(id: string) {
-    this.collapseThread(id);
-    await this.requests.run('sideClose', { taskId: this.task().id, anchorId: id });
-  }
-  async askThread(id: string) {
-    const text = (this.thDraft()[id] ?? '').trim();
-    if (!text) return;
-    const chatId = this.task().id;
-    this.setTh(id, '');
-    const r = await this.requests.run('sideAsk', { taskId: chatId, anchorId: id, text });
-    if (r === undefined) this.setTh(id, text, chatId); // refused (still answering, agent stopped): keep what was typed
-  }
-  pinAnswer(anchor: ChatItemDto, sd: SideDto, m: { id: string; text: string }) {
-    const key = anchor.id + ':' + m.id,
-      tid = this.task().id;
-    if (this.pins.isPinned(tid, key)) {
-      this.pins.unpin(tid, key);
-      return;
-    }
-    const at = sd.items.findIndex((i) => i.id === m.id);
-    const q = [...sd.items.slice(0, at)].reverse().find((i) => i.kind === 'user')?.text ?? '';
-    this.pins.pin(tid, { id: key, anchorId: anchor.id, anchorText: anchor.text, q, a: m.text });
   }
   cancel() {
     this.requests.tell('chatCancel', { taskId: this.task().id });

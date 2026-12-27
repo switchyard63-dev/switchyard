@@ -1,0 +1,71 @@
+@if (isOpen()) {
+  <div class="inl" role="group" [attr.aria-label]="about()">
+    @for (m of thread()?.items ?? []; track m.id) {
+      @if (m.kind === 'notice') {
+        <div class="mu">{{ m.text }}</div>
+      } @else {
+        <div class="rep">
+          <span class="who">{{ m.kind === 'user' ? 'You' : 'Agent' }}</span>
+          <div class="rbody">
+            @if (m.kind === 'agent') {
+              <sy-md [text]="m.text" (linkClicked)="openLink($event)" />
+            } @else {
+              {{ m.text }}
+            }
+          </div>
+          @if (m.kind === 'agent') {
+            <button
+              class="ghost pin"
+              (click)="togglePin(m)"
+              title="Add this question and answer to the main chat: it goes to the agent with your next message"
+            >
+              {{ pinned().has(pinId(m.id)) ? 'In main ✓' : '↥ Pin to main' }}
+            </button>
+          }
+        </div>
+      }
+    }
+    @if (answering()) {
+      <div class="mu"><span class="spin"></span> ⑂ answering…</div>
+    }
+    @if (thread()?.state === 'ERROR') {
+      <div class="bad">{{ thread()?.error }}</div>
+    }
+    <div class="rrow">
+      <input
+        #box
+        [attr.aria-label]="thread() ? 'Reply in thread' : 'Ask about this message'"
+        [placeholder]="thread() ? 'Reply in thread…' : 'Ask about this message…'"
+        [value]="question()"
+        (input)="type(box.value)"
+        (keydown.enter)="ask()"
+      />
+      @if (choosing()) {
+        <button #firstChoice class="out" title="Each question with the start of its answer" (click)="addAll('short')">
+          Short summary
+        </button>
+        <button class="out" title="Each question with its whole answer" (click)="addAll('whole')">Whole thread</button>
+      } @else {
+        <button
+          #addToMain
+          class="out"
+          [disabled]="!hasAnswer()"
+          title="Put this thread into the main chat as context for the agent (sent with your next message)"
+          (click)="choose()"
+        >
+          Add to main ▾
+        </button>
+      }
+      <button class="ghost" (click)="collapse()">Collapse</button>
+      <button class="ghost dng" title="Close this thread and its read-only agent session" (click)="discard()">
+        Discard
+      </button>
+    </div>
+  </div>
+} @else if (thread()) {
+  <button #summary class="sum" aria-expanded="false" (click)="open()">
+    <span class="br">⑂ {{ questionCount() }} question{{ questionCount() > 1 ? 's' : '' }}</span
+    >&ngsp;<span class="mu">Last: {{ lastAnswer() }}</span
+    >&ngsp;<span class="br">Expand</span>
+  </button>
+}

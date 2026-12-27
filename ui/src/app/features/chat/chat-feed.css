@@ -12,6 +12,9 @@
   flex-direction: column;
   gap: 10px;
 }
+.feed > * {
+  flex-shrink: 0;
+}
 .idle {
   margin: auto;
   text-align: center;
