@@ -81,6 +81,26 @@ describe('parseMd', () => {
     expect(only('| A | B | |---|---| | 1 | 2 | | 3 | 4 |')).toMatchObject({ k: 'table', rows: [[[{ v: '1' }], [{ v: '2' }]], [[{ v: '3' }], [{ v: '4' }]]] });
   });
 
+  it('reads a table whose separator cells have a single dash', () => {
+    expect(only('| A | B | C |\n| :-: | - | -: |\n| 1 | 2 | 3 |')).toMatchObject({ k: 'table', align: ['center', 'left', 'right'], rows: [[[{ v: '1' }], [{ v: '2' }], [{ v: '3' }]]] });
+    expect(only('| A |\n|:-:|\n| 1 |')).toMatchObject({ k: 'table', align: ['center'] });
+    expect(only('| A | B |\n-|-\n| 1 | 2 |')).toMatchObject({ k: 'table', align: ['left', 'left'] });
+  });
+
+  it.each([
+    ['a lone dash under it', '| note |\n-'],
+    ['a dash row with fewer cells', '| a | b |\n| - |'],
+    ['a dash row with more cells', '| a |\n| - | - |'],
+    ['a row of values and dashes', '| a | b |\n| - | 2 |'],
+    ['empty and dash cells on one line', '| a | | - |'],
+    ['a dash between empty cells on one line', '| a | | - | | b |'],
+    ['no pipe at the start', 'a | b\n- c | d'],
+  ])('leaves a line with pipes and %s as text', (_, raw) => expect(kinds(raw)).not.toContain('table'));
+
+  it('keeps a row with an empty cell before a dash in one piece', () => {
+    expect(only('| A | B | C |\n|---|---|---|\n| x | | - |')).toMatchObject({ k: 'table', rows: [[[{ v: 'x' }], [], [{ v: '-' }]]] });
+  });
+
   it('leaves a line with pipes but no table under it as text', () => expect(kinds('| not a table |')).toEqual(['p']));
 
   it('tells a rule from a list item, and joins quoted lines', () => {

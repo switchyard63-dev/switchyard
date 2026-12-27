@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { Store } from './store';
 import { Inline, parseMd } from './md';
 
-/** Renders an agent reply: headings, lists, task checkboxes, tables, quotes, code, and links with the site's icon that open in the browser. */
+/** Renders an agent reply: headings, lists, task checkboxes, tables, quotes, code, and links that open in the browser. Links share one bundled icon: fetching a site's own would tell others which hosts a chat mentions. */
 @Component({
   selector: 'sy-md',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,7 +40,7 @@ import { Inline, parseMd } from './md';
       @case ('b') { <b>{{ t.v }}</b> }
       @case ('i') { <i>{{ t.v }}</i> }
       @case ('s') { <s>{{ t.v }}</s> }
-      @case ('a') { <a class="md-a" [href]="t.href" [title]="t.href" (click)="open($event, t.href)"><img class="md-fav" [src]="icon(t.href)" alt="" width="14" height="14" (error)="hide($event)" />{{ t.v }}</a> }
+      @case ('a') { <a class="md-a" [href]="t.href" [title]="t.href" (click)="open($event, t.href)"><svg class="ic md-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>{{ t.v }}</a> }
       @default { {{ t.v }} }
     }
   }</ng-template>
@@ -50,10 +50,8 @@ export class MdView {
   private readonly store = inject(Store);
   readonly text = input.required<string>();
   readonly blocks = computed(() => parseMd(this.text()));
-  icon(href: string) { try { return 'https://www.google.com/s2/favicons?sz=32&domain=' + new URL(href).hostname; } catch { return ''; } }
   /** Short cells (a number, an id, "01, 02") must not wrap, or they break mid-word in a narrow column. */
   short(c: { v: string }[]) { return c.map((x) => x.v).join('').length <= 16; }
-  hide(e: Event) { (e.target as HTMLElement).style.display = 'none'; }
   open(e: Event, href: string) { e.preventDefault(); this.store.run('openLink', { url: href }); }
 }
 

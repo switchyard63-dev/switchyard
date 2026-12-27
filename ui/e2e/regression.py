@@ -21,13 +21,18 @@ socketserver.TCPServer.allow_reuse_address = True
 srv = socketserver.TCPServer(('127.0.0.1', 0), handler); threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{srv.server_address[1]}'
 
-failures, errors = [], []
+failures, errors, external = [], [], []
 def check(name, cond, detail=''):
     print(('ok   ' if cond else 'FAIL ') + name + (f'  [{detail}]' if detail and not cond else ''))
     if not cond: failures.append(name)
 
+def note_external(url):
+    # Only the server above, and data held in the page itself, are not "outside".
+    if not url.startswith((URL + '/', 'data:', 'blob:', 'about:')): external.append(url)
+
 def fresh(b, w=1500, h=900):
     pg = b.new_page(viewport={'width': w, 'height': h}); pg.on('pageerror', lambda e: errors.append(str(e)))
+    pg.context.on('request', lambda r: note_external(r.url)); pg.on('websocket', lambda ws: note_external(ws.url))
     pg.goto(URL); pg.wait_for_timeout(3800); return pg
 
 def set_tool_view(pg, name):
@@ -116,11 +121,16 @@ with sync_playwright() as p:
     check('documents mark who made each file', pg.locator('.doc .src.ag').count() == 2)
     pg.close()
 
-    # Agent replies render as real Markdown: checkboxes, tables, links with icons that open through the bridge.
+    # Agent replies render as real Markdown: checkboxes, tables, links with a bundled icon that open through the bridge.
     pg = fresh(b); open_task(pg, 'Order export'); pg.wait_for_timeout(1500)
     check('markdown table renders as a table', pg.locator('.amsg table.md-t tr').count() == 3, pg.locator('.amsg table.md-t tr').count())
     check('markdown task list shows checkboxes', pg.locator('.amsg .md-box').count() == 2 and pg.locator('.amsg .md-box.on').count() == 1)
-    check('markdown links are clickable and carry an icon', pg.locator('.amsg a.md-a').count() == 2 and pg.locator('.amsg a.md-a img.md-fav').count() == 2 and 'trolley.co.uk' in (pg.locator('.amsg a.md-a').first.get_attribute('href') or ''))
+    links = pg.locator('.amsg').get_by_role('link')
+    check('markdown links are clickable and carry an icon', links.count() == 2 and links.locator('svg').count() == 2 and links.locator('svg').first.bounding_box()['width'] == 14 and 'trolley.co.uk' in (links.first.get_attribute('href') or ''))
+    check('the link icon is hidden from screen readers', links.locator('svg[aria-hidden="true"]').count() == 2 and links.locator('img').count() == 0)
+    pg.evaluate("() => { const m = window.__mock, was = m.handle.bind(m); window.__opened = []; m.handle = (type, p) => { if (type === 'openLink') window.__opened.push(p.url); return was(type, p); }; }")
+    href = links.first.get_attribute('href'); links.first.click(); pg.wait_for_timeout(300)
+    check('a link is handed to the system browser and the app stays put', pg.evaluate('window.__opened') == [href] and pg.url.startswith(URL) and len(pg.context.pages) == 1, (pg.evaluate('window.__opened'), pg.url))
     check('no raw markdown characters are left', '](http' not in pg.locator('.amsg').nth(1).inner_text() and '|---' not in pg.locator('.amsg').nth(1).inner_text())
     check('each agent message has its own ask-in-thread button beside it', pg.locator('.amsg > .act button').count() == pg.locator('.amsg').count())
     pg.close()
@@ -646,7 +656,26 @@ with sync_playwright() as p:
     check('clicking elsewhere closes the list', pg.locator('.wsm-l').count() == 0)
     pg.close()
 
+    # Every screen once, so that the check on outside requests below covers all of them whatever the checks above happen to open.
+    pg = fresh(b)
+    for title in ('Board', 'Project stats', 'Reviews', 'Dashboard'):
+        pg.locator(f'nav.rail button[title^="{title}"]').click(); pg.wait_for_timeout(700)
+        check('tour: ' + title + ' opens', 'on' in (pg.locator(f'nav.rail button[title^="{title}"]').get_attribute('class') or ''))
+    for opener in ('New Workspace', 'New task', 'Add a repo to this Workspace', 'Repo instructions', 'Settings'):
+        pg.locator(f'button[title="{opener}"]').or_(pg.get_by_role('button', name=opener, exact=True)).first.click(); pg.wait_for_timeout(500)
+        check('tour: ' + opener + ' opens its dialog', pg.locator('.dlg').count() == 1, pg.locator('.dlg').count())
+        pg.locator('.dlg').get_by_role('button', name=re.compile('^(Cancel|Close)$')).last.click(); pg.wait_for_timeout(150)
+    pg.get_by_role('button', name='Ghost chat').first.click(); pg.wait_for_timeout(700)
+    check('tour: a ghost chat opens', pg.locator('textarea').count() == 1, pg.locator('textarea').count())
+    open_task(pg, 'Order export')
+    for tab in ('Progress', 'Changes', 'Review', 'Repos', 'Documents', 'Run', 'Models', 'Agents', 'Stats'):
+        t = pg.locator('.rt button').filter(has_text=re.compile(r'^\s*' + tab + r'\s*\d*(/\d+)?\s*$')).first
+        t.click(); pg.wait_for_timeout(700)
+        check('tour: the ' + tab + ' tab opens', 'on' in (t.get_attribute('class') or ''))
+    pg.close()
+
     b.close()
 
 check('no script errors on any page', not errors, errors[:2])
+check('no screen contacts an outside site', not external, sorted(set(external))[:5])
 print(f'\n{len(failures)} failed' if failures else '\nall passed'); sys.exit(1 if failures else 0)
