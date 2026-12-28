@@ -35,7 +35,8 @@ object ReadOnlyGuard {
             val parts = ArrayList<String>()
             for (part in p.replace('\\', '/').trimEnd('/').split('/')) {
                 when {
-                    part == "." -> {}
+                    // A doubled slash is one slash, except the two that start a Windows network path.
+                    part == "." || (part.isEmpty() && parts.size > 1) -> {}
                     part == ".." && parts.size > 1 -> parts.removeAt(parts.lastIndex)
                     else -> parts.add(part)
                 }

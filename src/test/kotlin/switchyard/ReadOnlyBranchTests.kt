@@ -228,6 +228,13 @@ class ReadOnlyBranchTests {
         assertEquals(false, blocked("$app/a.txt"))
     }
 
+    fun testADoubledSlashDoesNotHideAPathFromTheGuard() {
+        assertEquals(true, ReadOnlyGuard.inside("/r/app//../docs/guide.txt", "/r/docs", windows = false))
+        assertEquals(true, ReadOnlyGuard.inside("/r//docs/guide.txt", "/r/docs", windows = false))
+        assertEquals(true, ReadOnlyGuard.inside("//server/share/docs/a", "//server/share/docs", windows = true))
+        assertEquals(false, ReadOnlyGuard.inside("/server/share/docs/a", "//server/share/docs", windows = true))
+    }
+
     fun testARepoFolderThatHoldsAWritableWorktreeDoesNotBlockIt() {
         val source = switchyard.core.ReadOnlySource(Repo("outer", "outer", "/r/outer"), "/r/outer.switchyard/x.read-1", "main")
         assertEquals(listOf("/r/outer.switchyard/x.read-1"), listOf(source).protectedRoots(listOf("/r/outer/inner.switchyard/x")))

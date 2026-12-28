@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- A newly added repo starts new tasks from the remote's default branch (else main, else master), not from whatever was checked out. Branch lists put "origin/" only on branches that origin has.
+- A read-only repo can be read from a chosen branch: the task gets its own checkout of it, and your folder is not switched or touched. The task's Repos tab says what is being read.
 - The base branch of a repo already added can be changed, in Repo options (was "Repo instructions"). New tasks start from it; tasks you already have keep theirs.
 - Tasks no longer mix: a message you have not sent, its files, open menus and "Discard" stay with the task they belong to, and a slow reply never shows one task's files under another. Discard asks first, and names the task.
 - When the IDE cannot be reached, Switchyard says so and offers Retry. It used to show example tasks. If your tasks cannot be loaded, it says why.
