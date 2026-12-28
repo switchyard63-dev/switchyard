@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The base branch of a repo already added can be changed, in Repo options (was "Repo instructions"). New tasks start from it; tasks you already have keep theirs.
 - Tasks no longer mix: a message you have not sent, its files, open menus and "Discard" stay with the task they belong to, and a slow reply never shows one task's files under another. Discard asks first, and names the task.
 - When the IDE cannot be reached, Switchyard says so and offers Retry. It used to show example tasks. If your tasks cannot be loaded, it says why.
 - Privacy: links in agent replies no longer load site icons from Google, which told it the sites named in your chats.

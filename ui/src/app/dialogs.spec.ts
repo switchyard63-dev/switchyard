@@ -72,7 +72,7 @@ const dialogs = [
   { name: 'New Workspace', type: WorkspaceDialog, first: 'Name', cancel: 'Cancel' },
   { name: 'Add repo', type: RepoDialog, first: 'Folder path', cancel: 'Cancel' },
   { name: 'New task', type: NewTaskDialog, first: 'Ticket id or short name', cancel: 'Cancel' },
-  { name: 'Repo instructions', type: InstructionsDialog, first: 'api', cancel: 'Cancel' },
+  { name: 'Repo options', type: InstructionsDialog, first: 'api', cancel: 'Cancel' },
   { name: 'Settings', type: SettingsDialog, first: null, cancel: 'Close' },
 ];
 

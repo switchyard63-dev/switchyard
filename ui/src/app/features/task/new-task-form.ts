@@ -7,6 +7,7 @@ import { lateFailure } from '../../core/state/late-failure';
 import { Preferences } from '../../core/state/preferences';
 import { Requests } from '../../core/state/requests';
 import { TaskResource, taskResource } from '../../core/state/task-resource';
+import { branchLabel } from '../../shared/format/branch';
 import { filledIn } from '../../shared/ui/form';
 import { taskPlan } from './task-plan';
 
@@ -115,9 +116,8 @@ export class NewTaskForm {
     return all.filter((b) => b !== this.defaultBranch(repoId));
   }
 
-  /** A branch as the list shows it. It gets origin/ only if origin has it, which is not known until the repo has been read. */
   branchLabel(repoId: string, branch: string): string {
-    return this.branches()[repoId]?.value()?.onOrigin.includes(branch) ? 'origin/' + branch : branch;
+    return branchLabel(branch, this.branches()[repoId]?.value()?.onOrigin);
   }
 
   /** Why the list holds only the default branch, when it does. Empty once the others are in. */

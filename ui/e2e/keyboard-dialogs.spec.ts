@@ -32,7 +32,7 @@ const dialogs: DialogCase[] = [
     first: labelled('Folder path'),
     field: 'Name (optional)',
   },
-  { name: 'Repo instructions', opener: button('Repo instructions'), first: labelled('web-ui'), field: 'web-ui' },
+  { name: 'Repo options', opener: button('Repo options'), first: labelled('web-ui'), field: 'web-ui' },
   {
     name: 'Settings',
     opener: button('Settings'),
@@ -272,15 +272,15 @@ test('a push for review leaves the machine, so it needs its button: Enter in the
   expect(await asked()).toEqual([['reviewPush', { taskId: 't1', message: 'Sign in', squash: false }]]);
 });
 
-test('Enter in Repo instructions starts a new line', async ({ page }) => {
+test('Enter in Repo options starts a new line', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Repo instructions', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Repo options', exact: true }).first().click();
   const text = page.getByLabel('web-ui', { exact: true });
   await text.fill('Be terse.');
   await text.press('End');
   await text.press('Enter');
   await expect(text).toHaveValue('Be terse.\n');
-  await expect(page.getByRole('dialog', { name: 'Repo instructions' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Repo options' })).toBeVisible();
 });
 
 /** The live texts in the tree that Chrome gives to screen readers. What an open dialog cuts off is not in it. */

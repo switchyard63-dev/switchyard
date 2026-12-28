@@ -21,7 +21,17 @@ describe('InstructionsDialog', () => {
       activeWorkspaceId: 'w1',
       workspaces: [{ id: 'w1', name: 'Shop', repos: [repo('r1', 'api'), repo('r2', 'web')] }],
     });
-    bridge = new FakeBridge().answer('getState', state).answer('setRepoInstructions', null);
+    bridge = new FakeBridge()
+      .answer('getState', state)
+      .answer('setRepoInstructions', null)
+      .answer('setRepoBase', null)
+      .answer('repoBranches', {
+        branches: ['main', 'develop', 'spike'],
+        default: 'develop',
+        onOrigin: ['main', 'develop'],
+        empty: false,
+        files: 0,
+      });
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     dialogs = TestBed.inject(Dialogs);
     TestBed.inject(AppStore).receive(state);
@@ -140,5 +150,52 @@ describe('InstructionsDialog', () => {
     await new Promise((done) => setTimeout(done));
     expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('Could not save api: Disk is full');
     expect(dialogs.current()).toBe('settings');
+  });
+
+  const base = () => getByRole<HTMLSelectElement>(page, 'combobox', { name: 'Base branch' });
+  const offered = () => [...base().options].map((o) => o.text.trim());
+  async function choose(name: string, branch: string): Promise<void> {
+    await pick(name);
+    base().value = branch;
+    base().dispatchEvent(new Event('input'));
+    base().dispatchEvent(new Event('change'));
+    await settle(fixture);
+  }
+
+  it('shows the saved base branch of the repo and what else it could be', () => {
+    expect(bridge.callsTo('repoBranches')).toEqual([{ workspaceId: 'w1', repoId: 'r1' }]);
+    expect(base().value).toBe('develop');
+    expect(offered()).toEqual(['origin/develop', 'origin/main', 'spike']);
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it('keeps the saved branch and says so while the others cannot be read', async () => {
+    bridge.refuse('repoBranches', 'git is not there');
+    await pick('web');
+    expect(base().value).toBe('develop');
+    expect(offered()).toEqual(['develop', 'Branches could not be read']);
+  });
+
+  it('saves a changed base branch without sending the instructions', async () => {
+    await choose('web', 'main');
+    await save();
+    expect(bridge.callsTo('setRepoBase')).toEqual([{ workspaceId: 'w1', repoId: 'r2', branch: 'main' }]);
+    expect(sentTo()).toEqual([]);
+    expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('Repo options saved.');
+    expect(dialogs.current()).toBeNull();
+  });
+
+  it('after a refused base branch, sends only that again', async () => {
+    bridge.refuse('setRepoBase', "api has no branch called 'main'.");
+    await write('api', 'Be terse.');
+    await choose('api', 'main');
+    await save();
+    expect(getByRole(page, 'alert').textContent).toContain("Could not save api: api has no branch called 'main'.");
+    expect(base().value).toBe('main');
+    bridge.answer('setRepoBase', null);
+    await save();
+    expect(sentTo()).toEqual(['r1']);
+    expect(bridge.callsTo('setRepoBase')).toHaveLength(2);
+    expect(dialogs.current()).toBeNull();
   });
 });

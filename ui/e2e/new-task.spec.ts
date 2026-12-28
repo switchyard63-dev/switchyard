@@ -54,3 +54,18 @@ test('a repo without commits says so only when it is chosen, and gets its first 
     { path: 'r9', includeFiles: false, prepare: true },
   ]);
 });
+
+test('a base branch saved in Repo options is the one New task starts from', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Repo options', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'Repo options' });
+  await settings.getByLabel('Base branch').selectOption('release/2.4');
+  await settings.getByRole('button', { name: 'Save' }).click();
+  await expect(settings).toBeHidden();
+
+  await page.getByRole('button', { name: 'New task', exact: true }).click();
+  const task = page.getByRole('dialog', { name: 'New task' });
+  await task.getByRole('radiogroup', { name: 'Use of web-ui' }).getByRole('radio', { name: 'Edit' }).click();
+  await expect(task.getByLabel('Base branch for web-ui')).toHaveValue('');
+  await expect(task.getByLabel('Base branch for web-ui').locator('option').first()).toHaveText('origin/release/2.4');
+});

@@ -80,7 +80,7 @@ export const screens: Screen[] = [
   dialog('new task dialog', 'New task', 'New task'),
   dialog('add repo dialog', 'Add a repo to this Workspace', 'Add repo'),
   dialog('new workspace dialog', 'New Workspace', 'New Workspace'),
-  dialog('repo instructions dialog', 'Repo instructions', 'Repo instructions'),
+  dialog('repo options dialog', 'Repo options', 'Repo options'),
   {
     name: 'unsaved changes question',
     open: async (page) => {

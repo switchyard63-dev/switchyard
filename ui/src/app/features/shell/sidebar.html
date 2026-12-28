@@ -62,10 +62,10 @@
     <button
       class="instr-link"
       [disabled]="!app.workspace()?.repos?.length"
-      title="Standing instructions the agent gets for each repo"
+      title="The base branch and the standing instructions of each repo"
       (click)="dialogs.openInstructions()"
     >
-      Repo instructions
+      Repo options
     </button>
   </div>
   <sy-task-list />
