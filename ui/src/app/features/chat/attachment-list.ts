@@ -18,7 +18,7 @@ import { DraftPaste, DraftStore } from '../../core/state/draft-store';
               </button>
             </div>
             @if (draft().peek === p.id) {
-              <pre class="pbody">{{ p.text }}</pre>
+              <pre class="pbody" tabindex="0" role="region" [attr.aria-label]="p.name">{{ p.text }}</pre>
             }
           </li>
         }

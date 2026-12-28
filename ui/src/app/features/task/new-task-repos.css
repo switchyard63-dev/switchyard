@@ -1,0 +1,62 @@
+:host {
+  display: block;
+}
+.k {
+  margin: 16px 0 6px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.nt-repos {
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.nt-repo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--bd);
+}
+.nt-repo:last-child {
+  border-bottom: 0;
+}
+.nt-repo .nm {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.nt-repo .nm .mu {
+  font-size: 11px;
+}
+.nt-repo.off .nm b {
+  color: var(--mfg);
+  font-weight: 400;
+}
+.nt-start {
+  padding: 2px 8px;
+  color: var(--mfg);
+  font-size: 11.5px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+}
+.nt-start[aria-pressed='true'] {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.nt-base {
+  height: 26px;
+  font-size: 12px;
+  max-width: 170px;
+}
+.nt-empty {
+  margin: -2px 0 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--warn);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  font-size: 12.5px;
+  line-height: 1.5;
+}

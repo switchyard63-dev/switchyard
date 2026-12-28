@@ -227,14 +227,47 @@ const more: Screen[] = [
     },
   },
   {
+    name: 'problems beside fields',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Add repo' }).click();
+      await page.getByRole('radio', { name: 'New project' }).click();
+      await page.getByRole('button', { name: 'Create project' }).click();
+      await expect(page.locator('dialog[open]').getByRole('alert')).toHaveCount(2);
+    },
+  },
+  {
+    name: 'new task, filled in with problems',
+    open: async (page) => {
+      await refuse(page, 'planTask', 'The branch name is taken');
+      await page.getByRole('button', { name: 'New task', exact: true }).first().click();
+      const dialog = page.getByRole('dialog', { name: 'New task' });
+      await dialog.getByRole('switch', { name: 'Database access' }).click();
+      await dialog.getByLabel('Ticket id or short name').fill('TB-9');
+      await dialog.getByRole('radio', { name: 'Edit', exact: true }).first().click();
+      await expect(dialog.getByText('The branch name is taken')).toBeVisible();
+      await dialog.getByLabel('Ticket id or short name').fill('');
+      await dialog.getByRole('button', { name: /^Create and start/ }).click();
+      await expect(dialog.getByText('Enter a ticket id or a short name.')).toBeVisible();
+    },
+  },
+  {
+    name: 'run settings with a problem',
+    open: async (page) => {
+      await openTask(page);
+      await page.getByRole('tab', { name: /^Run/ }).click();
+      await page.getByLabel('Browser address').first().fill('localhost');
+      await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+      await expect(page.getByText('The address must start with http:// or https://.')).toBeVisible();
+    },
+  },
+  {
     name: 'errors on screen',
     open: async (page) => {
       await refuse(page, 'pickFolder', 'The folder picker could not open');
-      await refuse(page, 'createWorkspace', 'The registry file is locked');
-      await page.getByTitle('New Workspace', { exact: true }).click();
-      await page.getByLabel('Name', { exact: true }).fill('Shop');
-      await page.getByRole('button', { name: 'Create', exact: true }).click();
-      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await refuse(page, 'hooksInstall', 'The settings file is locked');
+      await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+      await page.getByRole('button', { name: 'Enable status hooks' }).click();
+      await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Close', exact: true }).click();
       await page.getByRole('button', { name: 'Add repo' }).click();
       await page.locator('dialog[open]').getByRole('button', { name: 'Browse…' }).click();
       await expect(page.locator('dialog[open]').getByRole('button', { name: /^Dismiss: / })).toHaveCount(2);

@@ -1,17 +1,26 @@
-import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output, viewChild } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
+import { Bridge } from '../../core/backend/bridge';
 import { TaskDto } from '../../core/models/task';
+import { lateFailure } from '../../core/state/late-failure';
 import { Navigation } from '../../core/state/navigation';
+import { Notifications } from '../../core/state/notifications';
 import { Requests } from '../../core/state/requests';
 import { TaskStatuses } from '../../core/state/task-statuses';
 import { PaneMenu } from './pane-menu';
 import { RunSettings } from './run-settings';
 import { StatusDot } from '../../shared/ui/status-dot';
+import { Field, FieldControl } from '../../shared/ui/field';
+import { Form, SendResult, filledIn, webAddress } from '../../shared/ui/form';
 import { Badge } from '../../shared/ui/badge';
+
+/** Where most dev servers of a front end are. */
+const DESIGN_PAGE = 'http://localhost:4200';
 
 /** The bar above a Task's chat: what the Task is, how it stands, and what can be done with it as a whole. */
 @Component({
   selector: 'sy-task-header',
-  imports: [Badge, PaneMenu, StatusDot],
+  imports: [Badge, Field, FieldControl, Form, FormField, PaneMenu, StatusDot],
   templateUrl: './task-header.html',
   styleUrl: './task-header.css',
 })
@@ -28,6 +37,9 @@ export class TaskHeader {
   protected readonly statuses = inject(TaskStatuses);
   protected readonly runs = inject(RunSettings);
   private readonly requests = inject(Requests);
+  private readonly bridge = inject(Bridge);
+  private readonly notifications = inject(Notifications);
+  private readonly failed = lateFailure();
 
   protected readonly runRepo = computed(() => this.runs.mainRepo(this.task()));
   protected readonly runHint = computed(() => {
@@ -39,8 +51,16 @@ export class TaskHeader {
   });
 
   private readonly taskId = computed(() => this.task().id);
-  /** The page to open in Design Mode. While it is empty its box is hidden. */
-  protected readonly designUrl = linkedSignal({ source: this.taskId, computation: () => '' });
+  /** Whether the address of the page to open in Design Mode is asked for. */
+  protected readonly designing = linkedSignal({ source: this.taskId, computation: () => false });
+  protected readonly page = form(
+    linkedSignal({ source: this.taskId, computation: () => ({ url: DESIGN_PAGE }) }),
+    (p) => {
+      filledIn(p.url, 'Enter the address of the page to open.');
+      webAddress(p.url);
+    },
+  );
+  private readonly pageForm = viewChild(Form);
 
   protected openInChat(): void {
     this.requests.tell('chatOpen', { taskId: this.task().id, fresh: false });
@@ -50,10 +70,21 @@ export class TaskHeader {
     this.requests.tell('openTask', { taskId: this.task().id, mode: 'auto' });
   }
 
+  /** Asks for the address first, then opens it. */
   protected design(): void {
-    const url = this.designUrl();
-    if (!url) return this.designUrl.set('http://localhost:4200');
-    this.requests.tell('designOpen', { taskId: this.task().id, url });
-    this.designUrl.set('');
+    if (this.designing()) return this.pageForm()?.submit();
+    this.page().value.set({ url: DESIGN_PAGE });
+    this.designing.set(true);
   }
+
+  protected readonly openPage = async (): Promise<SendResult> => {
+    const taskId = this.taskId();
+    try {
+      await this.bridge.call('designOpen', { taskId, url: this.page.url().value().trim() });
+      if (this.taskId() === taskId) this.designing.set(false);
+    } catch (e) {
+      if (this.taskId() === taskId) return this.failed(e, this.page.url);
+      this.notifications.error((e as Error).message);
+    }
+  };
 }

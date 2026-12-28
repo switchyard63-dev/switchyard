@@ -14,7 +14,6 @@
     "test:browser": "node e2e/python.mjs regression.py plugin_build.py picker.py",
     "test:keyboard": "tsc -p e2e && playwright test -c e2e keyboard pages",
     "test:axe": "tsc -p e2e && playwright test -c e2e axe",
-    "test:axe:shrink": "playwright test -c e2e axe --update-snapshots --workers=1",
     "test:contrast": "playwright test -c e2e contrast focus styles",
     "ci:local": "npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run build:mock && npm run test:browser && npm run test:keyboard && npm run test:axe && npm run test:contrast"
   },
@@ -24,6 +23,7 @@
     "@angular/common": "^22.3.4",
     "@angular/compiler": "^22.3.4",
     "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
     "@angular/platform-browser": "^22.3.4",
     "@angular/router": "^22.3.4",
     "rxjs": "^7.8.0",

@@ -85,8 +85,10 @@ export interface MenuChoice {
     .small {
       padding: 0;
       border: 0;
-      width: 16px;
-      height: 16px;
+      /* Easy to hit, but it takes hardly more room than the sign. */
+      width: 24px;
+      height: 24px;
+      margin: -4px -3px;
       justify-content: center;
       border-radius: 4px;
       line-height: 1;

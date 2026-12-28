@@ -1,13 +1,17 @@
 import { Component, computed, OnChanges, inject, input } from '@angular/core';
+import { FormField } from '@angular/forms/signals';
 import { TaskRepoDto } from '../../core/models/task';
 import { Requests } from '../../core/state/requests';
-import { RunCommands, RunSettings } from './run-settings';
+import { RunSettings } from './run-settings';
+import { lateFailure } from '../../core/state/late-failure';
+import { Field, FieldControl, FormProblems } from '../../shared/ui/field';
+import { Form, SendResult } from '../../shared/ui/form';
 import { StatusDot } from '../../shared/ui/status-dot';
 
 /** One repo in the Run tab: its commands, and the buttons that start and stop it. */
 @Component({
   selector: 'sy-run-repo',
-  imports: [StatusDot],
+  imports: [Field, FieldControl, Form, FormField, FormProblems, StatusDot],
   templateUrl: './run-repo.html',
   styleUrl: './run-repo.css',
 })
@@ -18,7 +22,11 @@ export class RunRepo implements OnChanges {
   protected readonly settings = inject(RunSettings);
   private readonly requests = inject(Requests);
 
-  protected readonly commands = computed(() => this.settings.current(this.repo().repoId));
+  protected readonly commands = computed(() => this.settings.form(this.repo().repoId));
+  protected readonly save = () => this.sending(this.settings.save(this.repo().repoId));
+  protected readonly start = () => this.sending(this.settings.start(this.taskId(), this.repo().repoId));
+  protected readonly startWithSetup = () => this.sending(this.settings.start(this.taskId(), this.repo().repoId, true));
+  private readonly failed = lateFailure();
   protected readonly status = computed(() => {
     const { merged, running, runUrl } = this.repo();
     if (merged) return 'merged';
@@ -31,9 +39,12 @@ export class RunRepo implements OnChanges {
     if (!this.repo().merged) void this.settings.fillIn(this.taskId(), this.repo().repoId); // shows its own error
   }
 
-  /** The same repo can be on screen in two panes. */
-  protected id(field: keyof RunCommands): string {
-    return ['run', field, this.taskId(), this.repo().repoId].join('-');
+  private async sending(work: Promise<void>): Promise<SendResult> {
+    try {
+      await work;
+    } catch (e) {
+      return this.failed(e);
+    }
   }
 
   /** At least three lines, so that the hint can be read, and always one to spare. */

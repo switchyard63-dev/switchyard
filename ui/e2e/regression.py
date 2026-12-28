@@ -212,7 +212,8 @@ with sync_playwright() as p:
     pg = fresh(b); open_task(pg, 'Add login'); pg.get_by_role('button', name='Run').first.click(); pg.wait_for_timeout(300)
     pg.locator('.rn-ta').nth(1).fill('ng serve'); pg.get_by_role('button', name='Save').first.click(); pg.wait_for_timeout(300)
     pg.get_by_role('button', name='Start').first.click(); pg.wait_for_timeout(500)
-    addr = pg.locator('.rn input[placeholder^="for example http"]').first.input_value()
+    # In grey: it is not a setting, so it is not saved.
+    addr = pg.locator('.rn').first.get_by_label('Browser address').get_attribute('placeholder')
     check('a running command with no saved address shows its live address', addr.startswith('http://localhost:'), addr)
     pg.close()
 
@@ -320,7 +321,7 @@ with sync_playwright() as p:
 
     # Run: a "set up once" box and several run-every-time commands, each in its own labelled box.
     pg = fresh(b); open_task(pg, 'Add login'); pg.get_by_role('button', name='Run').first.click(); pg.wait_for_timeout(600)
-    labels = pg.locator('.rn-l').first.evaluate("e => [...e.parentElement.querySelectorAll('.rn-l')].map(x => x.textContent)")
+    labels = pg.locator('.rn').first.locator('label').all_inner_texts()
     check('the run card has labelled Set up once, Run every time and Browser address boxes', len(labels) >= 3 and 'Set up once' in labels[0] and 'Run every time' in labels[1] and 'Browser address' in labels[2], labels)
     check('both command boxes start at least three lines tall so the hint is readable', pg.locator('.rn-ta').nth(0).evaluate('e => e.rows') >= 3 and pg.locator('.rn-ta').nth(1).evaluate('e => e.rows') >= 3 and pg.locator('.rn-ta').nth(0).bounding_box()['height'] >= 50, str(pg.locator('.rn-ta').nth(0).bounding_box()))
     check('the commands boxes are multi-line', pg.locator('.rn-ta').count() >= 2 and pg.locator('.rn-ta').nth(1).evaluate('e => e.tagName') == 'TEXTAREA')
@@ -445,9 +446,10 @@ with sync_playwright() as p:
     check('a folder that does not exist says so', 'does not exist' in dlg.locator('.err').inner_text())
     dlg.get_by_role('radio', name='New project').click(); pg.wait_for_timeout(150)
     create = dlg.get_by_role('button', name='Create project')
-    check('New project needs a name and a folder first', create.is_disabled())
+    create.click(); pg.wait_for_timeout(150)
+    check('New project needs a name and a folder first', dlg.get_by_role('alert').all_inner_texts() == ['Give the project a name.', 'Choose the folder to create it in.'])
     dlg.get_by_placeholder('my-new-app').fill('my-app'); dlg.get_by_placeholder(re.compile('Parent folder')).fill('C:\\Projects')
-    check('it shows exactly where the project will be made', dlg.locator('.mono').first.inner_text() == 'C:\\Projects\\my-app' and create.is_enabled())
+    check('it shows exactly where the project will be made', dlg.locator('.mono').first.inner_text() == 'C:\\Projects\\my-app' and not dlg.get_by_role('alert').count())
     dlg.get_by_placeholder('my-new-app').fill('bad/name'); create.click(); pg.wait_for_timeout(300)
     check('a bad project name is refused with a reason', 'cannot contain' in dlg.locator('.err').inner_text() and pg.locator('dialog[open]').count() == 1)
     dlg.get_by_placeholder('my-new-app').fill('my-app'); create.click(); pg.wait_for_timeout(400)
@@ -486,9 +488,10 @@ with sync_playwright() as p:
     check('picking a repo with no commits shows why it cannot start', note.count() == 1 and 'admin-portal has no commits yet' in note.inner_text())
     check('it offers a first commit with or without the files', note.get_by_role('button', name='Make first commit with its 4 files').count() == 1 and note.get_by_role('button', name='Make an empty first commit').count() == 1)
     pg.get_by_placeholder('TB-101').fill('TB-9')
-    check('Create stays off until that is fixed', pg.get_by_role('button', name=re.compile('^Create and start')).is_disabled())
+    pg.get_by_role('button', name=re.compile('^Create and start')).click(); pg.wait_for_timeout(150)
+    check('Create says what has to be fixed first', pg.get_by_role('alert').filter(has_text='admin-portal needs a first commit').count() == 1 and pg.locator('dialog[open]').count() == 1)
     note.get_by_role('button', name='Make an empty first commit').click(); pg.wait_for_timeout(500)
-    check('after the first commit the notice goes and Create is available', pg.locator('.nt-empty').count() == 0 and pg.get_by_role('button', name=re.compile('^Create and start')).is_enabled())
+    check('after the first commit the notice goes and nothing is in the way of Create', pg.locator('.nt-empty').count() == 0 and pg.locator('dialog[open]').get_by_role('alert').count() == 0)
     check('the first commit was asked for on that repo, without files', pg.evaluate("window.__mock.prepared").pop() == {'path': 'r9', 'includeFiles': False, 'prepare': True})
     pg.close()
 

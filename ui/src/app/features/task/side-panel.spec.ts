@@ -289,4 +289,41 @@ describe('The side panel', () => {
     await press('Open page');
     expect(bridge.callsTo('designOpen')).toEqual([{ taskId: 't2', url: 'http://localhost:4200' }]);
   });
+
+  describe('the page for Design Mode', () => {
+    const address = () => getByRole<HTMLInputElement>(page, 'textbox', { name: 'Page URL' });
+    async function open(url: string): Promise<void> {
+      address().value = url;
+      address().dispatchEvent(new Event('input'));
+      await press('Open page');
+    }
+    beforeEach(async () => {
+      bridge.answer('designOpen', null);
+      await show();
+      await press('Design Mode');
+    });
+
+    it('is opened, and its box goes', async () => {
+      await open('https://shop.test/orders');
+      expect(bridge.callsTo('designOpen')).toEqual([{ taskId: 't1', url: 'https://shop.test/orders' }]);
+      expect(queryByRole(page, 'textbox', { name: 'Page URL' })).toBeNull();
+    });
+
+    it.each([
+      { url: '', why: 'Enter the address of the page to open.' },
+      { url: 'shop.test', why: 'The address must start with http:// or https://.' },
+    ])('is not opened for "$url"', async ({ url, why }) => {
+      await open(url);
+      expect(getByRole(page, 'alert').textContent?.trim()).toBe(why);
+      expect(address().getAttribute('aria-describedby')).toBe(getByRole(page, 'alert').id);
+      expect(bridge.callsTo('designOpen')).toEqual([]);
+    });
+
+    it('stays to be corrected when it cannot be opened', async () => {
+      bridge.refuse('designOpen', 'Unknown Task');
+      await open('https://shop.test');
+      expect(getByRole(page, 'alert').textContent?.trim()).toBe('Unknown Task');
+      expect(address().value).toBe('https://shop.test');
+    });
+  });
 });

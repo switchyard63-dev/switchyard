@@ -39,7 +39,7 @@ import { messageParts } from './message-parts';
             <button class="ghost" (click)="toggle(b.key)">{{ isOpen(b.key) ? 'Collapse' : 'Expand' }}</button>
           </div>
           @if (isOpen(b.key)) {
-            <pre class="pbody">{{ b.body }}</pre>
+            <pre class="pbody" tabindex="0" role="region" [attr.aria-label]="b.name">{{ b.body }}</pre>
           }
         </div>
       }

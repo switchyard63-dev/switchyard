@@ -5,6 +5,7 @@ import { aChat, aRepo, aTask, aTaskRepo, anAppState } from '../../../testing/fix
 import { Bridge } from '../../core/backend/bridge';
 import { TaskDto, TaskRepoDto } from '../../core/models/task';
 import { RepoDto } from '../../core/models/workspace';
+import { Notifications } from '../../core/state/notifications';
 import { LayoutStore } from '../../core/state/layout-store';
 import { TaskView } from './task-view';
 
@@ -180,6 +181,50 @@ describe('Running a Task', () => {
       expect(bridge.callsTo('runRepo')).toEqual([]);
       expect(command().value).toBe('npm run dev');
       expect(button('Save')).toBeTruthy();
+      expect(getByRole(page, 'alert').textContent?.trim()).toBe('The registry is locked');
+
+      bridge.answer('setRepoRun', anAppState());
+      await press('Start');
+      expect(bridge.callsTo('runRepo')).toHaveLength(1);
+    });
+
+    it('says so in a message when Run in the header cannot save them', async () => {
+      await show([saved()]);
+      await openTab('Run');
+      await type(command(), 'npm run dev');
+      await openTab('Repos');
+      bridge.refuse('setRepoRun', 'The registry is locked');
+      await press('Run');
+      expect(bridge.callsTo('runRepo')).toEqual([]);
+      expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('The registry is locked');
+    });
+
+    it.each(['Save', 'Start'])('does not take an address that is not one, on %s', async (go) => {
+      await show([saved()]);
+      await openTab('Run');
+      const address = box(/^Browser address/);
+      await type(address, 'localhost:4200');
+      await press(go);
+      const problem = getByRole(page, 'alert');
+      expect(problem.textContent?.trim()).toBe('The address must start with http:// or https://.');
+      expect(address.getAttribute('aria-describedby')?.split(' ')).toContain(problem.id);
+      expect(bridge.callsTo('setRepoRun')).toEqual([]);
+      expect(bridge.callsTo('runRepo')).toEqual([]);
+    });
+
+    it('shows them as the plugin tidied them', async () => {
+      await show([saved()]);
+      await openTab('Run');
+      bridge.answer('setRepoRun', () => {
+        repos = [saved({ runCommand: 'npm ci\nnpm start' })];
+        const state = anAppState({ activeWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'Shop', repos }] });
+        bridge.send('state', state);
+        return state;
+      });
+      await type(command(), 'npm ci; npm start');
+      await press('Save');
+      expect(command().value).toBe('npm ci\nnpm start');
+      expect(queryByRole(page, 'button', { name: 'Save' })).toBeNull();
     });
 
     it('keeps what is typed while the rest is being saved', async () => {

@@ -28,6 +28,9 @@ h1 {
   align-items: center;
   padding: 8px 28px;
 }
-input {
+sy-field {
   flex: 1;
+}
+input {
+  width: 100%;
 }

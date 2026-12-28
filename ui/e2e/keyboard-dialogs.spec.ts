@@ -149,10 +149,10 @@ test('a message shows above an open dialog', async ({ page }) => {
 
 test('an error in a dialog can be heard, reached and dismissed, and outlives the dialog', async ({ page }) => {
   await page.goto('/');
-  await refuse(page, 'setSettings', 'The settings file is locked');
+  await refuse(page, 'hooksInstall', 'The settings file is locked');
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
-  const save = page.getByRole('button', { name: 'Save', exact: true }).first();
-  await save.press('Enter');
+  const enable = page.getByRole('button', { name: 'Enable status hooks', exact: true });
+  await enable.press('Enter');
   // By role, Playwright too finds only what is not cut off from screen readers.
   await expect(page.getByRole('alert')).toHaveText('The settings file is locked');
   await expect.poll(() => heard(page)).toContain('alert: The settings file is locked');
@@ -162,12 +162,108 @@ test('an error in a dialog can be heard, reached and dismissed, and outlives the
   await expect(dismiss).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 
-  await save.press('Enter');
+  await enable.press('Enter');
   await expect(dismiss).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await dismiss.click();
   await expect(dismiss).toHaveCount(0);
+});
+
+test('Enter sends a form, and what is wrong is said beside the field', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('New Workspace', { exact: true }).click();
+  const name = page.getByLabel('Name', { exact: true });
+  await name.press('Enter');
+  await expect(name).toHaveAccessibleDescription('Give the Workspace a name.');
+  await expect(name).toBeFocused();
+  await expect.poll(() => heard(page)).toContain('alert: Give the Workspace a name.');
+
+  await refuse(page, 'createWorkspace', 'The registry file is locked');
+  await name.fill('Shop');
+  await name.press('Enter');
+  await expect(name).toHaveAccessibleDescription('The registry file is locked');
+  await expect(name).toBeFocused();
+});
+
+test('Enter in Add repo adds the folder, after the question about git', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add repo' }).first().click();
+  const path = page.getByLabel('Folder path', { exact: true });
+  await path.fill('C:/src/nogit-app');
+  await path.press('Enter');
+  await expect(page.getByRole('button', { name: 'Create repository and add' })).toBeVisible();
+  await path.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('Enter in Settings saves the command it is pressed in', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  const address = page.getByLabel(/^WebStorm MCP server URL/);
+  await address.fill('localhost');
+  await address.press('Enter');
+  await expect(address).toHaveAccessibleDescription('The address must start with http:// or https://.');
+  const terminal = page.getByLabel('Claude Code terminal command');
+  await terminal.press('Enter');
+  await expect(page.getByRole('group', { name: 'Messages' })).toHaveText('Saved.');
+});
+
+test('a new Task is planned while typing, and Enter creates it once it is complete', async ({ page }) => {
+  await page.goto('/');
+  await refuse(page, 'createTask', 'The branch already exists');
+  await page.getByRole('button', { name: 'New task', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'New task' });
+  const ticket = dialog.getByLabel('Ticket id or short name');
+  await ticket.fill('TB-9');
+  await ticket.press('Enter');
+  await expect(dialog.getByRole('group', { name: 'Repos' })).toHaveAccessibleDescription(
+    'Choose Edit for at least one repo.',
+  );
+  const use = dialog.getByRole('radiogroup').nth(1);
+  await expect(use.getByRole('radio', { name: 'Skip' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(use.getByRole('radio', { name: 'Edit' })).toBeChecked();
+  await dialog.getByLabel('Title (becomes the branch name)').pressSequentially('Add export');
+  await expect(dialog.locator('pre')).toContainText('Add-export');
+
+  await dialog.getByRole('switch', { name: 'Database access' }).press('Space');
+  await dialog.getByLabel('Data source name in WebStorm (optional)').press('Enter');
+  await expect(dialog.getByRole('alert').filter({ hasText: 'The branch already exists' })).toBeVisible();
+});
+
+test('Enter pushes for review, but in a box with several lines starts a new one', async ({ page }) => {
+  await page.goto('/');
+  await openTask(page);
+  await page.getByRole('tab', { name: /^Run/ }).click();
+  const commands = page.getByLabel('Run every time').first();
+  await commands.fill('npm start');
+  await commands.press('End');
+  await commands.press('Enter');
+  await expect(commands).toHaveValue('npm start\n');
+  await page.getByLabel('Browser address').first().press('Enter');
+  await expect(page.getByRole('group', { name: 'Messages' })).toHaveText('Run settings saved.');
+
+  await page.getByRole('button', { name: 'Reviews' }).first().click();
+  const task = page.getByRole('article').filter({ hasText: 'Add login' });
+  const message = task.getByLabel('Commit message and merge request title');
+  await message.fill('');
+  await message.press('Enter');
+  await expect(message).toHaveAccessibleDescription('Write a commit message.');
+  await message.fill('Sign in');
+  await message.press('Enter');
+  await expect(task.getByRole('button', { name: 'Push again' })).toBeVisible();
+});
+
+test('Enter in Repo instructions starts a new line', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Repo instructions', exact: true }).first().click();
+  const text = page.getByLabel('web-ui', { exact: true });
+  await text.fill('Be terse.');
+  await text.press('End');
+  await text.press('Enter');
+  await expect(text).toHaveValue('Be terse.\n');
+  await expect(page.getByRole('dialog', { name: 'Repo instructions' })).toBeVisible();
 });
 
 /** The live texts in the tree that Chrome gives to screen readers. What an open dialog cuts off is not in it. */

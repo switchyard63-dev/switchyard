@@ -10,7 +10,7 @@
       <button
         class="out"
         [title]="runHint()"
-        (click)="r.running ? runs.stop(t.id, r.repoId) : runs.start(t.id, r.repoId)"
+        (click)="r.running ? runs.stop(t.id, r.repoId) : runs.startFromAfar(t.id, r.repoId)"
       >
         {{ r.running ? 'Stop run' : 'Run' }}
       </button>
@@ -28,7 +28,7 @@
         Open in terminal
       </button>
     }
-    <button class="out" (click)="design()">{{ designUrl() ? 'Open page' : 'Design Mode' }}</button>
+    <button class="out" (click)="design()">{{ designing() ? 'Open page' : 'Design Mode' }}</button>
     <button
       class="pri"
       title="Review the changes and push them for a merge request"
@@ -47,15 +47,11 @@
     <sy-pane-menu [task]="t" />
   }
 </div>
-@if (designUrl()) {
-  <div class="page">
-    <input
-      #page
-      aria-label="Page URL"
-      placeholder="Page URL"
-      [value]="designUrl()"
-      (input)="designUrl.set(page.value)"
-    />
-    <button class="ghost" title="Cancel" (click)="designUrl.set('')">Cancel</button>
-  </div>
+@if (designing()) {
+  <form class="page" [syForm]="page" [send]="openPage">
+    <sy-field look="bare" label="Page URL">
+      <input syControl placeholder="Page URL" [formField]="page.url" />
+    </sy-field>
+    <button type="button" class="ghost" title="Cancel" (click)="designing.set(false)">Cancel</button>
+  </form>
 }

@@ -1,0 +1,79 @@
+<div class="k" id="nt-repos">Repos</div>
+<div class="nt-repos" role="group" aria-labelledby="nt-repos" aria-describedby="nt-repos-problem">
+  @for (repo of task.fields.repos; track repo.id().value()) {
+    @let id = repo.id().value();
+    @let name = repo.name().value();
+    @let use = repo.use().value();
+    <div class="nt-repo" [class.off]="use === 'off'">
+      <div class="nm">
+        <b>{{ name }}</b>
+        @if (use === 'edit') {
+          <label class="mu" [for]="'nt-base-' + id"
+            ><span aria-hidden="true">from</span><span class="sr-only">Base branch for {{ name }}</span></label
+          >
+          <select
+            class="nt-base"
+            [id]="'nt-base-' + id"
+            title="The branch this task starts from and is reviewed against (the remote's version)"
+            [formField]="repo.base"
+          >
+            <option value="">origin/{{ task.defaultBranch(id) }}</option>
+            @for (branch of task.otherBranches(id); track branch) {
+              <option [value]="branch">origin/{{ branch }}</option>
+            }
+          </select>
+        } @else {
+          <span class="mu mono">from {{ task.defaultBranch(id) }}</span>
+        }
+      </div>
+      @if (use === 'edit') {
+        <button
+          type="button"
+          class="nt-start"
+          [attr.aria-pressed]="task.startsIn() === id"
+          title="The agent starts in this repo"
+          (click)="task.startIn(id)"
+        >
+          {{ task.startsIn() === id ? '★ Starts here' : '☆ Start here' }}
+        </button>
+      }
+      <sy-segmented
+        look="joined"
+        [label]="'Use of ' + name"
+        [options]="uses"
+        [formField]="repo.use"
+        (valueChange)="$event === 'edit' && task.needBranches(id)"
+      />
+    </div>
+    @if (task.emptyOf(id); as empty) {
+      <div class="nt-empty">
+        <span role="alert"
+          ><b>{{ name }} has no commits yet</b>, so there is nothing for a task to branch from.</span
+        >
+        <div class="bar above">
+          @if (empty.files > 0) {
+            <button
+              type="button"
+              class="out"
+              [disabled]="task.committing() === id"
+              (click)="task.firstCommit(id, true)"
+            >
+              Make first commit with its {{ empty.files }} files
+            </button>
+          }
+          <button type="button" class="out" [disabled]="task.committing() === id" (click)="task.firstCommit(id, false)">
+            Make an empty first commit
+          </button>
+        </div>
+        @if (task.commitProblem(id); as problem) {
+          <div class="err" role="alert">{{ problem }}</div>
+        }
+      </div>
+    }
+  }
+</div>
+<div id="nt-repos-problem">
+  @for (problem of form.problems(task.fields.repos); track problem) {
+    <div class="err" role="alert">{{ problem }}</div>
+  }
+</div>

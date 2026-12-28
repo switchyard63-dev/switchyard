@@ -18,6 +18,7 @@ let groups = 0;
 
 /**
  * Pick one of a few choices that are all in view. Native radio buttons, so the browser supplies the arrow keys and what is announced.
+ * In a form, bind it with `[formField]`; elsewhere with `[value]` and `(valueChange)`.
  */
 @Component({
   selector: 'sy-segmented',
@@ -63,6 +64,12 @@ export class Segmented<T extends string> {
 
   protected readonly name = 'segmented-' + groups++;
   private readonly radios = viewChildren<ElementRef<HTMLInputElement>>('radio');
+
+  /** Where a form goes when this needs attention. */
+  focus(): void {
+    const radios = this.radios().map((r) => r.nativeElement);
+    (radios.find((r) => r.checked) ?? radios.at(0))?.focus();
+  }
 
   protected pick(id: T): void {
     this.valueChange.emit(id);
