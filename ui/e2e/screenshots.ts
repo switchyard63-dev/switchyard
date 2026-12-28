@@ -60,7 +60,7 @@ test('stats', async ({ page }) => {
   await openPage(page, 'Project stats', 'Stats');
   for (const name of ['Weekly', 'Line']) await page.getByRole('main').getByRole('radio', { name }).click();
   await expect(page.locator('sy-chart polyline')).toHaveCount(3);
-  await page.getByRole('heading', { name: 'Usage over time' }).scrollIntoViewIfNeeded();
+  await page.locator('sy-chart').last().scrollIntoViewIfNeeded();
   await shoot(page, '6-stats.png');
 });
 
