@@ -42,7 +42,7 @@ export function rowText({ series, format }: ChartData, row: ChartRow): string {
 
 /** What part of the whole a row is: "42%", or "<1%" so that nothing there is reads as nothing. */
 export function shareText(row: ChartRow, rows: readonly ChartRow[]): string {
-  const total = rows.reduce((sum, other) => sum + (other.values[0] ?? 0), 0);
+  const total = rows.reduce((sum, each) => sum + (each.values[0] ?? 0), 0);
   const percent = total ? ((row.values[0] ?? 0) / total) * 100 : 0;
   return percent > 0 && percent < 1 ? '<1%' : `${Math.round(percent)}%`;
 }
