@@ -2,13 +2,13 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { AppStore } from '../../core/state/app-store';
 import { Clock } from '../../core/state/clock';
 import { Requests } from '../../core/state/requests';
-import { TaskNews } from '../../core/state/task-news';
+import { TaskNews } from '../../core/state/tasks/task-news';
 import { UsageStore } from '../../core/state/usage-store';
 import { Chart } from '../../shared/chart/chart';
 import { DurationPipe } from '../../shared/format/duration';
 import { MoneyPipe } from '../../shared/format/money';
 import { TokensPipe } from '../../shared/format/tokens';
-import { Choice, Segmented } from '../../shared/ui/segmented';
+import { Choice, Segmented } from '../../shared/ui/form/segmented';
 import { DayTable } from './day-table';
 import { PERIODS, Period, bucketsUpTo, dayKey, rangeText } from './periods';
 import { METRICS, UsageMetric, peakOf, startedAndFinished, tasksByStatus, usageChart } from './project-charts';
@@ -16,7 +16,7 @@ import { dayFigures, groupUsage, projectTotals, withUsage } from './project-figu
 import { TaskTable } from './task-table';
 import { UsageTable } from './usage-table';
 import { Page } from '../../shared/ui/page';
-import { Chip } from '../../shared/ui/chip';
+import { Chip } from '../../shared/ui/status/chip';
 
 const KINDS: Choice<'bars' | 'line'>[] = [
   { id: 'bars', label: 'Bars' },

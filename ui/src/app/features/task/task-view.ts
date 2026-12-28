@@ -1,9 +1,9 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { TaskDto } from '../../core/models/task';
-import { LayoutStore } from '../../core/state/layout-store';
+import { LayoutStore } from '../../core/state/layout/layout-store';
 import { Chat } from '../chat/chat';
-import { RunSettings } from './run-settings';
-import { SidePanel, SidePanelTab } from './side-panel';
+import { RunSettings } from './panels/run-settings';
+import { SidePanel, SidePanelTab } from './panels/side-panel';
 import { TaskHeader } from './task-header';
 
 /** One Task: its header and chat, with the side panel beside them. The same view stays when another Task is selected in its pane. */

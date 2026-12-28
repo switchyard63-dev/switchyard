@@ -11,22 +11,22 @@ import {
   viewChild,
 } from '@angular/core';
 import { ChatItemDto, ChatSubject, isBusy, isInterruption } from '../../core/models/chat';
-import { ChatStore } from '../../core/state/chat-store';
+import { ChatStore } from '../../core/state/chat/chat-store';
 import { Clock } from '../../core/state/clock';
-import { DraftStore } from '../../core/state/draft-store';
-import { PinStore } from '../../core/state/pin-store';
+import { DraftStore } from '../../core/state/chat/draft-store';
+import { PinStore } from '../../core/state/chat/pin-store';
 import { Preferences } from '../../core/state/preferences';
 import { ElapsedPipe } from '../../shared/format/duration';
 import { ImagePreview } from '../../shared/ui/image-preview';
-import { AgentMessage } from './agent-message';
-import { firstWords } from './first-words';
+import { AgentMessage } from './transcript/agent-message';
+import { firstWords } from './transcript/first-words';
 import { SideThread } from './side-thread';
-import { Thought } from './thought';
-import { ToolCall } from './tool-call';
-import { Row, groupRows } from './tool-rows';
-import { ToolRun } from './tool-run';
-import { UserMessage } from './user-message';
-import { Spinner } from '../../shared/ui/spinner';
+import { Thought } from './transcript/thought';
+import { ToolCall } from './tools/tool-call';
+import { Row, groupRows } from './tools/tool-rows';
+import { ToolRun } from './tools/tool-run';
+import { UserMessage } from './transcript/user-message';
+import { Spinner } from '../../shared/ui/status/spinner';
 
 /** Empty thoughts, empty messages and tool calls with nothing to show would only add blank gaps. */
 function isWorthShowing(it: ChatItemDto): boolean {

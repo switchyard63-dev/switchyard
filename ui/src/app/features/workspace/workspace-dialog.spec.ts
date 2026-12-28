@@ -3,7 +3,7 @@ import { getByLabelText, getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
-import { Dialogs } from '../../core/state/dialogs';
+import { Dialogs } from '../../core/state/layout/dialogs';
 import { Notifications } from '../../core/state/notifications';
 import { WorkspaceDialog } from './workspace-dialog';
 

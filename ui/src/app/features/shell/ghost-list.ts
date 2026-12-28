@@ -1,7 +1,7 @@
 import { Component, ElementRef, afterRenderEffect, inject, output, viewChildren } from '@angular/core';
 import { GhostDto } from '../../core/models/chat';
 import { GhostStore } from '../../core/state/ghost-store';
-import { Navigation } from '../../core/state/navigation';
+import { Navigation } from '../../core/state/layout/navigation';
 
 /** The ghost chats that are open, each with a button to close it. */
 @Component({

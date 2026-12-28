@@ -1,10 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
 import { AppStore } from '../../core/state/app-store';
-import { LayoutStore } from '../../core/state/layout-store';
+import { LayoutStore } from '../../core/state/layout/layout-store';
 import { TaskReview } from './task-review';
 import { Empty } from '../../shared/ui/empty';
 import { Page } from '../../shared/ui/page';
-import { Chip } from '../../shared/ui/chip';
+import { Chip } from '../../shared/ui/status/chip';
 
 /**
  * Reviews: every Task that is not finished, with what each repo would send for review. Push sends the Task's branch (named after its title)

@@ -3,13 +3,13 @@ import { FieldTree, FormField, LogicFn, applyWhen, form, pattern, readonly } fro
 import { Bridge } from '../../core/backend/bridge';
 import { FolderInfoDto } from '../../core/models/workspace';
 import { AppStore } from '../../core/state/app-store';
-import { Dialogs } from '../../core/state/dialogs';
+import { Dialogs } from '../../core/state/layout/dialogs';
 import { lateFailure } from '../../core/state/late-failure';
 import { Requests } from '../../core/state/requests';
-import { DialogShell } from '../../shared/ui/dialog-shell';
-import { Field, FieldControl, FormProblems } from '../../shared/ui/field';
-import { Form, SendResult, filledIn } from '../../shared/ui/form';
-import { Choice, Segmented } from '../../shared/ui/segmented';
+import { DialogShell } from '../../shared/ui/dialog/dialog-shell';
+import { Field, FieldControl, FormProblems } from '../../shared/ui/form/field';
+import { Form, SendResult, filledIn } from '../../shared/ui/form/form';
+import { Choice, Segmented } from '../../shared/ui/form/segmented';
 
 /** An existing folder (path and name), or a new project (projectName and parent). What was typed for one stays while the other is shown. */
 interface NewRepo {
@@ -30,7 +30,7 @@ const isMode =
   selector: 'sy-repo-dialog',
   imports: [DialogShell, Form, Field, FieldControl, FormField, FormProblems, Segmented],
   templateUrl: './repo-dialog.html',
-  styleUrl: '../../shared/ui/dialog-form.css',
+  styleUrl: '../../shared/ui/dialog/dialog-form.css',
   styles: `
     .rd-prep {
       margin-top: 12px;

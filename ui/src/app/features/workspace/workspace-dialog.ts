@@ -1,11 +1,11 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { Bridge } from '../../core/backend/bridge';
-import { Dialogs } from '../../core/state/dialogs';
+import { Dialogs } from '../../core/state/layout/dialogs';
 import { lateFailure } from '../../core/state/late-failure';
-import { DialogShell } from '../../shared/ui/dialog-shell';
-import { Field, FieldControl } from '../../shared/ui/field';
-import { Form, SendResult, filledIn } from '../../shared/ui/form';
+import { DialogShell } from '../../shared/ui/dialog/dialog-shell';
+import { Field, FieldControl } from '../../shared/ui/form/field';
+import { Form, SendResult, filledIn } from '../../shared/ui/form/form';
 
 @Component({
   selector: 'sy-workspace-dialog',
@@ -23,7 +23,7 @@ import { Form, SendResult, filledIn } from '../../shared/ui/form';
       </div>
     </form>
   </sy-dialog-shell>`,
-  styleUrl: '../../shared/ui/dialog-form.css',
+  styleUrl: '../../shared/ui/dialog/dialog-form.css',
 })
 export class WorkspaceDialog {
   private readonly bridge = inject(Bridge);

@@ -1,13 +1,13 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, viewChild } from '@angular/core';
-import { DraggableTask } from '../../core/state/draggable-task';
-import { LayoutStore } from '../../core/state/layout-store';
-import { Navigation } from '../../core/state/navigation';
-import { TaskDrag } from '../../core/state/task-drag';
-import { TaskStatuses } from '../../core/state/task-statuses';
-import { MenuButton, MenuChoice, MenuEntry } from '../../shared/ui/menu-button';
+import { DraggableTask } from '../../core/state/tasks/draggable-task';
+import { LayoutStore } from '../../core/state/layout/layout-store';
+import { Navigation } from '../../core/state/layout/navigation';
+import { TaskDrag } from '../../core/state/tasks/task-drag';
+import { TaskStatuses } from '../../core/state/tasks/task-statuses';
+import { MenuButton, MenuChoice, MenuEntry } from '../../shared/ui/menu/menu-button';
 import { TabStrip } from '../../shared/ui/tab-strip';
 import { BOARD_TAB, shownTab, taskTab } from './shown-tab';
-import { StatusDot } from '../../shared/ui/status-dot';
+import { StatusDot } from '../../shared/ui/status/status-dot';
 
 /** The row of tabs above the page: the board, and each open Task. */
 @Component({

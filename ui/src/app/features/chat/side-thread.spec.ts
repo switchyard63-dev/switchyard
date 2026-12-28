@@ -4,7 +4,7 @@ import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { aChat, aChatItem, aTask, anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
 import { SideDto } from '../../core/models/chat';
-import { PinStore } from '../../core/state/pin-store';
+import { PinStore } from '../../core/state/chat/pin-store';
 import { Chat } from './chat';
 
 describe('Side threads', () => {

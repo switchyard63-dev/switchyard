@@ -1,13 +1,13 @@
 import { Component, inject } from '@angular/core';
 import { AppStore } from '../../core/state/app-store';
 import { Clock } from '../../core/state/clock';
-import { DraggableTask } from '../../core/state/draggable-task';
-import { Navigation } from '../../core/state/navigation';
-import { TaskGroups } from '../../core/state/task-groups';
-import { TaskStatuses } from '../../core/state/task-statuses';
+import { DraggableTask } from '../../core/state/tasks/draggable-task';
+import { Navigation } from '../../core/state/layout/navigation';
+import { TaskGroups } from '../../core/state/tasks/task-groups';
+import { TaskStatuses } from '../../core/state/tasks/task-statuses';
 import { RelativeTimePipe } from '../../shared/format/relative-time';
-import { StatusDot } from '../../shared/ui/status-dot';
-import { Badge } from '../../shared/ui/badge';
+import { StatusDot } from '../../shared/ui/status/status-dot';
+import { Badge } from '../../shared/ui/status/badge';
 import { Empty } from '../../shared/ui/empty';
 
 /** The Tasks of the Workspace in the sidebar, by how they stand with the person. A row opens its Task, and can be dragged to a pane. */

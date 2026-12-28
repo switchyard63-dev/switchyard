@@ -4,11 +4,11 @@ import { aChat, aChatItem, anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../backend/bridge';
 import { GhostDto } from '../models/chat';
 import { AppStore } from './app-store';
-import { ChatStore } from './chat-store';
-import { DraftStore } from './draft-store';
+import { ChatStore } from './chat/chat-store';
+import { DraftStore } from './chat/draft-store';
 import { GhostStore, ghostTitle } from './ghost-store';
-import { MessageQueue } from './message-queue';
-import { PinStore } from './pin-store';
+import { MessageQueue } from './chat/message-queue';
+import { PinStore } from './chat/pin-store';
 
 describe('Ghost chats', () => {
   const ghost = (id: string): GhostDto => ({ id, agent: 'copilot', agentLabel: 'GitHub Copilot CLI', createdAt: 0 });

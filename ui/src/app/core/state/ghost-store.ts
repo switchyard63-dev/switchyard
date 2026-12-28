@@ -1,10 +1,10 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import { ChatDto, GhostChat, GhostDto } from '../models/chat';
 import { AppStore } from './app-store';
-import { ChatStore } from './chat-store';
-import { DraftStore } from './draft-store';
-import { MessageQueue } from './message-queue';
-import { PinStore } from './pin-store';
+import { ChatStore } from './chat/chat-store';
+import { DraftStore } from './chat/draft-store';
+import { MessageQueue } from './chat/message-queue';
+import { PinStore } from './chat/pin-store';
 import { Requests } from './requests';
 
 /** A ghost chat is named after what it is about: the start of the first thing you asked. */

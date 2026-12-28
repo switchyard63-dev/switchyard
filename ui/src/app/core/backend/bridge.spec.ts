@@ -3,7 +3,7 @@ import { FakeBridge } from '../../../testing/fake-bridge';
 import { aChat, anAppState } from '../../../testing/fixtures';
 import { Bridge } from './bridge';
 import { AppStore } from '../state/app-store';
-import { ChatStore } from '../state/chat-store';
+import { ChatStore } from '../state/chat/chat-store';
 import { Requests } from '../state/requests';
 
 describe('Listening to the plugin', () => {

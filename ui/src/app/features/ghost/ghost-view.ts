@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { Navigation } from '../../core/state/navigation';
+import { Navigation } from '../../core/state/layout/navigation';
 import { Chat } from '../chat/chat';
 
 /** The page of one ghost chat. */

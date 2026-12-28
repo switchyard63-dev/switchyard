@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { AppStore } from '../../core/state/app-store';
-import { ChatStore } from '../../core/state/chat-store';
+import { ChatStore } from '../../core/state/chat/chat-store';
 import { Clock } from '../../core/state/clock';
 import { UsageStore } from '../../core/state/usage-store';
 import { MoneyPipe } from '../../shared/format/money';
@@ -8,7 +8,7 @@ import { TokensPipe } from '../../shared/format/tokens';
 import { byUrgency, cardFacts } from './card-facts';
 import { TaskCard } from './task-card';
 import { Page } from '../../shared/ui/page';
-import { Chip } from '../../shared/ui/chip';
+import { Chip } from '../../shared/ui/status/chip';
 
 /** A live overview of every Task that is not finished: what each agent is doing right now, and how far along it is. */
 @Component({

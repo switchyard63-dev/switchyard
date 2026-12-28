@@ -2,7 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { VIEWS } from '../../core/models/change-view';
 import { RepoChangesDto } from '../../core/models/changes';
 import { Preferences } from '../../core/state/preferences';
-import { Segmented } from '../../shared/ui/segmented';
+import { Segmented } from '../../shared/ui/form/segmented';
 import { ChangeCounts } from './change-counts';
 import { ChangeFolder, folderKey } from './change-folder';
 import { Folder, Group, buildTree, filterFiles, groupFiles, groupKeys, statusCounts, totals } from './change-groups';

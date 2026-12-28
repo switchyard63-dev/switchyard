@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { ghostExists, taskExists } from './core/state/address-checks';
+import { ghostExists, taskExists } from './core/state/layout/address-checks';
 
 /** The address of each page. A page is its own chunk, loaded when it is first opened. Anything else is the board. */
 export const routes: Routes = [

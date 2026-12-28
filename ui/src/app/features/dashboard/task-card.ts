@@ -1,16 +1,16 @@
 import { Component, inject, input } from '@angular/core';
 import { TaskRepoDto } from '../../core/models/task';
-import { Navigation } from '../../core/state/navigation';
-import { TaskStatuses } from '../../core/state/task-statuses';
+import { Navigation } from '../../core/state/layout/navigation';
+import { TaskStatuses } from '../../core/state/tasks/task-statuses';
 import { MoneyPipe } from '../../shared/format/money';
 import { RelativeTimePipe } from '../../shared/format/relative-time';
 import { StatusColourPipe } from '../../shared/format/status-colour';
 import { TokensPipe } from '../../shared/format/tokens';
 import { CardFacts } from './card-facts';
-import { StatusDot } from '../../shared/ui/status-dot';
-import { Chip } from '../../shared/ui/chip';
-import { Spinner } from '../../shared/ui/spinner';
-import { StepDot } from '../../shared/ui/step-dot';
+import { StatusDot } from '../../shared/ui/status/status-dot';
+import { Chip } from '../../shared/ui/status/chip';
+import { Spinner } from '../../shared/ui/status/spinner';
+import { StepDot } from '../../shared/ui/status/step-dot';
 
 /** One Task on the Dashboard: what its agent is doing now, and how far along it is. All of it opens the Task. */
 @Component({

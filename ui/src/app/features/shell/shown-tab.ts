@@ -1,6 +1,6 @@
 import { Signal, computed, inject } from '@angular/core';
-import { LayoutStore } from '../../core/state/layout-store';
-import { Navigation } from '../../core/state/navigation';
+import { LayoutStore } from '../../core/state/layout/layout-store';
+import { Navigation } from '../../core/state/layout/navigation';
 
 /** Element ids of the tabs, which the page below them names itself by. */
 export const BOARD_TAB = 'tab-board';

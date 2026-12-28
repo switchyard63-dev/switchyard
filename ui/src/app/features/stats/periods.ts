@@ -1,4 +1,4 @@
-import { Choice } from '../../shared/ui/segmented';
+import { Choice } from '../../shared/ui/form/segmented';
 
 /** How long one bar of the charts is. */
 export type Period = 'day' | 'week' | 'month' | 'year';

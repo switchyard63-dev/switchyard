@@ -1,19 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FieldTree, FormField, form } from '@angular/forms/signals';
 import { Preferences } from '../../core/state/preferences';
-import { DialogShell } from '../../shared/ui/dialog-shell';
-import { Segmented } from '../../shared/ui/segmented';
+import { DialogShell } from '../../shared/ui/dialog/dialog-shell';
+import { Segmented } from '../../shared/ui/form/segmented';
 import { AppStore } from '../../core/state/app-store';
 import { Requests } from '../../core/state/requests';
-import { Dialogs } from '../../core/state/dialogs';
+import { Dialogs } from '../../core/state/layout/dialogs';
 import { THEMES } from '../../core/models/themes';
 import { TOOL_VIEWS } from '../../core/models/tool-view';
 import { HookFileDto, SettingsDto } from '../../core/models/settings';
 import { Bridge } from '../../core/backend/bridge';
 import { Notifications } from '../../core/state/notifications';
 import { lateFailure } from '../../core/state/late-failure';
-import { Field, FieldControl, FormProblems } from '../../shared/ui/field';
-import { Form, SendResult, webAddress } from '../../shared/ui/form';
+import { Field, FieldControl, FormProblems } from '../../shared/ui/form/field';
+import { Form, SendResult, webAddress } from '../../shared/ui/form/form';
 
 type Commands = Omit<SettingsDto, 'subagentModel'>;
 
@@ -21,7 +21,7 @@ type Commands = Omit<SettingsDto, 'subagentModel'>;
   selector: 'sy-settings-dialog',
   imports: [DialogShell, Form, Field, FieldControl, FormField, FormProblems, Segmented],
   templateUrl: './settings-dialog.html',
-  styleUrl: '../../shared/ui/dialog-form.css',
+  styleUrl: '../../shared/ui/dialog/dialog-form.css',
   styles: `
     .file {
       margin-top: 8px;

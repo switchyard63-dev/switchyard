@@ -5,7 +5,7 @@ import { FakeBridge } from '../../../testing/fake-bridge';
 import { aChat } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
 import { Notifications } from '../../core/state/notifications';
-import { DialogShell } from '../../shared/ui/dialog-shell';
+import { DialogShell } from '../../shared/ui/dialog/dialog-shell';
 import { Messages } from './messages';
 
 @Component({

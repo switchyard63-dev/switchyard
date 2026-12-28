@@ -4,7 +4,7 @@ import { Announcer } from '../../core/state/announcer';
 import { AppStore } from '../../core/state/app-store';
 import { Notifications } from '../../core/state/notifications';
 import { Requests } from '../../core/state/requests';
-import { TaskNews } from '../../core/state/task-news';
+import { TaskNews } from '../../core/state/tasks/task-news';
 import { RepoNote, pushNote } from './review-state';
 
 export interface PushForReview {

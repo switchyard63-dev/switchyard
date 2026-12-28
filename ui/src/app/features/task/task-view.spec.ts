@@ -3,7 +3,7 @@ import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { runningApp } from '../../../testing/running-app';
 import { aTask, anAppState } from '../../../testing/fixtures';
-import { Navigation } from '../../core/state/navigation';
+import { Navigation } from '../../core/state/layout/navigation';
 import { Notifications } from '../../core/state/notifications';
 import { TaskView } from './task-view';
 

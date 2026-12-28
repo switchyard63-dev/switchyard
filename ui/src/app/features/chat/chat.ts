@@ -1,9 +1,9 @@
 import { Component, DestroyRef, OnChanges, inject, input, output, signal } from '@angular/core';
 import { ChatSubject } from '../../core/models/chat';
-import { ChatStore } from '../../core/state/chat-store';
-import { Attachments } from './attachments';
+import { ChatStore } from '../../core/state/chat/chat-store';
+import { Attachments } from './composer/attachments';
 import { ChatFeed } from './chat-feed';
-import { Composer } from './composer';
+import { Composer } from './composer/composer';
 
 /** The chat of a Task or a ghost chat: the conversation, and the box to write in. Files can be dropped anywhere on it. */
 @Component({

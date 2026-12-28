@@ -1,5 +1,5 @@
 import { Component, input, output, signal } from '@angular/core';
-import { DialogShell } from './dialog-shell';
+import { DialogShell } from './dialog/dialog-shell';
 
 /** One picture, as large as the window allows. */
 @Component({

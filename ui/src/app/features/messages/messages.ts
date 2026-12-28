@@ -13,7 +13,7 @@ import {
 import { AgentAnnouncements } from '../../core/state/agent-announcements';
 import { Announcer } from '../../core/state/announcer';
 import { Notifications } from '../../core/state/notifications';
-import { OpenDialogs } from '../../shared/ui/open-dialogs';
+import { OpenDialogs } from '../../shared/ui/dialog/open-dialogs';
 
 /**
  * The messages on screen, and apart from them the text for screen readers. Apart, because this element moves into whichever dialog is on top,

@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { AppStore } from '../../core/state/app-store';
-import { LayoutStore } from '../../core/state/layout-store';
-import { TaskStatuses } from '../../core/state/task-statuses';
+import { LayoutStore } from '../../core/state/layout/layout-store';
+import { TaskStatuses } from '../../core/state/tasks/task-statuses';
 
 @Component({
   selector: 'sy-status-bar',

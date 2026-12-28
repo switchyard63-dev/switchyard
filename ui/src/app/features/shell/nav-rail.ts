@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
-import { Dialogs } from '../../core/state/dialogs';
-import { Navigation, Page } from '../../core/state/navigation';
+import { Dialogs } from '../../core/state/layout/dialogs';
+import { Navigation, Page } from '../../core/state/layout/navigation';
 
 /** The buttons down the left edge: one for each page, and Settings. */
 @Component({

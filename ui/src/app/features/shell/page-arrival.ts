@@ -2,8 +2,8 @@ import { Directive, ElementRef, Injector, afterNextRender, computed, effect, inj
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router } from '@angular/router';
-import { LayoutStore } from '../../core/state/layout-store';
-import { Navigation, Page } from '../../core/state/navigation';
+import { LayoutStore } from '../../core/state/layout/layout-store';
+import { Navigation, Page } from '../../core/state/layout/navigation';
 
 const NAMES: Record<Exclude<Page, 'task' | 'ghost'>, string> = {
   board: 'Board',

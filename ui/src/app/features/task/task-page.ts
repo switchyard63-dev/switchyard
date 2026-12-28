@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
-import { LayoutStore } from '../../core/state/layout-store';
-import { PaneTree } from './pane-tree';
+import { LayoutStore } from '../../core/state/layout/layout-store';
+import { PaneTree } from './panes/pane-tree';
 
 /** The page of the open Tasks: one, or several in panes side by side. */
 @Component({

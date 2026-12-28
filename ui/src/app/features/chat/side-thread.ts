@@ -11,12 +11,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { ChatItemDto, SideDto } from '../../core/models/chat';
-import { DraftStore } from '../../core/state/draft-store';
-import { PinStore } from '../../core/state/pin-store';
+import { DraftStore } from '../../core/state/chat/draft-store';
+import { PinStore } from '../../core/state/chat/pin-store';
 import { Requests } from '../../core/state/requests';
 import { MdView } from '../../shared/markdown/md-view';
-import { firstWords } from './first-words';
-import { Spinner } from '../../shared/ui/spinner';
+import { firstWords } from './transcript/first-words';
+import { Spinner } from '../../shared/ui/status/spinner';
 
 type Button = ElementRef<HTMLButtonElement>;
 

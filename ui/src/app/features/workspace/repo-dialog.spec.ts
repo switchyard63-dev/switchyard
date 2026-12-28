@@ -5,7 +5,7 @@ import { anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
 import { FolderInfoDto } from '../../core/models/workspace';
 import { AppStore } from '../../core/state/app-store';
-import { Dialogs } from '../../core/state/dialogs';
+import { Dialogs } from '../../core/state/layout/dialogs';
 import { RepoDialog } from './repo-dialog';
 
 describe('Add repo', () => {

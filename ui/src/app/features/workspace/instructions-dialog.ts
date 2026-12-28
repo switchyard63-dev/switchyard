@@ -3,15 +3,15 @@ import { FormField, applyEach, disabled, form, maxLength, readonly } from '@angu
 import { Bridge } from '../../core/backend/bridge';
 import { Res } from '../../core/backend/commands';
 import { AppStore } from '../../core/state/app-store';
-import { Dialogs } from '../../core/state/dialogs';
+import { Dialogs } from '../../core/state/layout/dialogs';
 import { lateFailure } from '../../core/state/late-failure';
 import { Notifications } from '../../core/state/notifications';
 import { Requests } from '../../core/state/requests';
-import { taskResource } from '../../core/state/task-resource';
+import { taskResource } from '../../core/state/tasks/task-resource';
 import { branchLabel } from '../../shared/format/branch';
-import { DialogShell } from '../../shared/ui/dialog-shell';
-import { Field, FieldControl, FormProblems } from '../../shared/ui/field';
-import { Form, SendResult } from '../../shared/ui/form';
+import { DialogShell } from '../../shared/ui/dialog/dialog-shell';
+import { Field, FieldControl, FormProblems } from '../../shared/ui/form/field';
+import { Form, SendResult } from '../../shared/ui/form/form';
 
 interface RepoSettings {
   id: string;
@@ -27,7 +27,7 @@ interface RepoSettings {
   selector: 'sy-instructions-dialog',
   imports: [DialogShell, Form, Field, FieldControl, FormField, FormProblems],
   templateUrl: './instructions-dialog.html',
-  styleUrl: '../../shared/ui/dialog-form.css',
+  styleUrl: '../../shared/ui/dialog/dialog-form.css',
   styles: `
     .ins-body {
       display: flex;

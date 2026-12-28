@@ -4,8 +4,8 @@ import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { runningApp } from '../../../testing/running-app';
 import { aChat, aGhost, aRepo, aTask, aTaskRepo, anAppState } from '../../../testing/fixtures';
 import { AppState } from '../../core/models/app-state';
-import { Dialogs } from '../../core/state/dialogs';
-import { Navigation } from '../../core/state/navigation';
+import { Dialogs } from '../../core/state/layout/dialogs';
+import { Navigation } from '../../core/state/layout/navigation';
 import { Sidebar } from './sidebar';
 
 describe('Sidebar', () => {

@@ -3,7 +3,7 @@ import { getByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { aChat, aChatItem, aTask } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
-import { ChatStore } from '../../core/state/chat-store';
+import { ChatStore } from '../../core/state/chat/chat-store';
 import { Chat } from './chat';
 
 describe('A link in a chat', () => {

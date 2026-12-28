@@ -3,16 +3,16 @@ import { FormField, form } from '@angular/forms/signals';
 import { Bridge } from '../../core/backend/bridge';
 import { TaskDto } from '../../core/models/task';
 import { lateFailure } from '../../core/state/late-failure';
-import { Navigation } from '../../core/state/navigation';
+import { Navigation } from '../../core/state/layout/navigation';
 import { Notifications } from '../../core/state/notifications';
 import { Requests } from '../../core/state/requests';
-import { TaskStatuses } from '../../core/state/task-statuses';
-import { PaneMenu } from './pane-menu';
-import { RunSettings } from './run-settings';
-import { StatusDot } from '../../shared/ui/status-dot';
-import { Field, FieldControl } from '../../shared/ui/field';
-import { Form, SendResult, filledIn, webAddress } from '../../shared/ui/form';
-import { Badge } from '../../shared/ui/badge';
+import { TaskStatuses } from '../../core/state/tasks/task-statuses';
+import { PaneMenu } from './panes/pane-menu';
+import { RunSettings } from './panels/run-settings';
+import { StatusDot } from '../../shared/ui/status/status-dot';
+import { Field, FieldControl } from '../../shared/ui/form/field';
+import { Form, SendResult, filledIn, webAddress } from '../../shared/ui/form/form';
+import { Badge } from '../../shared/ui/status/badge';
 
 /** Where most dev servers of a front end are. */
 const DESIGN_PAGE = 'http://localhost:4200';

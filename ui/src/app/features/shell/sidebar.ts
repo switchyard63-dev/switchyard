@@ -1,12 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { AppStore } from '../../core/state/app-store';
-import { Dialogs } from '../../core/state/dialogs';
+import { Dialogs } from '../../core/state/layout/dialogs';
 import { GhostStore } from '../../core/state/ghost-store';
-import { Navigation } from '../../core/state/navigation';
+import { Navigation } from '../../core/state/layout/navigation';
 import { Requests } from '../../core/state/requests';
-import { TaskGroups } from '../../core/state/task-groups';
-import { OptionPicker } from '../../shared/ui/option-picker';
-import { Choice, Segmented } from '../../shared/ui/segmented';
+import { TaskGroups } from '../../core/state/tasks/task-groups';
+import { OptionPicker } from '../../shared/ui/form/option-picker';
+import { Choice, Segmented } from '../../shared/ui/form/segmented';
 import { GhostList } from './ghost-list';
 import { TaskList } from './task-list';
 
