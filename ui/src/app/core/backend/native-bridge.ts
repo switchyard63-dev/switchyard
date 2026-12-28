@@ -1,11 +1,11 @@
 import { Service, signal } from '@angular/core';
 import { Bridge, BridgeStatus } from './bridge';
-import { CommandName, EventName, Events, QUICK_READS, Req, Res, isEventName } from './commands';
+import { CommandName, EventName, Events, QUICK_READS, RequestOf, ReplyOf, isEventName } from './commands';
 
 declare global {
   interface Window {
-    switchyardNative?: { post(msg: string): void };
-    __switchyardReceive?: (msg: unknown) => void;
+    switchyardNative?: { post(message: string): void };
+    __switchyardReceive?: (message: unknown) => void;
     __switchyardReady?: () => void;
   }
 }
@@ -16,12 +16,12 @@ type PluginMessage =
   | { id: number; ok: true; result: unknown }
   | { id: number; ok: false; error: string };
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 /** Checks the outer shape only; what is inside is trusted to match commands.ts. Null when it is not a message this UI knows. */
-function read(m: unknown): PluginMessage | null {
-  if (!isObject(m)) return null;
-  const { event, payload, id, ok, result, error } = m;
+function read(message: unknown): PluginMessage | null {
+  if (!isObject(message)) return null;
+  const { event, payload, id, ok, result, error } = message;
   if (typeof event === 'string') return isEventName(event) && isObject(payload) ? { event, payload } : null;
   if (typeof id !== 'number') return null;
   if (ok === true) return { id, ok, result };
@@ -30,8 +30,8 @@ function read(m: unknown): PluginMessage | null {
 }
 
 /** Says which message it was without its contents, which can hold chat text. */
-function drop(m: unknown, why: string) {
-  const { event, id } = isObject(m) ? m : {};
+function drop(message: unknown, why: string) {
+  const { event, id } = isObject(message) ? message : {};
   console.warn('Switchyard dropped a message from the plugin: ' + why, { event, id });
 }
 
@@ -46,14 +46,14 @@ export class NativeBridge extends Bridge {
   private nextId = 1;
   private readonly pending = new Map<
     number,
-    { ok: (v: unknown) => void; fail: (e: Error) => void; giveUp?: ReturnType<typeof setTimeout> }
+    { ok: (value: unknown) => void; fail: (error: Error) => void; giveUp?: ReturnType<typeof setTimeout> }
   >();
   /** Settles when the plugin connects or the wait for it runs out, whichever is first. */
   private readonly waited: Promise<void>;
 
   constructor() {
     super();
-    window.__switchyardReceive = (m) => this.receive(m);
+    window.__switchyardReceive = (message) => this.receive(message);
     this.waited = new Promise((done) => {
       const giveUp = setTimeout(() => {
         this.current.set('unavailable');
@@ -70,20 +70,20 @@ export class NativeBridge extends Bridge {
     });
   }
 
-  async call<K extends CommandName>(type: K, payload: Req<K>): Promise<Res<K>> {
+  async call<Name extends CommandName>(type: Name, payload: RequestOf<Name>): Promise<ReplyOf<Name>> {
     if (this.status() === 'connecting') await this.waited;
     const native = window.switchyardNative;
     // Failing beats waiting on: a click made while there was no IDE must not act minutes later, when it connects.
     if (this.status() !== 'ready' || !native) throw new Error("Can't reach the IDE");
     const id = this.nextId++;
-    return new Promise<Res<K>>((ok, fail) => {
+    return new Promise<ReplyOf<Name>>((ok, fail) => {
       const giveUp = QUICK_READS.has(type)
         ? setTimeout(
             () => this.settle(id)?.fail(new Error('The IDE did not answer within 30 seconds')),
             QUICK_READ_WITHIN_MS,
           )
         : undefined;
-      this.pending.set(id, { ok: (v) => ok(v as Res<K>), fail, giveUp });
+      this.pending.set(id, { ok: (value) => ok(value as ReplyOf<Name>), fail, giveUp });
       native.post(JSON.stringify({ id, type, payload }));
     });
   }
@@ -94,25 +94,25 @@ export class NativeBridge extends Bridge {
   }
 
   private receive(raw: unknown) {
-    const m = read(raw);
-    if (!m) {
+    const message = read(raw);
+    if (!message) {
       drop(raw, 'not one this version knows');
       // Its own request, if it names one, would otherwise wait for ever.
       if (isObject(raw) && typeof raw['id'] === 'number') this.settle(raw['id'])?.fail(new Error('Request failed'));
       return;
     }
-    if ('event' in m) return this.emit(m.event, m.payload as Events[EventName]);
-    const p = this.settle(m.id);
-    if (!p) return drop(raw, 'a reply nobody is waiting for');
-    if (m.ok) p.ok(m.result);
-    else p.fail(new Error(m.error));
+    if ('event' in message) return this.emit(message.event, message.payload as Events[EventName]);
+    const request = this.settle(message.id);
+    if (!request) return drop(raw, 'a reply nobody is waiting for');
+    if (message.ok) request.ok(message.result);
+    else request.fail(new Error(message.error));
   }
 
   /** Takes the request with this id off the waiting list. */
   private settle(id: number) {
-    const p = this.pending.get(id);
+    const request = this.pending.get(id);
     this.pending.delete(id);
-    clearTimeout(p?.giveUp);
-    return p;
+    clearTimeout(request?.giveUp);
+    return request;
   }
 }

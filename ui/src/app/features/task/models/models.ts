@@ -1,5 +1,5 @@
 import { Component, OnChanges, computed, inject, input, signal } from '@angular/core';
-import { ModelOpt } from '../../../core/models/model-catalog';
+import { ModelOption } from '../../../core/models/model-catalog';
 import { TaskDto } from '../../../core/models/task';
 import { ChatStore } from '../../../core/state/chat/chat-store';
 import { ModelCatalog } from '../../../core/state/model-catalog';
@@ -40,7 +40,7 @@ export class Models implements OnChanges {
   protected readonly orders = ORDERS;
   protected readonly order = signal<ModelOrder>('agent');
   /** The offered models, kept the same while a push brings the same ones, so that they are not looked up again as the agent works. */
-  private readonly offered = computed<readonly ModelOpt[]>(() => this.usage()?.models ?? [], {
+  private readonly offered = computed<readonly ModelOption[]>(() => this.usage()?.models ?? [], {
     equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   });
   private readonly facts = computed(() => modelFacts(this.offered(), this.catalog()));
@@ -55,7 +55,7 @@ export class Models implements OnChanges {
     void this.chats.want(this.task().id); // shows its own error
   }
 
-  protected async pick({ id, name }: ModelOpt): Promise<void> {
+  protected async pick({ id, name }: ModelOption): Promise<void> {
     const taskId = this.task().id;
     await this.requests.run('chatSetModel', { taskId, modelId: id }, 'Switched to ' + name);
     await this.chats.load(taskId);

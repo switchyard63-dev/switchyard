@@ -170,7 +170,7 @@ export class Composer {
     const message = this.drafts.takeMessage(chatId);
     this.showText();
     const text = [message.text.trim(), ...message.pastes.map(asBlock)].filter(Boolean).join('\n\n');
-    for (const f of message.files) if (f.mime.startsWith('image/')) this.chats.setThumb(chatId, f.name, f.url);
+    for (const f of message.files) if (f.mime.startsWith('image/')) this.chats.setThumbnail(chatId, f.name, f.url);
     const images = message.files.map(({ name, mime, url }) => ({ name, mime, data: url.slice(url.indexOf(',') + 1) }));
     this.sent.emit();
     if (this.chat()?.state !== 'READY') this.messages.enqueue(chatId, text, images);

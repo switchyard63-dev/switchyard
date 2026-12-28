@@ -28,28 +28,28 @@ export class DraggableTask {
     // While capturing, so that it comes before the click handlers of this element and of the buttons in it.
     inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.addEventListener(
       'click',
-      (e) => {
-        if (Date.now() - this.endedAt < CLICK_AFTER_DRAG) e.stopPropagation();
+      (event) => {
+        if (Date.now() - this.endedAt < CLICK_AFTER_DRAG) event.stopPropagation();
       },
       true,
     );
     inject(DestroyRef).onDestroy(() => this.end());
   }
 
-  protected press(e: PointerEvent): void {
-    if (e.button !== 0) return;
+  protected press(event: PointerEvent): void {
+    if (event.button !== 0) return;
     this.end();
     const id = this.taskId();
-    const from = { x: e.clientX, y: e.clientY };
+    const from = { x: event.clientX, y: event.clientY };
     this.pressed = new AbortController();
     const listen = { capture: true, signal: this.pressed.signal };
-    window.addEventListener('pointermove', (m) => this.move(m, id, from), listen);
+    window.addEventListener('pointermove', (moved) => this.move(moved, id, from), listen);
     window.addEventListener('pointerup', () => this.release(id), listen);
     window.addEventListener('pointercancel', () => this.end(), listen);
   }
 
-  private move(e: PointerEvent, id: string, from: { x: number; y: number }): void {
-    const to = { x: e.clientX, y: e.clientY };
+  private move(event: PointerEvent, id: string, from: { x: number; y: number }): void {
+    const to = { x: event.clientX, y: event.clientY };
     if (!this.active) {
       if (Math.hypot(to.x - from.x, to.y - from.y) < DRAG_FROM) return;
       this.active = true;

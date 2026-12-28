@@ -6,42 +6,42 @@ function only(raw: string): Block {
   expect(blocks).toHaveLength(1);
   return blocks[0]!;
 }
-const kinds = (raw: string) => parseMd(raw).map((b) => b.k);
+const kinds = (raw: string) => parseMd(raw).map((block) => block.kind);
 
 describe('inline', () => {
   it('reads code, bold, italic, struck-out text and named links', () => {
     expect(inline('a `b` **c** _d_ ~~e~~ [f](https://f.dev/x)')).toEqual([
-      { k: 'text', v: 'a ' },
-      { k: 'code', v: 'b' },
-      { k: 'text', v: ' ' },
-      { k: 'b', v: 'c' },
-      { k: 'text', v: ' ' },
-      { k: 'i', v: 'd' },
-      { k: 'text', v: ' ' },
-      { k: 's', v: 'e' },
-      { k: 'text', v: ' ' },
-      { k: 'a', v: 'f', href: 'https://f.dev/x' },
+      { kind: 'text', text: 'a ' },
+      { kind: 'code', text: 'b' },
+      { kind: 'text', text: ' ' },
+      { kind: 'b', text: 'c' },
+      { kind: 'text', text: ' ' },
+      { kind: 'i', text: 'd' },
+      { kind: 'text', text: ' ' },
+      { kind: 's', text: 'e' },
+      { kind: 'text', text: ' ' },
+      { kind: 'a', text: 'f', href: 'https://f.dev/x' },
     ]);
   });
 
   it('leaves the full stop after a bare link out of the link', () => {
     expect(inline('See https://a.dev/x.')).toEqual([
-      { k: 'text', v: 'See ' },
-      { k: 'a', v: 'https://a.dev/x', href: 'https://a.dev/x' },
-      { k: 'text', v: '.' },
+      { kind: 'text', text: 'See ' },
+      { kind: 'a', text: 'https://a.dev/x', href: 'https://a.dev/x' },
+      { kind: 'text', text: '.' },
     ]);
   });
 
   it.each(['snake_case_name', '2 * 3 * 4', '**not closed', '`not closed', '[x](javascript:alert(1))', '<b>html</b>'])(
     'leaves %s as plain text',
-    (s) => {
-      expect(inline(s).map((x) => x.k)).toEqual(['text']);
-      expect(inline(s)[0]!.v).toBe(s);
+    (source) => {
+      expect(inline(source).map((part) => part.kind)).toEqual(['text']);
+      expect(inline(source)[0]!.text).toBe(source);
     },
   );
 
   it('does not read markup inside code', () => {
-    expect(inline('`**x**`')).toEqual([{ k: 'code', v: '**x**' }]);
+    expect(inline('`**x**`')).toEqual([{ kind: 'code', text: '**x**' }]);
   });
 
   it('gives nothing for an empty string', () => expect(inline('')).toEqual([]));
@@ -50,8 +50,8 @@ describe('inline', () => {
 describe('parseMd', () => {
   it('joins lines into a paragraph and splits paragraphs at a blank line', () => {
     expect(parseMd('one\ntwo\n\nthree')).toEqual([
-      { k: 'p', inl: [{ k: 'text', v: 'one two' }] },
-      { k: 'p', inl: [{ k: 'text', v: 'three' }] },
+      { kind: 'p', content: [{ kind: 'text', text: 'one two' }] },
+      { kind: 'p', content: [{ kind: 'text', text: 'three' }] },
     ]);
   });
 
@@ -61,66 +61,66 @@ describe('parseMd', () => {
   });
 
   it('reads heading levels, drops closing hashes and needs a space', () => {
-    expect(only('### Plan ##')).toEqual({ k: 'h', level: 3, inl: [{ k: 'text', v: 'Plan' }] });
+    expect(only('### Plan ##')).toEqual({ kind: 'h', level: 3, content: [{ kind: 'text', text: 'Plan' }] });
     expect(kinds('#123 is fixed')).toEqual(['p']);
   });
 
   it('keeps code exactly as written, with its language', () => {
     expect(only('```ts\n# not a heading\n\n  - x\n```')).toEqual({
-      k: 'code',
+      kind: 'code',
       lang: 'ts',
-      v: '# not a heading\n\n  - x',
+      text: '# not a heading\n\n  - x',
     });
   });
 
   it('shows a code block that is still being written', () => {
-    expect(parseMd('Here:\n```\nnpm te')[1]).toEqual({ k: 'code', lang: '', v: 'npm te' });
+    expect(parseMd('Here:\n```\nnpm te')[1]).toEqual({ kind: 'code', lang: '', text: 'npm te' });
   });
 
   it('reads nested, numbered and ticked list items', () => {
     expect(only('- a\n  - b\n2. c\n- [x] d\n- [ ] e')).toEqual({
-      k: 'list',
+      kind: 'list',
       items: [
-        { inl: [{ k: 'text', v: 'a' }], d: 0, mark: '•', checked: null },
-        { inl: [{ k: 'text', v: 'b' }], d: 1, mark: '•', checked: null },
-        { inl: [{ k: 'text', v: 'c' }], d: 0, mark: '2.', checked: null },
-        { inl: [{ k: 'text', v: 'd' }], d: 0, mark: '•', checked: true },
-        { inl: [{ k: 'text', v: 'e' }], d: 0, mark: '•', checked: false },
+        { content: [{ kind: 'text', text: 'a' }], depth: 0, mark: '•', checked: null },
+        { content: [{ kind: 'text', text: 'b' }], depth: 1, mark: '•', checked: null },
+        { content: [{ kind: 'text', text: 'c' }], depth: 0, mark: '2.', checked: null },
+        { content: [{ kind: 'text', text: 'd' }], depth: 0, mark: '•', checked: true },
+        { content: [{ kind: 'text', text: 'e' }], depth: 0, mark: '•', checked: false },
       ],
     });
   });
 
   it('stops indenting a deeply nested list at four levels', () => {
-    expect(only(' '.repeat(20) + '- deep')).toMatchObject({ items: [{ d: 4 }] });
+    expect(only(' '.repeat(20) + '- deep')).toMatchObject({ items: [{ depth: 4 }] });
   });
 
   it('reads a table with its column alignment', () => {
     expect(only('| A | B | C |\n|:--|:--:|--:|\n| 1 | **2** | 3 |')).toEqual({
-      k: 'table',
+      kind: 'table',
       align: ['left', 'center', 'right'],
-      head: [[{ k: 'text', v: 'A' }], [{ k: 'text', v: 'B' }], [{ k: 'text', v: 'C' }]],
-      rows: [[[{ k: 'text', v: '1' }], [{ k: 'b', v: '2' }], [{ k: 'text', v: '3' }]]],
+      head: [[{ kind: 'text', text: 'A' }], [{ kind: 'text', text: 'B' }], [{ kind: 'text', text: 'C' }]],
+      rows: [[[{ kind: 'text', text: '1' }], [{ kind: 'b', text: '2' }], [{ kind: 'text', text: '3' }]]],
     });
   });
 
   it('repairs a table sent on a single line', () => {
     expect(only('| A | B | |---|---| | 1 | 2 | | 3 | 4 |')).toMatchObject({
-      k: 'table',
+      kind: 'table',
       rows: [
-        [[{ v: '1' }], [{ v: '2' }]],
-        [[{ v: '3' }], [{ v: '4' }]],
+        [[{ text: '1' }], [{ text: '2' }]],
+        [[{ text: '3' }], [{ text: '4' }]],
       ],
     });
   });
 
   it('reads a table whose separator cells have a single dash', () => {
     expect(only('| A | B | C |\n| :-: | - | -: |\n| 1 | 2 | 3 |')).toMatchObject({
-      k: 'table',
+      kind: 'table',
       align: ['center', 'left', 'right'],
-      rows: [[[{ v: '1' }], [{ v: '2' }], [{ v: '3' }]]],
+      rows: [[[{ text: '1' }], [{ text: '2' }], [{ text: '3' }]]],
     });
-    expect(only('| A |\n|:-:|\n| 1 |')).toMatchObject({ k: 'table', align: ['center'] });
-    expect(only('| A | B |\n-|-\n| 1 | 2 |')).toMatchObject({ k: 'table', align: ['left', 'left'] });
+    expect(only('| A |\n|:-:|\n| 1 |')).toMatchObject({ kind: 'table', align: ['center'] });
+    expect(only('| A | B |\n-|-\n| 1 | 2 |')).toMatchObject({ kind: 'table', align: ['left', 'left'] });
   });
 
   it.each([
@@ -135,8 +135,8 @@ describe('parseMd', () => {
 
   it('keeps a row with an empty cell before a dash in one piece', () => {
     expect(only('| A | B | C |\n|---|---|---|\n| x | | - |')).toMatchObject({
-      k: 'table',
-      rows: [[[{ v: 'x' }], [], [{ v: '-' }]]],
+      kind: 'table',
+      rows: [[[{ text: 'x' }], [], [{ text: '-' }]]],
     });
   });
 
@@ -144,7 +144,7 @@ describe('parseMd', () => {
 
   it('tells a rule from a list item, and joins quoted lines', () => {
     expect(kinds('---\n- - -\n- a')).toEqual(['hr', 'hr', 'list']);
-    expect(only('> one\n> two')).toEqual({ k: 'quote', inl: [{ k: 'text', v: 'one two' }] });
+    expect(only('> one\n> two')).toEqual({ kind: 'quote', content: [{ kind: 'text', text: 'one two' }] });
   });
 
   it('starts a new block without needing a blank line first', () => {

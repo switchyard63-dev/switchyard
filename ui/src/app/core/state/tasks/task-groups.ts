@@ -19,7 +19,7 @@ export class TaskGroups {
   readonly groups = computed<readonly TaskGroup[]>(() => {
     const query = this.query().trim().toLowerCase();
     const matching = (tasks: readonly TaskDto[]) =>
-      tasks.filter((t) => `${t.ticket} ${t.title} ${t.branch}`.toLowerCase().includes(query));
+      tasks.filter((task) => `${task.ticket} ${task.title} ${task.branch}`.toLowerCase().includes(query));
     return [
       { name: 'Needs you', tasks: matching(this.statuses.needsYou()) },
       { name: 'Ready for you', tasks: matching(this.statuses.ready()) },

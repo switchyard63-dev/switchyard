@@ -1,20 +1,20 @@
 import { Injector, Signal, computed, resource } from '@angular/core';
 
-export interface TaskResource<T> {
+export interface TaskResource<Value> {
   /** What was read last, or the empty value until something has been. */
-  readonly value: Signal<T>;
+  readonly value: Signal<Value>;
   /** It could not be read, and there is nothing from earlier to show. */
   readonly failed: Signal<boolean>;
   /** Reads it again. What is there stays until the answer is. */
   refresh(): void;
 }
 
-interface TaskResourceOptions<T> {
+interface TaskResourceOptions<Value> {
   /** The ID of what it belongs to. Undefined while there is nothing to read. */
   id: () => string | undefined;
-  empty: T;
+  empty: Value;
   /** Asks the plugin. Undefined means it failed, and that the error has been shown: see Requests. */
-  load: (id: string) => Promise<T | undefined>;
+  load: (id: string) => Promise<Value | undefined>;
   /** Needed where inject() does not work. */
   injector?: Injector;
 }
@@ -24,8 +24,8 @@ interface TaskResourceOptions<T> {
  * This adds what a resource() does not do by itself: a refresh asked for during a read is one more read after it, however often it is asked for,
  * so reads never overlap and a slow one always gets to show its answer; and a refresh that fails leaves what was there.
  */
-export function taskResource<T>({ id, empty, load, injector }: TaskResourceOptions<T>): TaskResource<T> {
-  let last: { id: string; value: T } | null = null;
+export function taskResource<Value>({ id, empty, load, injector }: TaskResourceOptions<Value>): TaskResource<Value> {
+  let last: { id: string; value: Value } | null = null;
   let again = false;
   const reading = resource({
     params: id,

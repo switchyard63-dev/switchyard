@@ -1,4 +1,4 @@
-import { CommandName, EventName, Events, Req, Res } from './commands';
+import { CommandName, EventName, Events, RequestOf, ReplyOf } from './commands';
 import { ChatItemDto, ChatDto } from '../models/chat';
 import { StatsDto } from '../models/usage';
 import { AppState } from '../models/app-state';
@@ -8,7 +8,7 @@ import { SettingsDto } from '../models/settings';
 import { Status, TaskDto } from '../models/task';
 
 /** A command with its own payload, so that each case below knows what it was sent. */
-type Call = { [K in CommandName]: { type: K; p: Req<K> } }[CommandName];
+type Call = { [K in CommandName]: { type: K; p: RequestOf<K> } }[CommandName];
 
 /** Fake plugin for running the UI in a normal browser. Only the calls the screens need. */
 const CF = (path: string, kind: string, added: number, removed: number) => ({
@@ -400,7 +400,7 @@ export class MockBackend {
     return { copilotExe: 'copilot', claudeAcp: '', claudeExe: 'claude', ideMcpUrl: '', subagentModel: this.sub };
   }
   // The browser tests replace this method to watch or refuse a command.
-  handle<K extends CommandName>(type: K, p: Req<K>): Promise<unknown> {
+  handle<K extends CommandName>(type: K, p: RequestOf<K>): Promise<unknown> {
     // Anything thrown while answering makes the promise fail, as a refusal by the plugin does.
     return new Promise((resolve) => resolve(this.answer({ type, p } as Call)));
   }
@@ -408,7 +408,7 @@ export class MockBackend {
   private demoRepos(): RepoDto[] {
     return this.s.workspaces[0]?.repos ?? [];
   }
-  private answer({ type, p }: Call): Res<CommandName> {
+  private answer({ type, p }: Call): ReplyOf<CommandName> {
     switch (type) {
       case 'getState':
         return this.s;
@@ -466,7 +466,7 @@ export class MockBackend {
                 : [],
         }));
       case 'dailyStats': {
-        const o: Res<'dailyStats'> = {};
+        const o: ReplyOf<'dailyStats'> = {};
         const n = new Date();
         for (let i = 0; i < 400; i++) {
           if (i % 4 === 3) continue;

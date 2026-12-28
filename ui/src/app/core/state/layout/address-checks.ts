@@ -13,8 +13,8 @@ export const taskExists: CanActivateFn = async (route) => {
   const board = inject(Router).parseUrl('/board');
   await app.loaded;
   const id = route.paramMap.get('taskId');
-  if (app.tasks().some((t) => t.id === id)) return true;
-  const elsewhere = app.state()?.tasks.find((t) => t.id === id);
+  if (app.tasks().some((task) => task.id === id)) return true;
+  const elsewhere = app.state()?.tasks.find((task) => task.id === id);
   notifications.info(
     elsewhere
       ? `${elsewhere.ticket} is in another Workspace. Switch to that one to open it.`
@@ -29,7 +29,7 @@ export const ghostExists: CanActivateFn = async (route) => {
   const notifications = inject(Notifications);
   const board = inject(Router).parseUrl('/board');
   await app.loaded;
-  if (app.state()?.ghosts.some((g) => g.id === route.paramMap.get('ghostId'))) return true;
+  if (app.state()?.ghosts.some((ghost) => ghost.id === route.paramMap.get('ghostId'))) return true;
   notifications.info('That ghost chat has been closed.');
   return board;
 };

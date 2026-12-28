@@ -4,12 +4,15 @@ import { ListGroup, nestItems } from './md-structure';
 /** "a[b[c] d]" for a and, inside it, b with c, and d. */
 const drawn = (lists: ListGroup[]): string =>
   lists
-    .flatMap((l) => l.items)
-    .map((i) => i.item.inl.map((t) => t.v).join('') + (i.lists.length ? `[${drawn(i.lists)}]` : ''))
+    .flatMap((list) => list.items)
+    .map(
+      (entry) =>
+        entry.item.content.map((part) => part.text).join('') + (entry.lists.length ? `[${drawn(entry.lists)}]` : ''),
+    )
     .join(' ');
 const nest = (raw: string): ListGroup[] => {
   const [list] = parseMd(raw);
-  return list?.k === 'list' ? nestItems(list.items) : [];
+  return list?.kind === 'list' ? nestItems(list.items) : [];
 };
 
 describe('nestItems', () => {

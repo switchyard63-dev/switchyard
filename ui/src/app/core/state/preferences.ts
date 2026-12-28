@@ -9,46 +9,46 @@ export type AgentId = 'copilot' | 'claude';
 export const DEFAULT_PANEL_WIDTH = 392;
 
 /** Turns saved text back into a value. Undefined means it makes no sense, and the default is used. */
-type Read<T> = (text: string) => T | undefined;
+type Read<Value> = (text: string) => Value | undefined;
 
 const oneOf =
-  <T extends string>(known: (v: unknown) => v is T): Read<T> =>
+  <Value extends string>(known: (value: unknown) => value is Value): Read<Value> =>
   (text) =>
     known(text) ? text : undefined;
 
-const isAgent = (v: unknown): v is AgentId => v === 'copilot' || v === 'claude';
+const isAgent = (value: unknown): value is AgentId => value === 'copilot' || value === 'claude';
 
 const panelWidth: Read<number> = (text) => {
-  const n = Number(text);
-  return n >= 300 && n <= 1000 ? n : undefined;
+  const width = Number(text);
+  return width >= 300 && width <= 1000 ? width : undefined;
 };
 
 const tabs: Read<string[]> = (text) => {
-  const v: unknown = JSON.parse(text);
-  return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : undefined;
+  const value: unknown = JSON.parse(text);
+  return Array.isArray(value) ? value.filter((tab) => typeof tab === 'string') : undefined;
 };
 
 const paneTree: Read<LayoutNode> = (text) => {
-  const v: unknown = JSON.parse(text);
-  return isPaneTree(v) ? v : undefined;
+  const value: unknown = JSON.parse(text);
+  return isPaneTree(value) ? value : undefined;
 };
 
 /** One value kept in the browser's storage. The keys and formats are what people already have saved, so they must not change. */
-class Saved<T> {
+class Saved<Value> {
   private readonly current;
   readonly value;
 
   constructor(
     private readonly key: string,
-    fallback: T,
-    read: Read<T>,
-    private readonly write: (value: T) => string = String,
+    fallback: Value,
+    read: Read<Value>,
+    private readonly write: (value: Value) => string = String,
   ) {
-    this.current = signal<T>(this.load(read) ?? fallback);
+    this.current = signal<Value>(this.load(read) ?? fallback);
     this.value = this.current.asReadonly();
   }
 
-  set(value: T): void {
+  set(value: Value): void {
     this.current.set(value);
     try {
       localStorage.setItem(this.key, this.write(value));
@@ -57,7 +57,7 @@ class Saved<T> {
     }
   }
 
-  private load(read: Read<T>): T | undefined {
+  private load(read: Read<Value>): Value | undefined {
     try {
       const text = localStorage.getItem(this.key);
       return text === null ? undefined : read(text);

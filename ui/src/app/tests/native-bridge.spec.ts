@@ -103,7 +103,7 @@ describe('Reaching the IDE', () => {
     let bridge: Bridge;
     let sent: { id: number; type: string }[];
     let warn: MockInstance<typeof console.warn>;
-    const receive = (m: unknown) => window.__switchyardReceive!(m);
+    const receive = (message: unknown) => window.__switchyardReceive!(message);
 
     beforeEach(() => {
       warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -156,7 +156,7 @@ describe('Reaching the IDE', () => {
 
     it('gives up on a quick read after 30 seconds, counted from when it was sent', async () => {
       const failed = vi.fn();
-      bridge.call('getState', {}).catch((e: Error) => void failed(e.message));
+      bridge.call('getState', {}).catch((error: Error) => void failed(error.message));
       await vi.advanceTimersByTimeAsync(29_999);
       expect(failed).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);

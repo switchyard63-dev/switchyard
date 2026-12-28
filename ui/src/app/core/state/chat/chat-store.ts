@@ -22,17 +22,17 @@ export class ChatStore {
   private readonly ended = new Set<string>();
 
   constructor() {
-    inject(DestroyRef).onDestroy(inject(Bridge).on('chat', (m) => this.receive(m.taskId, m.chat)));
+    inject(DestroyRef).onDestroy(inject(Bridge).on('chat', (message) => this.receive(message.taskId, message.chat)));
     inject(DestroyRef).onDestroy(this.app.onReceive(() => this.peek()));
     this.peek();
   }
 
   /** A waiting Task needs its chat to tell a real question from a finished reply. */
   private peek(): void {
-    for (const t of this.app.tasks())
-      if (t.status === 'WAITING' && !this.of(t.id) && !this.peeked.has(t.id)) {
-        this.peeked.add(t.id);
-        void this.want(t.id); // shows its own error
+    for (const task of this.app.tasks())
+      if (task.status === 'WAITING' && !this.of(task.id) && !this.peeked.has(task.id)) {
+        this.peeked.add(task.id);
+        void this.want(task.id); // shows its own error
       }
   }
 
@@ -69,32 +69,34 @@ export class ChatStore {
   /** Drops everything about a chat that is closed for good. */
   forget(chatId: string): void {
     this.ended.add(chatId);
-    this.all.update((m) => Object.fromEntries(Object.entries(m).filter(([id]) => id !== chatId)));
-    this.pictures.update((m) => Object.fromEntries(Object.entries(m).filter(([k]) => !k.startsWith(chatId + '/'))));
+    this.all.update((chats) => Object.fromEntries(Object.entries(chats).filter(([id]) => id !== chatId)));
+    this.pictures.update((pictures) =>
+      Object.fromEntries(Object.entries(pictures).filter(([key]) => !key.startsWith(chatId + '/'))),
+    );
   }
 
   /** The data URL of a picture in a chat. Kept by chat as well as name, because pasted pictures all share one name. */
-  thumb(chatId: string, name: string): string | null {
+  thumbnail(chatId: string, name: string): string | null {
     return this.pictures()[chatId + '/' + name] ?? null;
   }
 
-  setThumb(chatId: string, name: string, url: string): void {
+  setThumbnail(chatId: string, name: string, url: string): void {
     if (this.ended.has(chatId)) return;
-    this.pictures.update((m) => ({ ...m, [chatId + '/' + name]: url }));
+    this.pictures.update((pictures) => ({ ...pictures, [chatId + '/' + name]: url }));
   }
 
   /** Fetches the saved copy of a picture from disk, once, when the chat shows it after a reload. */
-  async wantThumb(chatId: string, name: string): Promise<void> {
+  async wantThumbnail(chatId: string, name: string): Promise<void> {
     const key = chatId + '/' + name;
     if (this.pictures()[key] || this.picturesAsked.has(key)) return;
     this.picturesAsked.add(key);
     const url = await this.requests.run('attachmentData', { taskId: chatId, name });
-    if (url) this.setThumb(chatId, name, url);
+    if (url) this.setThumbnail(chatId, name, url);
   }
 
   private receive(chatId: string, chat: ChatDto): void {
     if (this.ended.has(chatId)) return;
-    this.all.update((m) => ({ ...m, [chatId]: chat }));
+    this.all.update((chats) => ({ ...chats, [chatId]: chat }));
     this.received.tell(chatId, chat);
   }
 }

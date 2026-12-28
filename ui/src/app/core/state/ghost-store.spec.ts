@@ -35,7 +35,7 @@ describe('Ghost chats', () => {
     bridge.answer('ghostOpen', { id: 'g3' });
     bridge.answer('getState', anAppState({ ghosts: [ghost('g3')] }));
     expect(await ghosts.create()).toBe('g3');
-    expect(ghosts.ghosts().map((g) => g.id)).toEqual(['g3']);
+    expect(ghosts.ghosts().map((ghost) => ghost.id)).toEqual(['g3']);
   });
 
   it('say so when a new one cannot start', async () => {
@@ -55,7 +55,7 @@ describe('Ghost chats', () => {
       for (const id of ['g1', 'g2']) {
         bridge.send('chat', { taskId: id, chat: aChat({ state: 'WORKING' }) });
         TestBed.inject(MessageQueue).enqueue(id, 'next', []);
-        TestBed.inject(PinStore).pin(id, { id: 'p1', anchorId: 'm1', anchorText: '', q: '', a: '' });
+        TestBed.inject(PinStore).pin(id, { id: 'p1', anchorId: 'm1', anchorText: '', question: '', answer: '' });
         TestBed.inject(DraftStore).change(id, () => ({ text: 'half a thought' }));
       }
     });

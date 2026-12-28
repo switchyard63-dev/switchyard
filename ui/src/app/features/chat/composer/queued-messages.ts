@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { MessageQueue, QueuedMsg } from '../../../core/state/chat/message-queue';
+import { MessageQueue, QueuedMessage } from '../../../core/state/chat/message-queue';
 
 /** Messages that wait until the agent is ready for them, next one first. */
 @Component({
@@ -16,7 +16,7 @@ export class QueuedMessages {
 
   protected readonly queued = computed(() => this.messages.queue()[this.chatId()] ?? []);
 
-  protected files({ images }: QueuedMsg): string {
+  protected files({ images }: QueuedMessage): string {
     return `📎 ${images.length} image${images.length === 1 ? '' : 's'}`;
   }
   protected sendNow(id: number): void {

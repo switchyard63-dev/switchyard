@@ -19,8 +19,8 @@ export interface PickerOption {
   templateUrl: './option-picker.html',
   styleUrl: './option-picker.css',
 })
-export class OptionPicker<T extends PickerOption> {
-  readonly options = input.required<readonly T[]>();
+export class OptionPicker<Picked extends PickerOption> {
+  readonly options = input.required<readonly Picked[]>();
   readonly value = input<string | null | undefined>(null);
   /** What is being picked, for screen readers: the button itself only shows the current choice. */
   readonly label = input.required<string>();
@@ -31,7 +31,7 @@ export class OptionPicker<T extends PickerOption> {
   readonly disabled = input(false);
   readonly dir = input<'up' | 'down'>('up');
   readonly look = input<'footer' | 'sidebar'>('footer');
-  readonly picked = output<T>();
+  readonly picked = output<Picked>();
 
   protected readonly open = signal(false);
   /** The option the keys are on gets an outline, but only for people using the keys. */
@@ -39,10 +39,10 @@ export class OptionPicker<T extends PickerOption> {
   protected readonly sidebar = computed(() => this.look() === 'sidebar');
   protected readonly current = computed(() => this.selected()?.name ?? this.fallback());
   protected readonly chosen = computed(() => {
-    const o = this.selected();
-    return o ? [o.id] : [];
+    const option = this.selected();
+    return option ? [option.id] : [];
   });
-  private readonly selected = computed(() => this.options().find((o) => o.id === this.value()));
+  private readonly selected = computed(() => this.options().find((option) => option.id === this.value()));
   private readonly list = viewChild<Listbox<string>>('list');
 
   constructor() {
@@ -56,7 +56,7 @@ export class OptionPicker<T extends PickerOption> {
   /** Picking the current option again empties the listbox's own selection; for a dropdown that just means "close". */
   protected commit([id]: string[]): void {
     this.open.set(false);
-    const o = this.options().find((x) => x.id === id);
-    if (o && o.id !== this.value()) this.picked.emit(o);
+    const option = this.options().find((candidate) => candidate.id === id);
+    if (option && option.id !== this.value()) this.picked.emit(option);
   }
 }

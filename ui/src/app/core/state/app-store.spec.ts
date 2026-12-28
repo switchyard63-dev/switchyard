@@ -31,7 +31,7 @@ describe('App state', () => {
   ])('shows the Tasks of %s', (_which, activeWorkspaceId, name, ids) => {
     app.receive(anAppState({ activeWorkspaceId, workspaces: [shop, blog], tasks }));
     expect(app.workspace()?.name).toBe(name);
-    expect(app.tasks().map((t) => t.id)).toEqual(ids);
+    expect(app.tasks().map((task) => task.id)).toEqual(ids);
   });
 
   it('is asked for once the IDE connects, however late that is', async () => {

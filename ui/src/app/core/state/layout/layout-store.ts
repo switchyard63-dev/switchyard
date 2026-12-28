@@ -26,8 +26,8 @@ export class LayoutStore {
 
   /** Null until the first state arrives: before that nobody can tell which saved Tasks are gone. */
   private readonly live = computed(() => {
-    const s = this.app.state();
-    return s && new Set(s.tasks.map((t) => t.id));
+    const state = this.app.state();
+    return state && new Set(state.tasks.map((task) => task.id));
   });
   private readonly isLive = (id: string) => this.live()?.has(id) ?? true;
 
@@ -45,17 +45,17 @@ export class LayoutStore {
     const shown = leaves(this.tree());
     return shown.includes(id) ? id : (shown[0] ?? null);
   });
-  readonly focusedTask = computed(() => this.app.tasks().find((t) => t.id === this.focused()) ?? null);
+  readonly focusedTask = computed(() => this.app.tasks().find((task) => task.id === this.focused()) ?? null);
   readonly openTasks = computed(() =>
     this.openTabs()
-      .map((id) => this.app.tasks().find((t) => t.id === id))
-      .filter((t): t is TaskDto => !!t),
+      .map((id) => this.app.tasks().find((task) => task.id === id))
+      .filter((task): task is TaskDto => !!task),
   );
 
   /** The open Tasks that no pane shows, so the ones a split can show. */
   readonly tasksNotShown = computed(() => {
     const shown = leaves(this.tree());
-    return this.openTasks().filter((t) => !shown.includes(t.id));
+    return this.openTasks().filter((task) => !shown.includes(task.id));
   });
 
   private readonly sidePanelShown = signal(true);
@@ -79,7 +79,7 @@ export class LayoutStore {
 
   /** Whether another pane may be created for a Task (it may already be in one of the panes). */
   canSplit(id: string): boolean {
-    return leaves(this.tree()).filter((x) => x !== id).length < MAX_PANES;
+    return leaves(this.tree()).filter((other) => other !== id).length < MAX_PANES;
   }
 
   /**
@@ -122,7 +122,7 @@ export class LayoutStore {
     const at = tabs.indexOf(id);
     if (at < 0) return false;
     const hadFocus = this.focused() === id;
-    const rest = tabs.filter((x) => x !== id);
+    const rest = tabs.filter((tab) => tab !== id);
     const tree = removeLeaf(this.tree(), id);
     this.preferences.setOpenTabs(rest);
     if (!hadFocus) {
@@ -130,9 +130,10 @@ export class LayoutStore {
       return false;
     }
     // A tab of another Workspace is not drawn, so it cannot take the place.
-    const left = rest.filter((x) => !this.isElsewhere(x));
-    const before = tabs.slice(0, at).filter((x) => !this.isElsewhere(x)).length;
-    const next = leaves(tree).find((x) => !this.isElsewhere(x)) ?? left[Math.min(before, left.length - 1)] ?? null;
+    const left = rest.filter((tab) => !this.isElsewhere(tab));
+    const before = tabs.slice(0, at).filter((tab) => !this.isElsewhere(tab)).length;
+    const next =
+      leaves(tree).find((pane) => !this.isElsewhere(pane)) ?? left[Math.min(before, left.length - 1)] ?? null;
     this.setTree(tree ?? (next === null ? null : leaf(next)));
     this.focusedId.set(next);
     return next === null;
@@ -142,7 +143,7 @@ export class LayoutStore {
   moveTab(id: string, before: string): void {
     const tabs = this.openTabs();
     if (id === before || !tabs.includes(id) || !tabs.includes(before)) return;
-    const rest = tabs.filter((x) => x !== id);
+    const rest = tabs.filter((tab) => tab !== id);
     rest.splice(rest.indexOf(before), 0, id);
     this.preferences.setOpenTabs(rest);
   }
@@ -153,7 +154,7 @@ export class LayoutStore {
     const at = tabs.indexOf(id);
     const to = at + by;
     if (at < 0 || to < 0 || to >= tabs.length) return;
-    const rest = tabs.filter((x) => x !== id);
+    const rest = tabs.filter((tab) => tab !== id);
     rest.splice(to, 0, id);
     this.preferences.setOpenTabs(rest);
   }
@@ -169,7 +170,7 @@ export class LayoutStore {
   }
 
   private isElsewhere(id: string): boolean {
-    const task = this.app.state()?.tasks.find((t) => t.id === id);
+    const task = this.app.state()?.tasks.find((task) => task.id === id);
     return !!task && !this.app.tasks().includes(task);
   }
 

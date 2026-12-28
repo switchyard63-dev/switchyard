@@ -20,8 +20,10 @@ function hold(
   otherwise: unknown = null,
 ): ((reply: unknown) => void)[] {
   const held: ((reply: unknown) => void)[] = [];
-  bridge.answer(type, (p) =>
-    forTask && !('taskId' in p && p.taskId === forTask) ? otherwise : new Promise((r) => held.push(r)),
+  bridge.answer(type, (payload) =>
+    forTask && !('taskId' in payload && payload.taskId === forTask)
+      ? otherwise
+      : new Promise((resolve) => held.push(resolve)),
   );
   return held;
 }
@@ -39,8 +41,8 @@ const comment = (taskId: string, text: string) => ({
 
 // A slow reply must only ever reach the Task it was asked for, whichever Task is on screen by the time it lands.
 describe('Late replies', () => {
-  const a = aTask({ id: 'tA', ticket: 'TB-1', title: 'Alpha', repos: [aTaskRepo()] });
-  const b = aTask({ id: 'tB', ticket: 'TB-2', title: 'Beta', repos: [aTaskRepo()] });
+  const alpha = aTask({ id: 'tA', ticket: 'TB-1', title: 'Alpha', repos: [aTaskRepo()] });
+  const beta = aTask({ id: 'tB', ticket: 'TB-2', title: 'Beta', repos: [aTaskRepo()] });
   let bridge: FakeBridge;
   let page: HTMLElement;
 
@@ -48,7 +50,11 @@ describe('Late replies', () => {
     bridge = new FakeBridge()
       .answer(
         'getState',
-        anAppState({ activeWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'Shop', repos: [] }], tasks: [a, b] }),
+        anAppState({
+          activeWorkspaceId: 'w1',
+          workspaces: [{ id: 'w1', name: 'Shop', repos: [] }],
+          tasks: [alpha, beta],
+        }),
       )
       .answer('attachments', [])
       .answer('agentDocs', [])
@@ -63,11 +69,11 @@ describe('Late replies', () => {
   });
 
   /** Shows a component for a Task and returns how to switch that same component to another one, as a pane does. */
-  async function show(component: Type<unknown>, task?: TaskDto): Promise<{ goTo: (t: TaskDto) => Promise<void> }> {
+  async function show(component: Type<unknown>, task?: TaskDto): Promise<{ goTo: (task: TaskDto) => Promise<void> }> {
     const fixture = TestBed.createComponent(component);
     page = fixture.nativeElement as HTMLElement;
-    const goTo = async (t: TaskDto) => {
-      fixture.componentRef.setInput('task', t);
+    const goTo = async (task: TaskDto) => {
+      fixture.componentRef.setInput('task', task);
       await settleHeld();
     };
     if (task) await goTo(task);
@@ -81,8 +87,8 @@ describe('Late replies', () => {
   describe('changed files', () => {
     it('leaves the Task on screen alone when the reply for another one lands', async () => {
       const held = hold(bridge, 'getChanges', 'tA', changed('beta.ts'));
-      const { goTo } = await show(TaskView, a);
-      await goTo(b);
+      const { goTo } = await show(TaskView, alpha);
+      await goTo(beta);
       expect(getByText(page, 'beta.ts')).toBeTruthy();
       held[0]!(changed('alpha.ts'));
       await settleHeld();
@@ -92,9 +98,9 @@ describe('Late replies', () => {
 
     it('keeps the newest list after switching away and back', async () => {
       const held = hold(bridge, 'getChanges', 'tA', changed('beta.ts'));
-      const { goTo } = await show(TaskView, a);
-      await goTo(b);
-      await goTo(a);
+      const { goTo } = await show(TaskView, alpha);
+      await goTo(beta);
+      await goTo(alpha);
       held[1]!(changed('alpha-new.ts'));
       await settleHeld();
       held[0]!(changed('alpha-old.ts'));
@@ -105,9 +111,9 @@ describe('Late replies', () => {
 
     it("does not show one Task's files while the next one's are on their way", async () => {
       const held = hold(bridge, 'getChanges', 'tB', changed('alpha.ts'));
-      const { goTo } = await show(TaskView, a);
+      const { goTo } = await show(TaskView, alpha);
       expect(getByText(page, 'alpha.ts')).toBeTruthy();
-      await goTo(b);
+      await goTo(beta);
       expect(queryByText(page, 'alpha.ts')).toBeNull();
       held[0]!(changed('beta.ts'));
       await settleHeld();
@@ -116,9 +122,9 @@ describe('Late replies', () => {
 
     it('keeps the list on screen while the same Task refreshes', async () => {
       bridge.answer('getChanges', changed('alpha.ts'));
-      const { goTo } = await show(TaskView, a);
+      const { goTo } = await show(TaskView, alpha);
       hold(bridge, 'getChanges');
-      await goTo({ ...a, unsentComments: 1 });
+      await goTo({ ...alpha, unsentComments: 1 });
       expect(getByText(page, 'alpha.ts')).toBeTruthy();
     });
   });
@@ -126,9 +132,9 @@ describe('Late replies', () => {
   describe('comments', () => {
     it('leaves the Task on screen alone when the reply for another one lands', async () => {
       const held = hold(bridge, 'getComments', 'tA', [comment('tB', 'About beta')]);
-      const { goTo } = await show(TaskView, a);
+      const { goTo } = await show(TaskView, alpha);
       openTab('Review');
-      await goTo(b);
+      await goTo(beta);
       held[0]!([comment('tA', 'About alpha')]);
       await settleHeld();
       expect(getByText(page, 'About beta')).toBeTruthy();
@@ -137,10 +143,10 @@ describe('Late replies', () => {
 
     it('keeps the newest list after switching away and back', async () => {
       const held = hold(bridge, 'getComments', 'tA', []);
-      const { goTo } = await show(TaskView, a);
+      const { goTo } = await show(TaskView, alpha);
       openTab('Review');
-      await goTo(b);
-      await goTo(a);
+      await goTo(beta);
+      await goTo(alpha);
       held[1]!([comment('tA', 'New')]);
       await settleHeld();
       held[0]!([comment('tA', 'Old')]);
@@ -162,8 +168,8 @@ describe('Late replies', () => {
 
     it('leaves the Task on screen alone when the reply for another one lands', async () => {
       const held = hold(bridge, 'attachments', 'tA', [file('beta.txt')]);
-      const { goTo } = await show(Documents, a);
-      await goTo(b);
+      const { goTo } = await show(Documents, alpha);
+      await goTo(beta);
       held[0]!([file('alpha.txt')]);
       await settleHeld();
       expect(getByText(page, 'beta.txt')).toBeTruthy();
@@ -172,9 +178,9 @@ describe('Late replies', () => {
 
     it('keeps the newest list after switching away and back', async () => {
       const held = hold(bridge, 'attachments', 'tA', []);
-      const { goTo } = await show(Documents, a);
-      await goTo(b);
-      await goTo(a);
+      const { goTo } = await show(Documents, alpha);
+      await goTo(beta);
+      await goTo(alpha);
       held[1]!([file('new.txt')]);
       await settleHeld();
       held[0]!([file('old.txt')]);
@@ -184,16 +190,18 @@ describe('Late replies', () => {
     });
 
     it("never uses one Task's picture, or asks for it, under another", async () => {
-      bridge.answer('attachments', (p) =>
-        p['taskId'] === 'tA' ? [file('shot.png', 'image'), file('two.png', 'image')] : [file('shot.png', 'image')],
+      bridge.answer('attachments', (payload) =>
+        payload['taskId'] === 'tA'
+          ? [file('shot.png', 'image'), file('two.png', 'image')]
+          : [file('shot.png', 'image')],
       );
       const held = hold(bridge, 'attachmentData');
-      const { goTo } = await show(Documents, a);
-      await goTo(b);
+      const { goTo } = await show(Documents, alpha);
+      await goTo(beta);
       held[0]!('data:image/png;base64,AAAA');
       await settleHeld();
       expect(queryByRole(page, 'img')).toBeNull();
-      expect(bridge.callsTo('attachmentData').map((c) => [c['taskId'], c['name']])).toEqual([
+      expect(bridge.callsTo('attachmentData').map((call) => [call['taskId'], call['name']])).toEqual([
         ['tA', 'shot.png'],
         ['tB', 'shot.png'],
       ]);
@@ -204,25 +212,27 @@ describe('Late replies', () => {
     const said = (text: string) => aChat({ items: [aChatItem({ kind: 'agent', text })] });
 
     it('stores a started chat under the Task it was started for', async () => {
-      bridge.answer('chatGet', (p) => (p['taskId'] === 'tA' ? aChat({ state: 'STOPPED' }) : said('Hello from beta')));
+      bridge.answer('chatGet', (payload) =>
+        payload['taskId'] === 'tA' ? aChat({ state: 'STOPPED' }) : said('Hello from beta'),
+      );
       const held = hold(bridge, 'chatOpen');
-      const { goTo } = await show(Chat, a);
+      const { goTo } = await show(Chat, alpha);
       expect(bridge.callsTo('chatOpen')).toEqual([{ taskId: 'tA', fresh: false }]);
-      await goTo(b);
+      await goTo(beta);
       held[0]!(said('Hello from alpha'));
       await settleHeld();
       expect(getByText(page, 'Hello from beta')).toBeTruthy();
       expect(queryByText(page, 'Hello from alpha')).toBeNull();
-      await goTo(a);
+      await goTo(alpha);
       expect(getByText(page, 'Hello from alpha')).toBeTruthy();
     });
 
     it("does not show one Task's picture for a picture of the same name in another", async () => {
       const sent = (id: string) => aChat({ items: [aChatItem({ id, kind: 'user', text: 'Look\n📎 image.png' })] });
-      bridge.answer('chatGet', (p) => sent(String(p['taskId'])));
+      bridge.answer('chatGet', (payload) => sent(String(payload['taskId'])));
       const held = hold(bridge, 'attachmentData');
-      const { goTo } = await show(Chat, a);
-      await goTo(b);
+      const { goTo } = await show(Chat, alpha);
+      await goTo(beta);
       held[0]!('data:image/png;base64,AAAA');
       await settleHeld();
       expect(queryByRole(page, 'img', { name: 'image.png' })).toBeNull();
@@ -245,13 +255,13 @@ describe('Late replies', () => {
       it(`refreshes the Task whose model was changed from ${what}`, async () => {
         bridge.answer('chatGet', aChat({ usage: { modelId: 'm1', models } }));
         const held = hold(bridge, 'chatSetModel');
-        const { goTo } = await show(component, a);
+        const { goTo } = await show(component, alpha);
         if (component === Chat) {
           openPicker('Model');
           await settleHeld();
           getByRole(page, 'option', { name: 'Deep' }).click();
         } else press(/^Deep/);
-        await goTo(b);
+        await goTo(beta);
         const before = bridge.callsTo('chatGet').length;
         held[0]!(null);
         await settleHeld();
@@ -260,8 +270,8 @@ describe('Late replies', () => {
     }
 
     it("still offers to restart this Task's agent when another one's has restarted", async () => {
-      const claudeA: TaskDto = { ...a, agent: 'claude' },
-        claudeB: TaskDto = { ...b, agent: 'claude' };
+      const claudeA: TaskDto = { ...alpha, agent: 'claude' },
+        claudeB: TaskDto = { ...beta, agent: 'claude' };
       bridge.answer('chatGet', aChat({ usage: { modelId: 'm1', models } })).answer('setSettings', true);
       const held = hold(bridge, 'chatRestart');
       const { goTo } = await show(Models, claudeA);
@@ -279,11 +289,11 @@ describe('Late replies', () => {
     it('attaches a design folder to the Task it was picked for', async () => {
       const held = hold(bridge, 'pickFolder');
       bridge.answer('setDesignDir', null);
-      const { goTo } = await show(TaskView, a);
+      const { goTo } = await show(TaskView, alpha);
       openTab('Repos');
       await settleHeld();
       press('Attach folder');
-      await goTo(b);
+      await goTo(beta);
       held[0]!({ path: '/designs' });
       await settleHeld();
       expect(bridge.callsTo('setDesignDir')).toEqual([{ taskId: 'tA', path: '/designs' }]);
@@ -292,11 +302,11 @@ describe('Late replies', () => {
     it('runs the Task that Start was pressed for once its settings are saved', async () => {
       bridge.answer('detectRun', { command: 'npm start', url: '', source: 'package.json' }).answer('runRepo', null);
       const held = hold(bridge, 'setRepoRun');
-      const { goTo } = await show(TaskView, a);
+      const { goTo } = await show(TaskView, alpha);
       openTab('Run');
       await settleHeld();
       press('Start');
-      await goTo(b);
+      await goTo(beta);
       held[0]!(true);
       await settleHeld();
       expect(bridge.callsTo('runRepo')).toEqual([{ taskId: 'tA', repoId: 'r1', redoSetup: false }]);
@@ -305,7 +315,7 @@ describe('Late replies', () => {
 
   describe('reviews', () => {
     const button = (task: number, name: RegExp) =>
-      [...page.querySelectorAll('button')].filter((x) => name.test(x.textContent ?? ''))[task];
+      [...page.querySelectorAll('button')].filter((button) => name.test(button.textContent ?? ''))[task];
 
     it('keeps a Task busy until its own push has finished', async () => {
       const held = hold(bridge, 'reviewPush');
@@ -331,7 +341,7 @@ describe('Late replies', () => {
         anAppState({
           activeWorkspaceId: 'w1',
           workspaces: [{ id: 'w1', name: 'Shop', repos: [] }],
-          tasks: [{ ...a, repos: [aTaskRepo({ changed: 1 })] }, b],
+          tasks: [{ ...alpha, repos: [aTaskRepo({ changed: 1 })] }, beta],
         }),
       );
       await settleHeld();

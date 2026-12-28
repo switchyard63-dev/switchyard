@@ -1,7 +1,7 @@
 import { Component, ElementRef, input, output, viewChildren } from '@angular/core';
 
-export interface Choice<T extends string = string> {
-  id: T;
+export interface Choice<Value extends string = string> {
+  id: Value;
   label: string;
   /** Shown on hover. */
   tip?: string | null;
@@ -26,26 +26,26 @@ let groups = 0;
   templateUrl: './segmented.html',
   styleUrl: './segmented.css',
 })
-export class Segmented<T extends string> {
-  readonly options = input.required<readonly Choice<T>[]>();
-  readonly value = input.required<T | null>();
+export class Segmented<Value extends string> {
+  readonly options = input.required<readonly Choice<Value>[]>();
+  readonly value = input.required<Value | null>();
   /** What is being chosen, for screen readers. */
   readonly label = input.required<string>();
   readonly disabled = input(false);
   /** How it is drawn. Space around it is up to the owner. */
   readonly look = input.required<SegmentedLook>();
-  readonly valueChange = output<T>();
+  readonly valueChange = output<Value>();
 
   protected readonly name = 'segmented-' + groups++;
   private readonly radios = viewChildren<ElementRef<HTMLInputElement>>('radio');
 
   /** Where a form goes when this needs attention. */
   focus(): void {
-    const radios = this.radios().map((r) => r.nativeElement);
-    (radios.find((r) => r.checked) ?? radios.at(0))?.focus();
+    const radios = this.radios().map((ref) => ref.nativeElement);
+    (radios.find((radio) => radio.checked) ?? radios.at(0))?.focus();
   }
 
-  protected pick(id: T): void {
+  protected pick(id: Value): void {
     this.valueChange.emit(id);
     // Show the owner's value, not the browser's: a change the plugin refuses must not look accepted.
     for (const { nativeElement: radio } of this.radios()) radio.checked = radio.value === this.value();

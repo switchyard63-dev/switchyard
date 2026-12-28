@@ -14,7 +14,8 @@ import { OpenDialogs } from './open-dialogs';
 let shells = 0;
 
 const CONTROLS = 'a[href], button, input, select, textarea, [tabindex]';
-const isRadio = (el: Element): el is HTMLInputElement => el instanceof HTMLInputElement && el.type === 'radio';
+const isRadio = (element: Element): element is HTMLInputElement =>
+  element instanceof HTMLInputElement && element.type === 'radio';
 
 /**
  * A modal box on the native dialog element, named by its heading. It opens as soon as it is rendered.
@@ -101,50 +102,50 @@ export class DialogShell {
   }
 
   // Not left to the browser: Chrome stops sending `cancel`, and closes anyway, when Escape is pressed twice with nothing typed between.
-  protected escape(e: Event): void {
-    if (e.defaultPrevented || (e as KeyboardEvent).isComposing) return;
-    e.preventDefault();
+  protected escape(event: Event): void {
+    if (event.defaultPrevented || (event as KeyboardEvent).isComposing) return;
+    event.preventDefault();
     this.dismiss();
   }
 
   /** The browser wants to close it some other way than with the key. */
-  protected cancelled(e: Event): void {
-    if (e.target !== this.box().nativeElement) return;
-    e.preventDefault();
+  protected cancelled(event: Event): void {
+    if (event.target !== this.box().nativeElement) return;
+    event.preventDefault();
     this.dismiss();
   }
 
   /** The browser alone would let Tab leave the page at either end, and in the IDE that means leaving the tool window. */
-  protected wrap(e: Event, box: HTMLElement): void {
+  protected wrap(event: Event, box: HTMLElement): void {
     const controls = controlsIn(box);
-    const back = (e as KeyboardEvent).shiftKey;
+    const back = (event as KeyboardEvent).shiftKey;
     if (document.activeElement !== (back ? controls[0] : controls.at(-1))) return;
-    e.preventDefault();
+    event.preventDefault();
     (back ? controls.at(-1) : controls[0])?.focus();
   }
 
   /** A press that starts inside and ends outside, as when selecting text, is not a click outside. */
-  protected clicked(e: MouseEvent, box: HTMLElement): void {
-    if (this.pressedOutside && this.isOutside(e, box)) this.dismiss();
+  protected clicked(event: MouseEvent, box: HTMLElement): void {
+    if (this.pressedOutside && this.isOutside(event, box)) this.dismiss();
   }
 
   /** The backdrop belongs to the dialog element, so its position tells it from the padding of the box. */
-  protected isOutside(e: MouseEvent, box: HTMLElement): boolean {
-    if (e.target !== box) return false;
+  protected isOutside(event: MouseEvent, box: HTMLElement): boolean {
+    if (event.target !== box) return false;
     const { left, right, top, bottom } = box.getBoundingClientRect();
-    return e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom;
+    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
   }
 }
 
 /** Where Tab stops, in order. A group of radio buttons is one stop: the chosen one. */
 function controlsIn(box: HTMLElement): HTMLElement[] {
   const all = [...box.querySelectorAll<HTMLElement>(CONTROLS)];
-  const chosen = new Set(all.filter(isRadio).flatMap((el) => (el.checked ? [el.name] : [])));
+  const chosen = new Set(all.filter(isRadio).flatMap((element) => (element.checked ? [element.name] : [])));
   return all.filter(
-    (el) =>
-      el.tabIndex >= 0 &&
-      !el.matches(':disabled') &&
-      el.checkVisibility() &&
-      !(isRadio(el) && !el.checked && chosen.has(el.name)),
+    (element) =>
+      element.tabIndex >= 0 &&
+      !element.matches(':disabled') &&
+      element.checkVisibility() &&
+      !(isRadio(element) && !element.checked && chosen.has(element.name)),
   );
 }

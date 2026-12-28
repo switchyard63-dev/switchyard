@@ -9,8 +9,8 @@ import { Navigation } from '../core/state/layout/navigation';
 
 // Which page a person is left on when a Task goes, by their own hand or by itself.
 describe('When a Task goes', () => {
-  const a = aTask({ id: 't1', ticket: 'TB-1', title: 'Alpha' });
-  const b = aTask({ id: 't2', ticket: 'TB-2', title: 'Beta' });
+  const alpha = aTask({ id: 't1', ticket: 'TB-1', title: 'Alpha' });
+  const beta = aTask({ id: 't2', ticket: 'TB-2', title: 'Beta' });
   const stateWith = (...tasks: TaskDto[]) =>
     anAppState({ activeWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'Shop', repos: [] }], tasks });
   let bridge: FakeBridge;
@@ -21,7 +21,7 @@ describe('When a Task goes', () => {
 
   beforeEach(async () => {
     bridge = new FakeBridge()
-      .answer('getState', stateWith(a, b))
+      .answer('getState', stateWith(alpha, beta))
       .answer('getChanges', [])
       .answer('getComments', [])
       .answer('fileProgress', null)
@@ -33,7 +33,7 @@ describe('When a Task goes', () => {
     page = fixture.nativeElement as HTMLElement;
     document.body.append(page);
     await settle(fixture);
-    navigation.openTask(a.id);
+    navigation.openTask(alpha.id);
     await settle(fixture);
   });
   afterEach(() => page.remove());
@@ -58,29 +58,29 @@ describe('When a Task goes', () => {
   const isOpen = (tab: string) => getByRole(page, 'tab', { name: tab }).getAttribute('aria-selected') === 'true';
 
   it('shows the board after a discard, although other Tasks have tabs', async () => {
-    navigation.openTask(b.id);
-    navigation.openTask(a.id);
+    navigation.openTask(beta.id);
+    navigation.openTask(alpha.id);
     await settle(fixture);
     await discard();
     expect(isOpen('TB-1')).toBe(true);
-    await finish(b);
+    await finish(beta);
     expect(isOpen('Board')).toBe(true);
   });
 
   it('stays on the Task opened while a discard was running', async () => {
     await discard();
-    navigation.openTask(b.id);
+    navigation.openTask(beta.id);
     await settle(fixture);
-    await finish(b);
+    await finish(beta);
     expect(taskOnScreen('TB-2 Beta')).not.toBeNull();
   });
 
   it('stays on a Task that was reached by way of the board', async () => {
     await discard();
     await press('tab', 'Board');
-    navigation.openTask(b.id);
+    navigation.openTask(beta.id);
     await settle(fixture);
-    await finish(b);
+    await finish(beta);
     expect(taskOnScreen('TB-2 Beta')).not.toBeNull();
   });
 
@@ -88,26 +88,26 @@ describe('When a Task goes', () => {
     await discard();
     navigation.goTo('dash');
     await settle(fixture);
-    await finish(b);
+    await finish(beta);
     expect(navigation.page()).toBe('dash');
   });
 
   it('stays with the pane beside it that was gone to meanwhile', async () => {
-    navigation.dropTask(b.id, a.id, 'right');
-    navigation.focusPane(a.id);
+    navigation.dropTask(beta.id, alpha.id, 'right');
+    navigation.focusPane(alpha.id);
     await settle(fixture);
     await press('tab', 'TB-1');
     const first = page.querySelector<HTMLElement>('sy-task')!;
     getByRole(first, 'button', { name: 'Panel' }).click();
     await settle(fixture);
     await discard();
-    navigation.focusPane(b.id);
-    await finish(b);
+    navigation.focusPane(beta.id);
+    await finish(beta);
     expect(taskOnScreen('TB-2 Beta')).not.toBeNull();
   });
 
   it('is on the board when the last open Task goes by itself', async () => {
-    bridge.send('state', stateWith(b));
+    bridge.send('state', stateWith(beta));
     await settle(fixture);
     expect(navigation.page()).toBe('board');
     expect(isOpen('Board')).toBe(true);
@@ -117,7 +117,7 @@ describe('When a Task goes', () => {
 
   it('stays on the page that was open when a Task goes by itself', async () => {
     navigation.goTo('stats');
-    bridge.send('state', stateWith(b));
+    bridge.send('state', stateWith(beta));
     await settle(fixture);
     expect(navigation.page()).toBe('stats');
   });

@@ -6,9 +6,10 @@ import { Pipe, PipeTransform } from '@angular/core';
  */
 export function relativeTime(at: number, now: number, style: 'long' | 'short' = 'long'): string {
   if (!at) return '';
-  const m = Math.max(0, Math.round((now - at) / 60_000));
-  if (m < 1) return style === 'short' ? 'now' : 'just now';
-  const age = m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd';
+  const minutes = Math.max(0, Math.round((now - at) / 60_000));
+  if (minutes < 1) return style === 'short' ? 'now' : 'just now';
+  const age =
+    minutes < 60 ? minutes + 'm' : minutes < 1440 ? Math.round(minutes / 60) + 'h' : Math.round(minutes / 1440) + 'd';
   return style === 'short' ? age : age + ' ago';
 }
 

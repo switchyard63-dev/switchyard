@@ -71,14 +71,14 @@ export class DraftStore {
   private readonly app = inject(AppStore);
   private readonly drafts = signal<Record<string, ChatDraft | undefined>>({});
   /** Counts for the whole window, not per chat view: a draft outlives the view it was made in, and its ids must stay unique. */
-  private seq = 0;
+  private lastId = 0;
   private known = new Set<string>();
   /** Chats that have ended. A file still being read for one of them must not bring its draft back. */
   private readonly ended = new Set<string>();
 
   constructor() {
     // Follows the plugin's state rather than the Discard and Close buttons, so a refused request keeps the draft and any other way of ending a chat drops it.
-    inject(DestroyRef).onDestroy(this.app.onReceive((s) => this.dropEnded(s)));
+    inject(DestroyRef).onDestroy(this.app.onReceive((state) => this.dropEnded(state)));
     const state = this.app.state();
     if (state) this.dropEnded(state);
   }
@@ -88,31 +88,31 @@ export class DraftStore {
   }
 
   /** Changes part of one chat's draft; the rest stays as it is. */
-  change(chatId: string, part: (d: ChatDraft) => Partial<ChatDraft>): void {
+  change(chatId: string, part: (draft: ChatDraft) => Partial<ChatDraft>): void {
     if (this.ended.has(chatId)) return;
     this.drafts.update((all) => {
-      const d = all[chatId] ?? EMPTY;
-      return { ...all, [chatId]: { ...d, ...part(d) } };
+      const draft = all[chatId] ?? EMPTY;
+      return { ...all, [chatId]: { ...draft, ...part(draft) } };
     });
   }
 
   /** Opens what is shut and shuts what is open. */
   toggle(chatId: string, what: 'open' | 'flipped' | 'blocks', key: string): void {
-    this.change(chatId, (d) => {
-      const next = new Set(d[what]);
+    this.change(chatId, (draft) => {
+      const next = new Set(draft[what]);
       if (!next.delete(key)) next.add(key);
       return { [what]: next };
     });
   }
 
-  addFile(chatId: string, f: Omit<DraftFile, 'id'>): void {
-    this.change(chatId, (d) => ({ files: [...d.files, { ...f, id: ++this.seq }] }));
+  addFile(chatId: string, file: Omit<DraftFile, 'id'>): void {
+    this.change(chatId, (draft) => ({ files: [...draft.files, { ...file, id: ++this.lastId }] }));
   }
 
   addPaste(chatId: string, name: string, text: string): void {
     const body = text.replace(/\s+$/, '');
-    this.change(chatId, (d) => ({
-      pastes: [...d.pastes, { id: ++this.seq, name, text: body, lines: body.split('\n').length }],
+    this.change(chatId, (draft) => ({
+      pastes: [...draft.pastes, { id: ++this.lastId, name, text: body, lines: body.split('\n').length }],
     }));
   }
 
@@ -124,9 +124,15 @@ export class DraftStore {
   }
 
   /** Puts a message that could not be sent back in the box, unless a new one has been started there. Files added since are kept with it. */
-  giveBack(chatId: string, m: DraftMessage): void {
-    this.change(chatId, (d) =>
-      d.text.trim() ? {} : { text: m.text, files: [...m.files, ...d.files], pastes: [...m.pastes, ...d.pastes] },
+  giveBack(chatId: string, message: DraftMessage): void {
+    this.change(chatId, (draft) =>
+      draft.text.trim()
+        ? {}
+        : {
+            text: message.text,
+            files: [...message.files, ...draft.files],
+            pastes: [...message.pastes, ...draft.pastes],
+          },
     );
   }
 

@@ -33,8 +33,8 @@ export class Separator {
   /** Two presses can come before the owner's new value is back here, and the second goes on from the first. */
   private readonly at = linkedSignal(() => this.value());
 
-  protected press(e: KeyboardEvent): void {
-    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+  protected press(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
     const [back, on] = this.line() === 'vertical' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
     const step = this.sizesNext() ? -this.step() : this.step();
     const to = {
@@ -42,9 +42,9 @@ export class Separator {
       [on]: this.at() + step,
       Home: this.min(),
       End: this.max(),
-    }[e.key];
+    }[event.key];
     if (to === undefined) return;
-    e.preventDefault();
+    event.preventDefault();
     this.at.set(Math.max(this.min(), Math.min(this.max(), to)));
     this.moved.emit(this.at());
   }

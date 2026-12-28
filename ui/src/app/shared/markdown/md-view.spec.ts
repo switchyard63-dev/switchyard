@@ -23,8 +23,8 @@ describe('MdView', () => {
 
   it('gives each link the same icon, hidden from screen readers', async () => {
     await show('See [the ticket](https://gitlab.internal/x/1) and https://a.dev/y');
-    const icons = getAllByRole(page, 'link').map((a) => a.querySelector('svg'));
-    expect(icons.map((i) => i?.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+    const icons = getAllByRole(page, 'link').map((link) => link.querySelector('svg'));
+    expect(icons.map((icon) => icon?.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
     expect(icons[0]?.innerHTML).toBe(icons[1]?.innerHTML);
     expect(getByRole(page, 'link', { name: 'the ticket' })).toBeTruthy();
     expect(queryByRole(page, 'img')).toBeNull();
@@ -41,7 +41,8 @@ describe('MdView', () => {
     expect(opened).toEqual(['https://gitlab.internal/x/1']);
   });
 
-  const outline = () => getAllByRole(page, 'heading').map((h) => h.tagName + ' ' + h.textContent?.trim());
+  const outline = () =>
+    getAllByRole(page, 'heading').map((heading) => heading.tagName + ' ' + heading.textContent?.trim());
 
   it('starts headings under the page title, whatever level the agent starts at', async () => {
     await show('### Plan\n\ntext\n\n### Result');
@@ -65,7 +66,7 @@ describe('MdView', () => {
   it('tells numbered lists from bulleted ones, and keeps the numbers', async () => {
     await show('- a\n3. c\n4. d');
     const lists = getAllByRole(page, 'list');
-    expect(lists.map((l) => l.tagName)).toEqual(['UL', 'OL']);
+    expect(lists.map((list) => list.tagName)).toEqual(['UL', 'OL']);
     expect(within(lists[1]!).getAllByRole('listitem')[0]!.textContent).toContain('3.');
   });
 

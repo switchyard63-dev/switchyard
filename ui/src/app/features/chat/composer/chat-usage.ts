@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { ChatSubject, isBusy } from '../../../core/models/chat';
-import { ModelOpt } from '../../../core/models/model-catalog';
+import { ModelOption } from '../../../core/models/model-catalog';
 import { contextPercent, reportedUsage } from '../../../core/models/usage';
 import { ChatStore } from '../../../core/state/chat/chat-store';
 import { Requests } from '../../../core/state/requests';
@@ -26,12 +26,12 @@ export class ChatUsage {
   protected readonly usage = computed(() => reportedUsage(this.chat()?.usage));
   protected readonly percent = computed(() => contextPercent(this.usage()));
 
-  protected async setModel(model: ModelOpt): Promise<void> {
+  protected async setModel(model: ModelOption): Promise<void> {
     const taskId = this.task().id;
     await this.requests.run('chatSetModel', { taskId, modelId: model.id }, 'Switched to ' + model.name);
     await this.chats.load(taskId);
   }
-  protected setEffort(effort: ModelOpt): void {
+  protected setEffort(effort: ModelOption): void {
     this.requests.tell('chatSetEffort', { taskId: this.task().id, value: effort.id }, 'Effort set to ' + effort.name);
   }
 }

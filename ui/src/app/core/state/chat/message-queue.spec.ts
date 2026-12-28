@@ -20,8 +20,8 @@ describe('The message queue', () => {
   let bridge: FakeBridge;
   let queue: MessageQueue;
   let pins: PinStore;
-  const sent = () => bridge.callsTo('chatSend').map((m) => m.text);
-  const waiting = () => (queue.queue()['a'] ?? []).map((m) => m.text);
+  const sent = () => bridge.callsTo('chatSend').map((message) => message.text);
+  const waiting = () => (queue.queue()['a'] ?? []).map((message) => message.text);
   async function agentIs(state: ChatDto['state'], over: Partial<ChatDto> = {}): Promise<void> {
     bridge.send('chat', { taskId: 'a', chat: aChat({ state, ...over }) });
     await settled();
@@ -142,7 +142,7 @@ describe('The message queue', () => {
   });
 
   it('does not bring back a refused message of a chat that was closed meanwhile', async () => {
-    let refuse: (e: Error) => void = () => {};
+    let refuse: (error: Error) => void = () => {};
     bridge.answer('chatSend', () => new Promise((_, fail) => (refuse = fail)));
     queue.enqueue('a', 'one', []);
     await agentIs('READY');
@@ -155,8 +155,14 @@ describe('The message queue', () => {
   });
 
   describe('with pinned answers', () => {
-    const answer = (id: string) => ({ id, anchorId: 'm1', anchorText: 'I changed the form', q: 'why?', a: id });
-    const contexts = () => bridge.callsTo('chatSend').map((m) => m.context);
+    const answer = (id: string) => ({
+      id,
+      anchorId: 'm1',
+      anchorText: 'I changed the form',
+      question: 'why?',
+      answer: id,
+    });
+    const contexts = () => bridge.callsTo('chatSend').map((message) => message.context);
     beforeEach(() => pins.pin('a', answer('p1')));
 
     it('sends them once, with the next message', async () => {
@@ -184,7 +190,7 @@ describe('The message queue', () => {
       const sending = queue.send('a', 'one', []);
       pins.pin('a', answer('p2'));
       await sending;
-      expect(pins.unsent('a').map((p) => p.id)).toEqual(['p2']);
+      expect(pins.unsent('a').map((pin) => pin.id)).toEqual(['p2']);
     });
   });
 });

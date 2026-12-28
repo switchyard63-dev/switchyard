@@ -170,8 +170,8 @@ describe('Side threads', () => {
         id: 'm1:r2',
         anchorId: 'm1',
         anchorText: 'I changed the form',
-        q: 'What about dates?',
-        a: 'They are in UTC.',
+        question: 'What about dates?',
+        answer: 'They are in UTC.',
         sent: false,
       },
     ]);
@@ -189,8 +189,8 @@ describe('Side threads', () => {
     expect(document.activeElement).toBe(getByRole(page, 'button', { name: 'Short summary' }));
     await press(choice);
     expect(TestBed.inject(PinStore).pins()['t1']).toMatchObject([
-      { q: 'Why an escaper?', a: first },
-      { q: 'What about dates?', a: 'They are in UTC.' },
+      { question: 'Why an escaper?', answer: first },
+      { question: 'What about dates?', answer: 'They are in UTC.' },
     ]);
     expect(document.activeElement).toBe(getByRole(page, 'button', { name: /Add to main/ }));
   });

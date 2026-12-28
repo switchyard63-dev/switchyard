@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormField, applyEach, disabled, form, maxLength, readonly } from '@angular/forms/signals';
 import { Bridge } from '../../core/backend/bridge';
-import { Res } from '../../core/backend/commands';
+import { ReplyOf } from '../../core/backend/commands';
 import { AppStore } from '../../core/state/app-store';
 import { Dialogs } from '../../core/state/layout/dialogs';
 import { lateFailure } from '../../core/state/late-failure';
@@ -57,7 +57,7 @@ export class InstructionsDialog {
   protected readonly shown = computed(() => [...this.repos].find((r) => r.id().value() === this.current()));
 
   /** What the repo on show can branch from. */
-  private readonly reading = taskResource<Res<'repoBranches'> | null>({
+  private readonly reading = taskResource<ReplyOf<'repoBranches'> | null>({
     id: () => this.current(),
     empty: null,
     load: (repoId) => this.requests.run('repoBranches', { workspaceId: this.app.workspace()!.id, repoId }),

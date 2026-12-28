@@ -49,5 +49,5 @@ export class App {
 
   /** The tab the page belongs to, and is named by. */
   protected readonly tab = shownTab();
-  protected readonly dragged = computed(() => this.app.tasks().find((t) => t.id === this.drag.taskId()));
+  protected readonly dragged = computed(() => this.app.tasks().find((task) => task.id === this.drag.taskId()));
 }

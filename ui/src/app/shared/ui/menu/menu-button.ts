@@ -48,7 +48,7 @@ export class MenuButton {
     // Two keys within one frame, down and then right, and Angular Aria gives focus to the second menu and takes it back to the first.
     afterRenderEffect({
       read: () => {
-        const opener = this.openers().find((i) => i.expanded())?.element;
+        const opener = this.openers().find((item) => item.expanded())?.element;
         if (opener && opener === opener.ownerDocument.activeElement)
           opener.nextElementSibling?.querySelector<HTMLElement>('[data-active=true]')?.focus();
       },

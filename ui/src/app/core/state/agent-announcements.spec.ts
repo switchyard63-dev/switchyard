@@ -22,7 +22,7 @@ describe('Agent announcements', () => {
     vi.advanceTimersByTime(100);
     const texts = TestBed.inject(Announcer)
       .announcements()
-      .map((a) => (a.how === 'alert' ? '! ' : '') + a.text);
+      .map((announcement) => (announcement.how === 'alert' ? '! ' : '') + announcement.text);
     vi.advanceTimersByTime(3000);
     return texts;
   }

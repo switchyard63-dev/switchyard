@@ -63,7 +63,7 @@ export class TaskNews {
     if (state) this.compareTasks(state);
     const destroyed = inject(DestroyRef);
     destroyed.onDestroy(this.chats.onReceive((id, chat) => this.compareChat(id, chat)));
-    destroyed.onDestroy(this.app.onReceive((s) => this.compareTasks(s)));
+    destroyed.onDestroy(this.app.onReceive((state) => this.compareTasks(state)));
     destroyed.onDestroy(() => this.waiting.forEach((timer) => clearTimeout(timer)));
   }
 
@@ -97,7 +97,7 @@ export class TaskNews {
 
   private compareTasks(state: AppState): void {
     const before = this.taskMarks;
-    this.taskMarks = new Map(state.tasks.map((t) => [t.id, taskMarkOf(t)]));
+    this.taskMarks = new Map(state.tasks.map((task) => [task.id, taskMarkOf(task)]));
     if (!before) return;
     for (const task of state.tasks) {
       const was = before.get(task.id);
@@ -147,16 +147,21 @@ function markOf({ state, turnStartedAt, items, usage }: ChatDto): ChatMark {
     busy: state === 'WORKING' || state === 'WAITING',
     turnStartedAt,
     calls: items.filter(
-      (i) => i.kind === 'tool' && (i.status === 'completed' || i.status === 'failed') && !HARMLESS.has(i.toolKind),
+      (item) =>
+        item.kind === 'tool' &&
+        (item.status === 'completed' || item.status === 'failed') &&
+        !HARMLESS.has(item.toolKind),
     ).length,
-    messages: items.filter((i) => i.kind === 'user').length,
+    messages: items.filter((item) => item.kind === 'user').length,
     usage: `${usage?.totalTokens}/${usage?.cost}`,
   };
 }
 
 function taskMarkOf({ repos, unsentComments, status }: TaskDto): TaskMark {
   return {
-    counts: repos.map((r) => `${r.repoId}:${r.changed}/${r.ahead}/${r.uncommitted}/${r.pushed}/${r.merged}`).join(),
+    counts: repos
+      .map((repo) => `${repo.repoId}:${repo.changed}/${repo.ahead}/${repo.uncommitted}/${repo.pushed}/${repo.merged}`)
+      .join(),
     unsent: unsentComments,
     working: status === 'WORKING',
     done: status === 'DONE',

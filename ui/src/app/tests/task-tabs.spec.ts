@@ -8,8 +8,8 @@ import { LayoutStore } from '../core/state/layout/layout-store';
 import { Navigation } from '../core/state/layout/navigation';
 
 describe('Task tabs', () => {
-  const a = aTask({ id: 't1', ticket: 'TB-1' });
-  const b = aTask({ id: 't2', ticket: 'TB-2' });
+  const alpha = aTask({ id: 't1', ticket: 'TB-1' });
+  const beta = aTask({ id: 't2', ticket: 'TB-2' });
   let fixture: ComponentFixture<App>;
   let page: HTMLElement;
   let navigation: Navigation;
@@ -21,7 +21,7 @@ describe('Task tabs', () => {
         anAppState({
           activeWorkspaceId: 'w1',
           workspaces: [{ id: 'w1', name: 'Shop', repos: [] }],
-          tasks: [a, b],
+          tasks: [alpha, beta],
         }),
       )
       .answer('getChanges', [])
@@ -35,8 +35,8 @@ describe('Task tabs', () => {
     page = fixture.nativeElement as HTMLElement;
     document.body.append(page);
     await settle(fixture);
-    navigation.openTask(a.id);
-    navigation.openTask(b.id);
+    navigation.openTask(alpha.id);
+    navigation.openTask(beta.id);
     await settle(fixture);
   });
   afterEach(() => page.remove());
@@ -79,7 +79,7 @@ describe('Task tabs', () => {
   });
 
   it('move left and right with the menu of the open one, which keeps the focus', async () => {
-    const order = () => [...page.querySelectorAll('[data-tab] [role=tab]')].map((t) => t.textContent.trim());
+    const order = () => [...page.querySelectorAll('[data-tab] [role=tab]')].map((tab) => tab.textContent.trim());
     const menu = () => getByRole(page, 'button', { name: 'Move TB-2' });
     const item = (name: string) => getByRole(page, 'menuitem', { name });
     expect(queryByRole(page, 'button', { name: 'Move TB-1' })).toBeNull();

@@ -28,7 +28,7 @@ describe('TaskGroups', () => {
     groups = TestBed.inject(TaskGroups);
   });
 
-  const shown = () => groups.groups().map((g) => [g.name, g.tasks.map((t) => t.id)]);
+  const shown = () => groups.groups().map((group) => [group.name, group.tasks.map((task) => task.id)]);
 
   it('puts every Task in one group, by how it stands with the person', () => {
     expect(shown()).toEqual([

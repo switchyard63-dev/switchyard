@@ -14,11 +14,15 @@ export class AppStore {
   /** Null until the first state arrives. */
   readonly state = this.current.asReadonly();
   readonly workspace = computed(() => {
-    const s = this.state();
-    return s?.workspaces.find((w) => w.id === s.activeWorkspaceId) ?? s?.workspaces[0] ?? null;
+    const state = this.state();
+    return (
+      state?.workspaces.find((workspace) => workspace.id === state.activeWorkspaceId) ?? state?.workspaces[0] ?? null
+    );
   });
   /** The Tasks of the active Workspace. */
-  readonly tasks = computed(() => (this.state()?.tasks ?? []).filter((t) => t.workspaceId === this.workspace()?.id));
+  readonly tasks = computed(() =>
+    (this.state()?.tasks ?? []).filter((task) => task.workspaceId === this.workspace()?.id),
+  );
 
   private readonly loadFailure = signal('');
   /** Why the first state could not be loaded, or '' while it is on its way. It no longer matters once there is a state. */
@@ -31,7 +35,7 @@ export class AppStore {
   readonly loaded = new Promise<void>((done) => (this.markLoaded = done));
 
   constructor() {
-    inject(DestroyRef).onDestroy(this.bridge.on('state', (s) => this.receive(s)));
+    inject(DestroyRef).onDestroy(this.bridge.on('state', (state) => this.receive(state)));
     // The IDE connects by itself, however late, and its status is a signal: only an effect hears of it. This sends a request.
     effect(() => {
       if (this.connection() === 'ready') untracked(() => void this.fetch()); // keeps its own error
@@ -45,21 +49,21 @@ export class AppStore {
   }
 
   /** Tells of every state that arrives, pushed or asked for, once it is here. Returns a function that stops it. */
-  onReceive(listener: (s: AppState) => void): () => void {
+  onReceive(listener: (state: AppState) => void): () => void {
     return this.received.add(listener);
   }
 
   private async fetch(): Promise<void> {
     try {
       this.receive(await this.bridge.state());
-    } catch (e) {
-      this.loadFailure.set((e as Error).message);
+    } catch (error) {
+      this.loadFailure.set((error as Error).message);
     }
   }
 
-  receive(s: AppState): void {
-    this.current.set(s);
+  receive(state: AppState): void {
+    this.current.set(state);
     this.markLoaded();
-    this.received.tell(s);
+    this.received.tell(state);
   }
 }

@@ -9,7 +9,7 @@ import { ProjectStats } from '../features/stats/project-stats';
 
 const HOUR = 3_600_000;
 
-const page = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
+const page = (fixture: ComponentFixture<unknown>) => fixture.nativeElement as HTMLElement;
 
 describe('Task ages', () => {
   let bridge: FakeBridge;

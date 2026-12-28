@@ -8,12 +8,12 @@ import { LayoutStore } from './layout-store';
 
 const TABS = 'switchyard.tabs',
   TREE = 'switchyard.tree';
-const split = (a: LayoutNode, b: LayoutNode, dir: 'h' | 'v' = 'h', ratio = 0.5): LayoutNode => ({
+const split = (first: LayoutNode, second: LayoutNode, dir: 'h' | 'v' = 'h', ratio = 0.5): LayoutNode => ({
   t: 'split',
   dir,
   ratio,
-  a,
-  b,
+  a: first,
+  b: second,
 });
 
 describe('Tabs and panes', () => {
@@ -114,7 +114,7 @@ describe('Tabs and panes', () => {
       layout.open('b');
       layout.open('a');
       expect(now()).toEqual({ tabs: ['a', 'b'], tree: leaf('a'), focused: 'a' });
-      expect(layout.openTasks().map((t) => t.id)).toEqual(['a', 'b']);
+      expect(layout.openTasks().map((task) => task.id)).toEqual(['a', 'b']);
       expect(saved()).toEqual({ tabs: ['a', 'b'], tree: leaf('a') });
     });
 
@@ -292,7 +292,7 @@ describe('Tabs and panes', () => {
   it('name the open Tasks that no pane shows', () => {
     start(['a', 'b', 'c'], split(leaf('a'), leaf('c')));
     tasksAre('a', 'b', 'c', 'd');
-    expect(layout.tasksNotShown().map((t) => t.id)).toEqual(['b']);
+    expect(layout.tasksNotShown().map((task) => task.id)).toEqual(['b']);
   });
 
   it('show the side panel until told otherwise', () => {

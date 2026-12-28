@@ -25,6 +25,6 @@ export const THEMES: readonly ThemeInfo[] = [
 
 export const DEFAULT_THEME: ThemeId = 'neon';
 
-export function isTheme(v: unknown): v is ThemeId {
-  return THEMES.some((t) => t.id === v);
+export function isTheme(value: unknown): value is ThemeId {
+  return THEMES.some((theme) => theme.id === value);
 }

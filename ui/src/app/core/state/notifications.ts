@@ -13,7 +13,7 @@ const INFO_SHOWN_FOR_MS = 5000;
 @Service()
 export class Notifications {
   private readonly announcer = inject(Announcer);
-  private seq = 0;
+  private lastId = 0;
   private readonly shown = signal<readonly Notice[]>([]);
   readonly messages = this.shown.asReadonly();
 
@@ -29,13 +29,13 @@ export class Notifications {
   }
 
   dismiss(id: number): void {
-    this.shown.update((all) => all.filter((n) => n.id !== id));
+    this.shown.update((all) => all.filter((notice) => notice.id !== id));
   }
 
   /** The same message again takes the place of the first, so that trying again does not pile them up. */
   private show(kind: Notice['kind'], text: string): Notice {
-    const notice = { id: ++this.seq, kind, text };
-    this.shown.update((all) => [...all.filter((n) => n.kind !== kind || n.text !== text), notice]);
+    const notice = { id: ++this.lastId, kind, text };
+    this.shown.update((all) => [...all.filter((notice) => notice.kind !== kind || notice.text !== text), notice]);
     this.announcer.say(text, kind === 'error' ? 'alert' : 'status');
     return notice;
   }

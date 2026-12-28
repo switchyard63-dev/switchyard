@@ -7,10 +7,10 @@ export class OpenDialogs {
   readonly top = computed(() => this.stack().at(-1) ?? null);
 
   opened(dialog: HTMLElement): void {
-    this.stack.update((all) => [...all.filter((d) => d !== dialog), dialog]);
+    this.stack.update((all) => [...all.filter((other) => other !== dialog), dialog]);
   }
 
   closed(dialog: HTMLElement): void {
-    if (this.stack().includes(dialog)) this.stack.update((all) => all.filter((d) => d !== dialog));
+    if (this.stack().includes(dialog)) this.stack.update((all) => all.filter((other) => other !== dialog));
   }
 }

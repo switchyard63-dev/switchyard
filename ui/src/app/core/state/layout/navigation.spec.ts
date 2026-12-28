@@ -239,7 +239,7 @@ describe('The page showing', () => {
 
 describe('Before the first state', () => {
   it('nothing is said to be missing, and the address is kept', async () => {
-    let answer: (s: AppState) => void = () => {};
+    let answer: (state: AppState) => void = () => {};
     const bridge = new FakeBridge().answer('getState', () => new Promise((done) => (answer = done)));
     TestBed.configureTestingModule({ providers: runningApp(bridge) });
     const router = TestBed.inject(Router);

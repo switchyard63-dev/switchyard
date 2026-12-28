@@ -45,14 +45,14 @@ describe('Dragging a Task', () => {
     listening = [];
     const add = window.addEventListener.bind(window);
     vi.spyOn(window, 'addEventListener').mockImplementation(
-      (type: string, fn: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+      (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
         if (type.startsWith('pointer')) {
           listening.push(type);
           (options as AddEventListenerOptions).signal!.addEventListener('abort', () =>
             listening.splice(listening.indexOf(type), 1),
           );
         }
-        add(type, fn, options);
+        add(type, listener, options);
       },
     );
     // jsdom lays nothing out, so a test says what is under the pointer and every pane is 100 by 100.

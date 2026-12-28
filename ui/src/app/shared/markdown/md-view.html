@@ -1,30 +1,30 @@
-@for (b of sections(); track $index) {
-  @switch (b.k) {
+@for (block of sections(); track $index) {
+  @switch (block.kind) {
     @case ('code') {
       <div class="md-code">
-        @if (b.lang) {
-          <span class="md-lang">{{ b.lang }}</span>
+        @if (block.lang) {
+          <span class="md-lang">{{ block.lang }}</span>
         }
-        <sy-code-block [text]="b.v" />
+        <sy-code-block [text]="block.text" />
       </div>
     }
     @case ('h') {
-      @let look = 'md-h md-h' + b.level;
-      @switch (b.tag) {
+      @let look = 'md-h md-h' + block.level;
+      @switch (block.tag) {
         @case (2) {
-          <h2 [class]="look"><sy-md-inline [parts]="b.inl" /></h2>
+          <h2 [class]="look"><sy-md-inline [parts]="block.content" /></h2>
         }
         @case (3) {
-          <h3 [class]="look"><sy-md-inline [parts]="b.inl" /></h3>
+          <h3 [class]="look"><sy-md-inline [parts]="block.content" /></h3>
         }
         @case (4) {
-          <h4 [class]="look"><sy-md-inline [parts]="b.inl" /></h4>
+          <h4 [class]="look"><sy-md-inline [parts]="block.content" /></h4>
         }
         @case (5) {
-          <h5 [class]="look"><sy-md-inline [parts]="b.inl" /></h5>
+          <h5 [class]="look"><sy-md-inline [parts]="block.content" /></h5>
         }
         @default {
-          <h6 [class]="look"><sy-md-inline [parts]="b.inl" /></h6>
+          <h6 [class]="look"><sy-md-inline [parts]="block.content" /></h6>
         }
       }
     }
@@ -32,11 +32,11 @@
       <hr class="md-hr" />
     }
     @case ('quote') {
-      <blockquote class="md-q"><sy-md-inline [parts]="b.inl" /></blockquote>
+      <blockquote class="md-q"><sy-md-inline [parts]="block.content" /></blockquote>
     }
     @case ('list') {
       <div class="md-list">
-        @for (list of b.lists; track $index) {
+        @for (list of block.lists; track $index) {
           <sy-md-list [list]="list" />
         }
       </div>
@@ -46,16 +46,18 @@
         <table class="md-t">
           <thead>
             <tr>
-              @for (c of b.head; track $index) {
-                <th [style.text-align]="b.align[$index]"><sy-md-inline [parts]="c" /></th>
+              @for (cell of block.head; track $index) {
+                <th [style.text-align]="block.align[$index]"><sy-md-inline [parts]="cell" /></th>
               }
             </tr>
           </thead>
           <tbody>
-            @for (r of b.rows; track $index) {
+            @for (row of block.rows; track $index) {
               <tr>
-                @for (c of r; track $index) {
-                  <td [class.nw]="short(c)" [style.text-align]="b.align[$index]"><sy-md-inline [parts]="c" /></td>
+                @for (cell of row; track $index) {
+                  <td [class.nw]="short(cell)" [style.text-align]="block.align[$index]">
+                    <sy-md-inline [parts]="cell" />
+                  </td>
                 }
               </tr>
             }
@@ -64,7 +66,7 @@
       </div>
     }
     @case ('p') {
-      <p><sy-md-inline [parts]="b.inl" /></p>
+      <p><sy-md-inline [parts]="block.content" /></p>
     }
   }
 }

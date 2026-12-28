@@ -39,9 +39,9 @@ export class Form {
 
   /** The problems to show beside a field, or for the form as a whole when given its own tree. */
   problems(field: FieldTree<unknown>): string[] {
-    const failed = this.failures().filter((f) => (f.field ?? this.tree()) === field);
+    const failed = this.failures().filter((failure) => (failure.field ?? this.tree()) === field);
     const invalid = this.tried() ? field().errors() : [];
-    return [...invalid.map((e) => e.message ?? ''), ...failed.map((f) => f.message)];
+    return [...invalid.map((error) => error.message ?? ''), ...failed.map((failure) => failure.message)];
   }
 
   /** For a button that sends the form in another way than its own does, give that way. */
@@ -67,7 +67,7 @@ export class Form {
       onInvalid: () => form().errorSummary()[0]?.fieldTree().focusBoundControl(),
     });
     this.failures()
-      .find((f) => f.field)
+      .find((failure) => failure.field)
       ?.field?.()
       .focusBoundControl();
   }

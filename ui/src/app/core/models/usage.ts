@@ -1,10 +1,10 @@
-import { ModelOpt } from './model-catalog';
+import { ModelOption } from './model-catalog';
 
 export interface UsageDto {
   effortId?: string;
-  efforts?: ModelOpt[];
+  efforts?: ModelOption[];
   modelId?: string;
-  models?: ModelOpt[];
+  models?: ModelOption[];
   model?: string;
   contextUsed?: number;
   contextSize?: number;

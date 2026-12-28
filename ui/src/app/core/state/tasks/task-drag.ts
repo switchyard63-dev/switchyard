@@ -16,7 +16,7 @@ export class TaskDrag {
   private readonly at = signal({ x: 0, y: 0 });
   readonly pointer = this.at.asReadonly();
   private readonly landing = signal<DropHint | null>(null, {
-    equal: (a, b) => a?.leaf === b?.leaf && a?.zone === b?.zone,
+    equal: (previous, next) => previous?.leaf === next?.leaf && previous?.zone === next?.zone,
   });
   readonly dropHint = this.landing.asReadonly();
   private readonly tab = signal<string | null>(null);

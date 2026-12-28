@@ -22,7 +22,7 @@ describe('OptionPicker', () => {
     fixture.componentRef.setInput('options', models);
     fixture.componentRef.setInput('value', 'sonnet');
     picked = [];
-    fixture.componentInstance.picked.subscribe((o) => picked.push(o.id));
+    fixture.componentInstance.picked.subscribe((option) => picked.push(option.id));
     await settle(fixture);
   });
   afterEach(() => page.remove());
@@ -48,7 +48,7 @@ describe('OptionPicker', () => {
     await press('ArrowDown');
     expect(button().getAttribute('aria-expanded')).toBe('true');
     expect(button().getAttribute('aria-controls')).toBe(list()?.id);
-    expect(getAllByRole(page, 'option').map((o) => o.getAttribute('aria-selected'))).toEqual([
+    expect(getAllByRole(page, 'option').map((option) => option.getAttribute('aria-selected'))).toEqual([
       'false',
       'true',
       'false',

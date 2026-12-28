@@ -12,19 +12,19 @@ import { Directive, ElementRef, inject } from '@angular/core';
 export class TabStrip {
   private readonly row = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  protected move(e: KeyboardEvent): void {
-    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+  protected move(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
     const tabs = [...this.row.querySelectorAll<HTMLElement>('[role=tab]')];
-    const at = tabs.findIndex((t) => t === e.target);
+    const at = tabs.findIndex((tab) => tab === event.target);
     if (at < 0) return;
     const to = {
       ArrowLeft: (at - 1 + tabs.length) % tabs.length,
       ArrowRight: (at + 1) % tabs.length,
       Home: 0,
       End: tabs.length - 1,
-    }[e.key];
+    }[event.key];
     if (to === undefined) return;
-    e.preventDefault();
+    event.preventDefault();
     tabs[to]?.focus();
   }
 }

@@ -9,21 +9,21 @@
 }
 <ng-template #items>
   @for (entry of list().items; track $index) {
-    @let it = entry.item;
+    @let item = entry.item;
     <li [style.margin-left.px]="entry.steps * 18">
       <div class="md-li">
-        @if (it.checked !== null) {
+        @if (item.checked !== null) {
           <span
             class="md-box"
-            [class.on]="it.checked"
+            [class.on]="item.checked"
             role="img"
-            [attr.aria-label]="it.checked ? 'Done' : 'Not done'"
-            >{{ it.checked ? '✓' : '' }}</span
+            [attr.aria-label]="item.checked ? 'Done' : 'Not done'"
+            >{{ item.checked ? '✓' : '' }}</span
           >
         } @else {
-          <span class="md-mark" [attr.aria-hidden]="list().ordered ? null : true">{{ it.mark }}</span>
+          <span class="md-mark" [attr.aria-hidden]="list().ordered ? null : true">{{ item.mark }}</span>
         }
-        <span [class.done]="it.checked === true"><sy-md-inline [parts]="it.inl" /></span>
+        <span [class.done]="item.checked === true"><sy-md-inline [parts]="item.content" /></span>
       </div>
       @for (inner of entry.lists; track $index) {
         <sy-md-list [list]="inner" />

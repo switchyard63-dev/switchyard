@@ -165,8 +165,8 @@ export const QUICK_READS: ReadonlySet<CommandName> = new Set<CommandName>([
   'getSettings',
   'hooksPreview',
 ]);
-export type Req<K extends CommandName> = Commands[K]['req'];
-export type Res<K extends CommandName> = Commands[K]['res'];
+export type RequestOf<Name extends CommandName> = Commands[Name]['req'];
+export type ReplyOf<Name extends CommandName> = Commands[Name]['res'];
 
 /** Every event the plugin pushes to the UI (WebHost.kt, and `progress` in BridgeHandler.kt). */
 export interface Events {

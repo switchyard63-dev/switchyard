@@ -16,7 +16,7 @@ describe('Where a Task stands', () => {
   });
 
   const waiting = aTask({ id: 'a', status: 'WAITING', statusLabel: 'Waiting on you' });
-  const seen = (t: TaskDto) => [statuses.asks(t), statuses.label(t), statuses.dot(t)];
+  const seen = (task: TaskDto) => [statuses.asks(task), statuses.label(task), statuses.dot(task)];
 
   it.each([
     ['needs you while its chat has not loaded', null, [true, 'Needs you', 'WAITING']],
@@ -47,7 +47,7 @@ describe('Where a Task stands', () => {
     const workspaces = [{ id: 'w1', name: 'Shop', repos: [] }];
     TestBed.inject(AppStore).receive(anAppState({ activeWorkspaceId: 'w1', workspaces, tasks: all }));
     bridge.send('chat', { taskId: 'b', chat: aChat({ state: 'READY' }) });
-    const ids = (tasks: TaskDto[]) => tasks.map((t) => t.id).join('');
+    const ids = (tasks: TaskDto[]) => tasks.map((task) => task.id).join('');
     expect([statuses.needsYou(), statuses.ready(), statuses.inProgress(), statuses.done()].map(ids)).toEqual([
       'ac',
       'b',

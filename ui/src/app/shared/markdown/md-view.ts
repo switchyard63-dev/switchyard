@@ -23,13 +23,13 @@ export class MdView {
   protected readonly sections = computed(() => structure(parseMd(this.text())));
   /** Short cells (a number, an id, "01, 02") must not wrap, or they break mid-word in a narrow column. */
   protected short(cell: readonly Inline[]): boolean {
-    return cell.map((x) => x.v).join('').length <= 16;
+    return cell.map((part) => part.text).join('').length <= 16;
   }
   /** One listener for the links of every part. Enter on a link arrives as a click too. */
-  protected open(e: Event): void {
-    const link = (e.target as Element).closest('a');
+  protected open(event: Event): void {
+    const link = (event.target as Element).closest('a');
     if (!link) return;
-    e.preventDefault();
+    event.preventDefault();
     this.linkClicked.emit(link.getAttribute('href') ?? '');
   }
 }

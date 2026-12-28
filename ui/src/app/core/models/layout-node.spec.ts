@@ -11,12 +11,12 @@ import {
   zoneAt,
 } from './layout-node';
 
-const split = (dir: 'h' | 'v', a: LayoutNode, b: LayoutNode, ratio = 0.5): LayoutNode => ({
+const split = (dir: 'h' | 'v', first: LayoutNode, second: LayoutNode, ratio = 0.5): LayoutNode => ({
   t: 'split',
   dir,
   ratio,
-  a,
-  b,
+  a: first,
+  b: second,
 });
 
 describe('the pane layout tree', () => {
@@ -42,7 +42,7 @@ describe('the pane layout tree', () => {
   });
 
   it('replaces one pane, for example with a split', () => {
-    expect(mapLeaf(tree, 'x', (l) => split('v', l, leaf('new')))).toEqual(
+    expect(mapLeaf(tree, 'x', (pane) => split('v', pane, leaf('new')))).toEqual(
       split('h', split('v', leaf('x'), leaf('new')), split('v', leaf('y'), leaf('z'), 0.3), 0.6),
     );
     expect(mapLeaf(tree, 'nope', () => leaf('new'))).toEqual(tree);

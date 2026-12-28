@@ -1,25 +1,25 @@
-@for (o of options(); track o.id) {
-  <label [attr.title]="o.tip || null"
+@for (option of options(); track option.id) {
+  <label [attr.title]="option.tip || null"
     ><input
       #radio
       type="radio"
       [name]="name"
-      [value]="o.id"
-      [checked]="o.id === value()"
+      [value]="option.id"
+      [checked]="option.id === value()"
       [disabled]="disabled()"
-      (change)="pick(o.id)"
+      (change)="pick(option.id)"
     />
-    @if (o.swatch) {
+    @if (option.swatch) {
       <span class="theme-sw">
-        @for (c of o.swatch; track $index) {
-          <i [style.background]="c"></i>
+        @for (colour of option.swatch; track $index) {
+          <i [style.background]="colour"></i>
         }
       </span>
     }
-    @if (o.note) {
-      <b>{{ o.label }}</b><span class="mu note">{{ o.note }}</span>
+    @if (option.note) {
+      <b>{{ option.label }}</b><span class="mu note">{{ option.note }}</span>
     } @else {
-      {{ o.label }}
+      {{ option.label }}
     }
   </label>
 }

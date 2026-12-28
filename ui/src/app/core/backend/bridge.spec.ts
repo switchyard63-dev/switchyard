@@ -61,9 +61,9 @@ export function mistakesThatMustNotCompile(bridge: Bridge, requests: Requests) {
   // @ts-expect-error a field on a command that takes none
   void bridge.call('getSettings', { taskId: 't1' });
   // @ts-expect-error a field the reply does not have
-  void bridge.call('ghostOpen', { agent: 'claude' }).then((r) => void r.ghostId);
+  void bridge.call('ghostOpen', { agent: 'claude' }).then((reply) => void reply.ghostId);
   // @ts-expect-error a misspelt event
   bridge.on('states', () => {});
   // @ts-expect-error a field the event does not have
-  bridge.on('chat', (m) => void m.id);
+  bridge.on('chat', (message) => void message.id);
 }

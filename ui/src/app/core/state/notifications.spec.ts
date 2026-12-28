@@ -4,7 +4,7 @@ import { Notifications } from './notifications';
 
 describe('Notifications', () => {
   let notifications: Notifications;
-  const texts = () => notifications.messages().map((m) => m.text);
+  const texts = () => notifications.messages().map((message) => message.text);
 
   beforeEach(() => {
     vi.useFakeTimers();

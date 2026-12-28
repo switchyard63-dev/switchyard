@@ -24,12 +24,12 @@ export class UserMessage implements OnChanges {
 
   protected readonly parts = computed(() => messageParts(this.text()));
   protected readonly attachments = computed(() =>
-    this.parts().attachments.map((name) => ({ name, url: this.chats.thumb(this.chatId(), name) })),
+    this.parts().attachments.map((name) => ({ name, url: this.chats.thumbnail(this.chatId(), name) })),
   );
   private readonly opened = computed(() => this.drafts.of(this.chatId()).blocks);
 
   ngOnChanges(): void {
-    for (const name of this.parts().attachments) void this.chats.wantThumb(this.chatId(), name); // shows its own error
+    for (const name of this.parts().attachments) void this.chats.wantThumbnail(this.chatId(), name); // shows its own error
   }
 
   protected icon(name: string): string {

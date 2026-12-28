@@ -141,8 +141,8 @@ export class SideThread {
       id: this.pinId(answerId),
       anchorId: this.messageId(),
       anchorText: this.message().text,
-      q: before.filter((i) => i.kind === 'user').at(-1)?.text ?? '',
-      a,
+      question: before.filter((i) => i.kind === 'user').at(-1)?.text ?? '',
+      answer: a,
     });
   }
 

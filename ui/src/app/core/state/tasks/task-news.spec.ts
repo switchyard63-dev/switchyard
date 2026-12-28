@@ -11,9 +11,9 @@ describe('News about a Task', () => {
   let heard: string[];
   const push = (chat: Partial<ChatDto>, taskId = 't1') => bridge.send('chat', { taskId, chat: aChat(chat) });
   const tasksAre = (...tasks: Partial<TaskDto>[]) =>
-    bridge.send('state', anAppState({ tasks: tasks.map((t) => aTask(t)) }));
+    bridge.send('state', anAppState({ tasks: tasks.map((task) => aTask(task)) }));
   const calls = (...kinds: string[]) =>
-    kinds.map((toolKind, i) => aChatItem({ id: `c${i}`, kind: 'tool', toolKind, status: 'completed' }));
+    kinds.map((toolKind, index) => aChatItem({ id: `c${index}`, kind: 'tool', toolKind, status: 'completed' }));
   /** What was told since the last time. */
   const since = () => heard.splice(0);
 
@@ -49,8 +49,8 @@ describe('News about a Task', () => {
   );
 
   it('comes at most every three seconds as the agent edits, and the last edit is not missed', () => {
-    for (let n = 1; n <= 10; n++) {
-      push({ state: 'WORKING', turnStartedAt: 5, items: calls(...Array<string>(n).fill('edit')) });
+    for (let i = 1; i <= 10; i++) {
+      push({ state: 'WORKING', turnStartedAt: 5, items: calls(...Array<string>(i).fill('edit')) });
       vi.advanceTimersByTime(200);
     }
     expect(since()).toEqual(['files t1']);

@@ -5,7 +5,7 @@ const size: PlotSize = { width: 100, height: 60, top: 10, gap: 2 };
 const row = (...values: (number | null)[]): ChartRow => ({ name: 'Row', values });
 const chart = (rows: ChartRow[], more: Partial<ChartData> = {}): ChartData => ({
   rowName: 'Row',
-  series: rows[0]?.values.map((_, i) => ({ name: 'S' + i })) ?? [],
+  series: rows[0]?.values.map((_, index) => ({ name: 'S' + index })) ?? [],
   rows,
   format: String,
   ...more,
@@ -24,7 +24,7 @@ describe('bars', () => {
 
   it('stand on top of each other when stacked, with the first series uppermost', () => {
     const { bars } = plot(chart([row(6, 4), row(5, 0)]), 'stacked', size);
-    expect(bars.map((b) => [b.x, b.y, b.height])).toEqual([
+    expect(bars.map((bar) => [bar.x, bar.y, bar.height])).toEqual([
       [1, 10, 30],
       [1, 40, 20],
       [51, 35, 25],
@@ -33,7 +33,7 @@ describe('bars', () => {
   });
 
   it('are flat, not broken, when there is nothing to show', () => {
-    expect(plot(chart([row(0), row(null)]), 'bars', size).bars.map((b) => [b.y, b.height])).toEqual([
+    expect(plot(chart([row(0), row(null)]), 'bars', size).bars.map((bar) => [bar.y, bar.height])).toEqual([
       [60, 0],
       [60, 0],
     ]);
@@ -76,16 +76,16 @@ describe('what a chart says', () => {
   });
 
   it('names eight rows at most, the last one always', () => {
-    const days = Array.from({ length: 30 }, (_, i) => ({ ...row(1), short: String(i + 1) }));
+    const days = Array.from({ length: 30 }, (_, index) => ({ ...row(1), short: String(index + 1) }));
     const labels = axisLabels(days);
-    expect(labels.map((l) => l.text)).toEqual(['2', '6', '10', '14', '18', '22', '26', '30']);
+    expect(labels.map((label) => label.text)).toEqual(['2', '6', '10', '14', '18', '22', '26', '30']);
     expect(labels.at(-1)?.percent).toBeCloseTo(98.3, 1);
     expect(axisLabels([row(1)])).toEqual([]);
   });
 
   it('gives shares in whole percents, and does not call a little nothing', () => {
     const rows = [row(998), row(2), row(0)];
-    expect(rows.map((r) => shareText(r, rows))).toEqual(['100%', '<1%', '0%']);
+    expect(rows.map((row) => shareText(row, rows))).toEqual(['100%', '<1%', '0%']);
     expect(shareText(row(0), [row(0)])).toBe('0%');
   });
 });

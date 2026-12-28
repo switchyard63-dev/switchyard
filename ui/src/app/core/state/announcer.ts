@@ -16,15 +16,15 @@ const KEPT_MS = 3000;
 /** What screen readers are told in passing. The Messages component puts it in the page, where nobody sees it. */
 @Service()
 export class Announcer {
-  private seq = 0;
+  private lastId = 0;
   private readonly said = signal<readonly Announcement[]>([]);
   readonly announcements = this.said.asReadonly();
 
   say(text: string, how: Announcement['how']): void {
     setTimeout(() => {
-      const announcement = { id: ++this.seq, text, how };
+      const announcement = { id: ++this.lastId, text, how };
       this.said.update((all) => [...all, announcement]);
-      setTimeout(() => this.said.update((all) => all.filter((a) => a !== announcement)), KEPT_MS);
+      setTimeout(() => this.said.update((all) => all.filter((other) => other !== announcement)), KEPT_MS);
     }, SETTLE_MS);
   }
 }

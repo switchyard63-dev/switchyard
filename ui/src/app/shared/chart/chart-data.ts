@@ -33,8 +33,8 @@ export type ChartKind = 'bars' | 'stacked' | 'line' | 'share';
 
 /** The figures of one row in words: "Turn 3: 4.0k in, 500 out". */
 export function rowText({ series, format }: ChartData, row: ChartRow): string {
-  const figures = series.map(({ name }, s) => {
-    const value = row.values[s] ?? null;
+  const figures = series.map(({ name }, index) => {
+    const value = row.values[index] ?? null;
     return `${value === null ? 'no' : format(value)} ${name.toLowerCase()}`;
   });
   return `${row.name}: ${figures.join(', ')}`;
@@ -42,7 +42,7 @@ export function rowText({ series, format }: ChartData, row: ChartRow): string {
 
 /** What part of the whole a row is: "42%", or "<1%" so that nothing there is reads as nothing. */
 export function shareText(row: ChartRow, rows: readonly ChartRow[]): string {
-  const total = rows.reduce((sum, r) => sum + (r.values[0] ?? 0), 0);
+  const total = rows.reduce((sum, other) => sum + (other.values[0] ?? 0), 0);
   const percent = total ? ((row.values[0] ?? 0) / total) * 100 : 0;
   return percent > 0 && percent < 1 ? '<1%' : `${Math.round(percent)}%`;
 }

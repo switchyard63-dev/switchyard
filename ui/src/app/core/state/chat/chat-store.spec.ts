@@ -54,16 +54,16 @@ describe('Chat transcripts', () => {
 
   it('fetch each picture from disk once, and keep same-named pictures of two chats apart', async () => {
     bridge.answer('attachmentData', ({ taskId }) => 'data:' + taskId);
-    await Promise.all([chats.wantThumb('a', 'image.png'), chats.wantThumb('a', 'image.png')]);
-    chats.setThumb('b', 'image.png', 'data:sent');
-    await chats.wantThumb('b', 'image.png');
+    await Promise.all([chats.wantThumbnail('a', 'image.png'), chats.wantThumbnail('a', 'image.png')]);
+    chats.setThumbnail('b', 'image.png', 'data:sent');
+    await chats.wantThumbnail('b', 'image.png');
     expect(bridge.callsTo('attachmentData')).toEqual([{ taskId: 'a', name: 'image.png' }]);
-    expect([chats.thumb('a', 'image.png'), chats.thumb('b', 'image.png')]).toEqual(['data:a', 'data:sent']);
-    expect(chats.thumb('a', 'other.png')).toBeNull();
+    expect([chats.thumbnail('a', 'image.png'), chats.thumbnail('b', 'image.png')]).toEqual(['data:a', 'data:sent']);
+    expect(chats.thumbnail('a', 'other.png')).toBeNull();
   });
 
   it('do not come back once the chat is closed for good', async () => {
-    chats.setThumb('a', 'image.png', 'data:a');
+    chats.setThumbnail('a', 'image.png', 'data:a');
     await chats.load('a');
     await chats.load('b');
     const late = chats.load('a');
@@ -71,6 +71,6 @@ describe('Chat transcripts', () => {
     await late;
     bridge.send('chat', { taskId: 'a', chat: aChat({ state: 'STOPPED' }) });
     expect(Object.keys(chats.chats())).toEqual(['b']);
-    expect(chats.thumb('a', 'image.png')).toBeNull();
+    expect(chats.thumbnail('a', 'image.png')).toBeNull();
   });
 });

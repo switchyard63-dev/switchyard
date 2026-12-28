@@ -1,4 +1,4 @@
-@let d = data();
+@let chart = data();
 @if (asTable()) {
   <!-- A long table scrolls, which takes a Tab stop to do by keyboard. -->
   <div class="scroll" tabindex="0" role="group" [attr.aria-label]="label()">
@@ -10,9 +10,9 @@
       </caption>
       <thead>
         <tr>
-          <th scope="col">{{ d.rowName }}</th>
-          @for (s of d.series; track s.name) {
-            <th scope="col">{{ s.name }}</th>
+          <th scope="col">{{ chart.rowName }}</th>
+          @for (series of chart.series; track series.name) {
+            <th scope="col">{{ series.name }}</th>
           }
           @if (kind() === 'share') {
             <th scope="col">Share</th>
@@ -20,21 +20,21 @@
         </tr>
       </thead>
       <tbody>
-        @for (r of d.rows; track $index) {
+        @for (row of chart.rows; track $index) {
           <tr>
-            <th scope="row">{{ r.name }}</th>
-            @for (v of r.values; track $index) {
-              <td>{{ figure(v) }}</td>
+            <th scope="row">{{ row.name }}</th>
+            @for (value of row.values; track $index) {
+              <td>{{ figure(value) }}</td>
             }
             @if (kind() === 'share') {
-              <td>{{ share(r) }}</td>
+              <td>{{ share(row) }}</td>
             }
           </tr>
         }
       </tbody>
     </table>
   </div>
-} @else if (plot(); as p) {
+} @else if (plot(); as drawing) {
   <svg
     [attr.viewBox]="'0 0 ' + frame().width + ' ' + frame().height"
     [style.height.px]="frame().height"
@@ -43,77 +43,75 @@
     role="img"
     [attr.aria-label]="label()"
   >
-    @if (d.series.length > 1) {
+    @if (chart.series.length > 1) {
       <!-- Stripes that lie flat are the same however wide the drawing is stretched. -->
       <pattern [attr.id]="stripes" [class]="tone(1)" width="4" height="4" patternUnits="userSpaceOnUse">
         <rect class="tint" width="4" height="4" />
         <rect class="stripe" width="4" height="2" />
       </pattern>
     }
-    @if (p.limitY !== null) {
-      <line class="limit" x1="0" [attr.y1]="p.limitY" [attr.x2]="frame().width" [attr.y2]="p.limitY" />
+    @if (drawing.limitY !== null) {
+      <line class="limit" x1="0" [attr.y1]="drawing.limitY" [attr.x2]="frame().width" [attr.y2]="drawing.limitY" />
     }
-    @for (b of p.bars; track b.key) {
+    @for (bar of drawing.bars; track bar.key) {
       <rect
-        [class]="'bar ' + tone(b.series)"
+        [class]="'bar ' + tone(bar.series)"
         [class.grow]="kind() === 'bars'"
-        [attr.fill]="b.series ? 'url(#' + stripes + ')' : null"
-        [attr.x]="b.x"
-        [attr.y]="b.y"
-        [attr.width]="b.width"
-        [attr.height]="b.height"
+        [attr.fill]="bar.series ? 'url(#' + stripes + ')' : null"
+        [attr.x]="bar.x"
+        [attr.y]="bar.y"
+        [attr.width]="bar.width"
+        [attr.height]="bar.height"
       />
     }
-    @for (l of p.lines; track l.series) {
-      <polygon [class]="'area ' + tone(l.series)" [attr.points]="l.area" />
-      <polyline [class]="'line ' + tone(l.series)" [class.dashed]="l.series > 0" [attr.points]="l.points" />
+    @for (line of drawing.lines; track line.series) {
+      <polygon [class]="'area ' + tone(line.series)" [attr.points]="line.area" />
+      <polyline [class]="'line ' + tone(line.series)" [class.dashed]="line.series > 0" [attr.points]="line.points" />
     }
-    @for (c of p.columns; track $index) {
-      <rect class="hit" y="0" [attr.x]="c.x" [attr.width]="c.width" [attr.height]="frame().height">
-        <title>{{ c.text }}</title>
+    @for (column of drawing.columns; track $index) {
+      <rect class="hit" y="0" [attr.x]="column.x" [attr.width]="column.width" [attr.height]="frame().height">
+        <title>{{ column.text }}</title>
       </rect>
     }
   </svg>
   @if (axis().length) {
     <div class="axis" aria-hidden="true">
-      @for (l of axis(); track $index) {
-        <span [style.left.%]="l.percent">{{ l.text }}</span>
+      @for (tick of axis(); track $index) {
+        <span [style.left.%]="tick.percent">{{ tick.text }}</span>
       }
     </div>
   }
 } @else {
   <div class="stack" role="img" [attr.aria-label]="label()">
-    @for (r of d.rows; track r.name) {
+    @for (row of chart.rows; track row.name) {
       <i
-        [style.flex]="r.values[0]"
-        [style.background]="r.colour"
-        [title]="r.name + ': ' + figure(r.values[0]) + ' ' + d.series[0]?.name?.toLowerCase()"
+        [style.flex]="row.values[0]"
+        [style.background]="row.colour"
+        [title]="row.name + ': ' + figure(row.values[0]) + ' ' + chart.series[0]?.name?.toLowerCase()"
       ></i>
     }
   </div>
   <ul class="shares">
-    @for (r of d.rows; track r.name) {
+    @for (row of chart.rows; track row.name) {
       <li>
-        <i class="swatch" [style.background]="r.colour"></i>{{ r.name }} <b>{{ figure(r.values[0]) }}</b>&ngsp;<span
-          class="mu"
-          >{{ share(r) }}</span
-        >
+        <i class="swatch" [style.background]="row.colour"></i>{{ row.name }}
+        <b>{{ figure(row.values[0]) }}</b>&ngsp;<span class="mu">{{ share(row) }}</span>
       </li>
     }
   </ul>
 }
 @if (captions().length) {
   <div class="captions">
-    @for (c of captions(); track $index) {
-      <span>{{ c }}</span>
+    @for (caption of captions(); track $index) {
+      <span>{{ caption }}</span>
     }
   </div>
 }
 <div class="foot">
-  @if (d.series.length > 1 && !asTable()) {
+  @if (chart.series.length > 1 && !asTable()) {
     <ul class="key">
-      @for (s of d.series; track s.name; let i = $index) {
-        <li><i [class]="'swatch ' + tone(i)" [class.striped]="i > 0"></i>{{ s.name }}</li>
+      @for (series of chart.series; track series.name; let index = $index) {
+        <li><i [class]="'swatch ' + tone(index)" [class.striped]="index > 0"></i>{{ series.name }}</li>
       }
     </ul>
   }

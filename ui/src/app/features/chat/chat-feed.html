@@ -94,8 +94,8 @@
         <b>⑂ Context from a side thread</b
         ><span class="mu"> · {{ p.sent ? 'sent with your last message' : 'goes with your next message' }}</span>
       </div>
-      <div class="mu">Q: {{ p.q }}</div>
-      <div>{{ firstWords(p.a) }}</div>
+      <div class="mu">Q: {{ p.question }}</div>
+      <div>{{ firstWords(p.answer) }}</div>
       @if (!p.sent) {
         <button class="ghost" (click)="pins.unpin(chatId(), p.id)">Remove</button>
       }

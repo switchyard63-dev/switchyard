@@ -1,7 +1,7 @@
-import { ArenaRow, CatalogDto, CatalogModel, ModelOpt } from '../../../core/models/model-catalog';
+import { ArenaRow, CatalogDto, CatalogModel, ModelOption } from '../../../core/models/model-catalog';
 import { ModelOrder, modelFacts, sortModels } from './model-facts';
 
-const offered = (id: string, name = id): ModelOpt => ({ id, name, description: null });
+const offered = (id: string, name = id): ModelOption => ({ id, name, description: null });
 const listed = (id: string, over: Partial<CatalogModel> = {}): CatalogModel => ({
   provider: 'anthropic',
   id,
@@ -15,7 +15,7 @@ const catalog = (models: CatalogModel[], overall: ArenaRow[] = [], coding: Arena
   models,
   arena: { fetchedAt: 1, date: '', boards: { overall, coding } },
 });
-const specs = (model: ModelOpt, models: CatalogModel[]) => modelFacts([model], catalog(models))[0]!.specs?.id;
+const specs = (model: ModelOption, models: CatalogModel[]) => modelFacts([model], catalog(models))[0]!.specs?.id;
 
 describe('the specs of a model', () => {
   it.each([

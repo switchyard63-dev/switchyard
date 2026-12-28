@@ -1,7 +1,7 @@
 import { Injector, Service, computed, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { form, validate } from '@angular/forms/signals';
 import { Bridge } from '../../../core/backend/bridge';
-import { Req, Res } from '../../../core/backend/commands';
+import { RequestOf, ReplyOf } from '../../../core/backend/commands';
 import { AppStore } from '../../../core/state/app-store';
 import { lateFailure } from '../../../core/state/late-failure';
 import { Preferences } from '../../../core/state/preferences';
@@ -11,7 +11,7 @@ import { branchLabel } from '../../../shared/format/branch';
 import { filledIn } from '../../../shared/ui/form/form';
 import { taskPlan } from './task-plan';
 
-type RepoBranches = Res<'repoBranches'>;
+type RepoBranches = ReplyOf<'repoBranches'>;
 
 export type RepoUse = 'off' | 'edit' | 'read';
 interface RepoChoice {
@@ -85,7 +85,7 @@ export class NewTaskForm {
     return typed || database || repos.some((r) => r.use !== 'off');
   });
 
-  readonly request = computed((): Req<'planTask'> => {
+  readonly request = computed((): RequestOf<'planTask'> => {
     const { ticket, title, repos, designDir, database, dataSource } = this.fields().value();
     return {
       workspaceId: this.app.workspace()!.id,

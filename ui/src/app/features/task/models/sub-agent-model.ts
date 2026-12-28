@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { ModelOpt } from '../../../core/models/model-catalog';
+import { ModelOption } from '../../../core/models/model-catalog';
 import { TaskDto } from '../../../core/models/task';
 import { ChatStore } from '../../../core/state/chat/chat-store';
 import { Requests } from '../../../core/state/requests';
@@ -21,7 +21,7 @@ export class SubAgentModel {
   private readonly chat = computed(() => this.chats.of(this.task().id));
   protected readonly model = signal('');
   protected readonly needsRestart = signal(false);
-  protected readonly options = computed<ModelOpt[]>(() => [
+  protected readonly options = computed<ModelOption[]>(() => [
     { id: '', name: 'Same as the main model', description: null },
     ...(this.chat()?.usage?.models ?? []).filter((o) => o.id !== 'default'),
   ]);
@@ -31,7 +31,7 @@ export class SubAgentModel {
     void this.requests.run('getSettings', {}).then((s) => this.model.set(s?.subagentModel ?? ''));
   }
 
-  protected async choose({ id, name }: ModelOpt): Promise<void> {
+  protected async choose({ id, name }: ModelOption): Promise<void> {
     const said = id ? `Sub-agents will use ${name}.` : 'Sub-agents use the main model.';
     if (!(await this.requests.run('setSettings', { subagentModel: id }, said))) return;
     this.model.set(id);

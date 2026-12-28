@@ -1,6 +1,6 @@
 import { Signal, computed, inject, linkedSignal, resource } from '@angular/core';
 import { Bridge } from '../../../core/backend/bridge';
-import { Req } from '../../../core/backend/commands';
+import { RequestOf } from '../../../core/backend/commands';
 import { PlanDto } from '../../../core/models/task';
 
 const TYPING_PAUSE = 300;
@@ -15,7 +15,7 @@ const NOTHING: Outcome = { plan: null, problem: '' };
  * The branch and worktrees a new Task would get, asked again whenever something they depend on changes: after a pause in typing,
  * so that a word costs one request and not one for each letter, and at once for a choice. Only the answer about the form as it is now counts.
  */
-export function taskPlan(request: Signal<Req<'planTask'>>) {
+export function taskPlan(request: Signal<RequestOf<'planTask'>>) {
   const bridge = inject(Bridge);
 
   const chosen = computed(() => {

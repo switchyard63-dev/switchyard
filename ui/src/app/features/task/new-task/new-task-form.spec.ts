@@ -3,7 +3,7 @@ import { getByLabelText, getByRole, getByText, queryByRole, queryByText } from '
 import { FakeBridge, settle, settleHeld } from '../../../../testing/fake-bridge';
 import { aRepo, anAppState } from '../../../../testing/fixtures';
 import { Bridge } from '../../../core/backend/bridge';
-import { Res } from '../../../core/backend/commands';
+import { ReplyOf } from '../../../core/backend/commands';
 import { AppStore } from '../../../core/state/app-store';
 import { Dialogs } from '../../../core/state/layout/dialogs';
 import { NewTaskDialog } from './new-task-dialog';
@@ -227,8 +227,8 @@ describe('New task', () => {
     });
 
     it('says that it is still reading, and offers what arrives late', async () => {
-      let reply!: (read: Res<'repoBranches'>) => void;
-      bridge.answer('repoBranches', () => new Promise<Res<'repoBranches'>>((done) => (reply = done)));
+      let reply!: (read: ReplyOf<'repoBranches'>) => void;
+      bridge.answer('repoBranches', () => new Promise<ReplyOf<'repoBranches'>>((done) => (reply = done)));
       // Not set(): the app is not stable while the read is out.
       use('web', 'Edit').click();
       await settleHeld();

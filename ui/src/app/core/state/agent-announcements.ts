@@ -26,9 +26,9 @@ export class AgentAnnouncements {
 
   constructor() {
     // The event itself, not an effect: an effect would miss a chat that turns busy and ready again between two runs.
-    inject(DestroyRef).onDestroy(inject(Bridge).on('chat', (m) => this.hear(m.taskId, m.chat)));
-    this.app.state()?.tasks.forEach((t) => this.watch(t));
-    inject(DestroyRef).onDestroy(this.app.onReceive((s) => s.tasks.forEach((t) => this.watch(t))));
+    inject(DestroyRef).onDestroy(inject(Bridge).on('chat', (message) => this.hear(message.taskId, message.chat)));
+    this.app.state()?.tasks.forEach((task) => this.watch(task));
+    inject(DestroyRef).onDestroy(this.app.onReceive((state) => state.tasks.forEach((task) => this.watch(task))));
   }
 
   private hear(id: string, chat: ChatDto): void {
@@ -68,7 +68,7 @@ export class AgentAnnouncements {
   }
 
   private nameOf(id: string, chat: ChatDto): string {
-    const task = this.app.state()?.tasks.find((t) => t.id === id);
+    const task = this.app.state()?.tasks.find((task) => task.id === id);
     return task ? task.ticket || task.title : `Ghost chat ${ghostTitle(chat)}`;
   }
 
@@ -94,7 +94,7 @@ function seenIn(chat: ChatDto): Seen {
   return {
     state: chat.state,
     turnStartedAt: chat.turnStartedAt,
-    asked: new Set(chat.items.flatMap((i) => (i.permission ? [i.permission.requestId] : []))),
+    asked: new Set(chat.items.flatMap((item) => (item.permission ? [item.permission.requestId] : []))),
     sides: Object.fromEntries(Object.entries(chat.sides ?? {}).map(([anchor, side]) => [anchor, side.state])),
   };
 }

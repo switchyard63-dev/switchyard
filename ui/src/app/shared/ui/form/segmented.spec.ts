@@ -31,7 +31,7 @@ describe('Segmented', () => {
     expect(page.getAttribute('aria-label')).toBe('Layout');
     expect(radio('List').checked).toBe(true);
     expect(radio('Folders').checked).toBe(false);
-    expect(new Set(getAllByRole<HTMLInputElement>(page, 'radio').map((r) => r.name)).size).toBe(1);
+    expect(new Set(getAllByRole<HTMLInputElement>(page, 'radio').map((radio) => radio.name)).size).toBe(1);
   });
 
   it('reports a choice, and shows it once its owner takes it', async () => {

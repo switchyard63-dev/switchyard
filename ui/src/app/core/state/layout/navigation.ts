@@ -38,7 +38,7 @@ export class Navigation {
   private readonly address = computed(() => {
     const navigation = this.router.lastSuccessfulNavigation() ?? this.router.currentNavigation();
     const url = navigation?.finalUrl ?? navigation?.extractedUrl;
-    return url?.root.children['primary']?.segments.map((s) => s.path) ?? [];
+    return url?.root.children['primary']?.segments.map((segment) => segment.path) ?? [];
   });
   readonly page = computed(() => pageAt(this.address()[0]));
   private readonly id = computed(() => this.address()[1] ?? null);
@@ -47,7 +47,7 @@ export class Navigation {
   readonly task = computed(() => (this.page() === 'task' ? this.layout.focused() : null));
   /** The ghost chat on screen. Null on any other page. */
   readonly ghost = computed(() => {
-    const ghost = this.page() === 'ghost' && this.ghosts.ghosts().find((g) => g.id === this.id());
+    const ghost = this.page() === 'ghost' && this.ghosts.ghosts().find((ghost) => ghost.id === this.id());
     return ghost ? this.ghosts.chatOf(ghost) : null;
   });
 
@@ -76,7 +76,7 @@ export class Navigation {
   private leaveWhatIsGone(): void {
     if (!this.app.state()) return;
     const page = this.page();
-    const taskGone = page === 'task' && !this.app.tasks().some((t) => t.id === this.id());
+    const taskGone = page === 'task' && !this.app.tasks().some((task) => task.id === this.id());
     if (!taskGone && !(page === 'ghost' && !this.ghost())) return;
     const next = taskGone ? this.layout.focusedTask() : null;
     const to = next ? [PATHS.task, next.id] : [PATHS.board];

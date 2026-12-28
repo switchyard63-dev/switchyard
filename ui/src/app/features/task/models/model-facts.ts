@@ -1,4 +1,4 @@
-import { ArenaRow, CatalogDto, CatalogModel, ModelOpt } from '../../../core/models/model-catalog';
+import { ArenaRow, CatalogDto, CatalogModel, ModelOption } from '../../../core/models/model-catalog';
 
 /** Where a model stands on one board of the Arena. */
 export interface ModelRank {
@@ -12,7 +12,7 @@ export interface ModelRank {
 
 /** A model the agent offers, with what is known about it online. */
 export interface ModelFacts {
-  model: ModelOpt;
+  model: ModelOption;
   specs: CatalogModel | null;
   ranks: ModelRank[];
 }
@@ -100,7 +100,7 @@ function rankOn(board: (typeof BOARDS)[number], row: ArenaRow, listed: number): 
 }
 
 /** Looks each model up once, in the catalogue and on the boards. */
-export function modelFacts(models: readonly ModelOpt[], catalog: CatalogDto | null): ModelFacts[] {
+export function modelFacts(models: readonly ModelOption[], catalog: CatalogDto | null): ModelFacts[] {
   const catalogue = (catalog?.models ?? []).map((model) => ({ keys: keysOf(model.id, model.name), model }));
   const boards = BOARDS.map((board) => {
     const rows: ArenaRow[] = catalog?.arena.boards[board.board] ?? [];

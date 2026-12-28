@@ -9,7 +9,9 @@ import { LayoutStore } from '../core/state/layout/layout-store';
 import { Navigation } from '../core/state/layout/navigation';
 
 describe('The menu of a pane', () => {
-  const tasks = [1, 2, 3, 4, 5].map((n) => aTask({ id: `t${n}`, ticket: `TB-${n}`, title: `Job ${n}` }));
+  const tasks = [1, 2, 3, 4, 5].map((number) =>
+    aTask({ id: `t${number}`, ticket: `TB-${number}`, title: `Job ${number}` }),
+  );
   let fixture: ComponentFixture<App>;
   let page: HTMLElement;
   let layout: LayoutStore;
@@ -38,8 +40,8 @@ describe('The menu of a pane', () => {
 
   const menuOf = (ticket: string) => getByRole(page, 'button', { name: `Pane menu for ${ticket}` });
   const item = (name: string) => getByRole(page, 'menuitem', { name: new RegExp(`^${name}`) });
-  async function press(el: HTMLElement): Promise<void> {
-    el.click();
+  async function press(element: HTMLElement): Promise<void> {
+    element.click();
     await settle(fixture);
   }
   async function split(ticket: string, side: string, task: string): Promise<void> {
@@ -53,7 +55,7 @@ describe('The menu of a pane', () => {
     await press(menuOf('TB-1'));
     await press(item('Split right'));
     const offered = getAllByRole(getByRole(page, 'menu', { name: 'Split right' }), 'menuitem');
-    expect(offered.map((o) => o.textContent.trim())).toEqual(['TB-2 Job 2', 'TB-3 Job 3', 'TB-4 Job 4']);
+    expect(offered.map((option) => option.textContent.trim())).toEqual(['TB-2 Job 2', 'TB-3 Job 3', 'TB-4 Job 4']);
     await press(item('TB-2'));
     expect(layout.tree()).toMatchObject({ dir: 'h', a: { id: 't1' }, b: { id: 't2' } });
     expect(layout.focused()).toBe('t2');

@@ -92,7 +92,7 @@ describe.each(dialogs)('The $name dialog', ({ name, type, first, cancel }) => {
   it('keeps Tab inside, both ways', () => {
     // A group of radio buttons is one stop, on the chosen one.
     const controls = [...box().querySelectorAll<HTMLElement>('button, input, select, textarea')].filter(
-      (el) => !el.matches(':disabled, [type=radio]:not(:checked)'),
+      (element) => !element.matches(':disabled, [type=radio]:not(:checked)'),
     );
     const tab = (shiftKey: boolean) =>
       document.activeElement!.dispatchEvent(

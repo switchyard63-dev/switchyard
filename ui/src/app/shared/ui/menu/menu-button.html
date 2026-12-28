@@ -12,30 +12,32 @@
 </button>
 <div class="popup" [syMenuPopup]="trigger.expanded()" [anchor]="button">
   <div ngMenu #menu="ngMenu" [attr.aria-label]="label()" (itemSelected)="picked.emit($event)">
-    @for (e of entries(); track e.id) {
-      @if (e.options) {
+    @for (entry of entries(); track entry.id) {
+      @if (entry.options) {
         <div
           ngMenuItem
           #item="ngMenuItem"
-          [value]="{ id: e.id }"
-          [searchTerm]="e.label"
+          [value]="{ id: entry.id }"
+          [searchTerm]="entry.label"
           [submenu]="more"
-          [disabled]="!!e.disabled"
+          [disabled]="!!entry.disabled"
         >
-          {{ e.label }}<span class="arrow" aria-hidden="true">▸</span>
+          {{ entry.label }}<span class="arrow" aria-hidden="true">▸</span>
         </div>
         <!-- Inside the first menu, which closes when the focus goes anywhere that is not in it. -->
         <div class="popup" [syMenuPopup]="!!item.expanded()" [anchor]="item.element" side="beside">
-          <div ngMenu #more="ngMenu" [attr.aria-label]="e.label">
-            @for (o of e.options; track o.id) {
-              <div ngMenuItem [value]="{ id: e.id, option: o.id }" [searchTerm]="o.label">
-                <span class="name">{{ o.label }}</span>
+          <div ngMenu #more="ngMenu" [attr.aria-label]="entry.label">
+            @for (option of entry.options; track option.id) {
+              <div ngMenuItem [value]="{ id: entry.id, option: option.id }" [searchTerm]="option.label">
+                <span class="name">{{ option.label }}</span>
               </div>
             }
           </div>
         </div>
       } @else {
-        <div ngMenuItem [value]="{ id: e.id }" [searchTerm]="e.label" [disabled]="!!e.disabled">{{ e.label }}</div>
+        <div ngMenuItem [value]="{ id: entry.id }" [searchTerm]="entry.label" [disabled]="!!entry.disabled">
+          {{ entry.label }}
+        </div>
       }
     }
   </div>

@@ -4,14 +4,14 @@ import { Preferences } from './preferences';
 
 const split: LayoutNode = { t: 'split', dir: 'h', ratio: 0.5, a: leaf('t1'), b: leaf('t2') };
 
-const read = (p: Preferences) => ({
-  theme: p.theme(),
-  toolView: p.toolView(),
-  changesView: p.changesView(),
-  agent: p.agent(),
-  panelWidth: p.panelWidth(),
-  openTabs: p.openTabs(),
-  paneTree: p.paneTree(),
+const read = (preferences: Preferences) => ({
+  theme: preferences.theme(),
+  toolView: preferences.toolView(),
+  changesView: preferences.changesView(),
+  agent: preferences.agent(),
+  panelWidth: preferences.panelWidth(),
+  openTabs: preferences.openTabs(),
+  paneTree: preferences.paneTree(),
 });
 
 const DEFAULTS = {
@@ -45,14 +45,14 @@ const CHOSEN = {
   paneTree: split,
 };
 
-function choose(p: Preferences): void {
-  p.setTheme('classic');
-  p.setToolView('timeline');
-  p.setChangesView('status');
-  p.setAgent('claude');
-  p.setPanelWidth(512);
-  p.setOpenTabs(['t1', 't2']);
-  p.setPaneTree(split);
+function choose(preferences: Preferences): void {
+  preferences.setTheme('classic');
+  preferences.setToolView('timeline');
+  preferences.setChangesView('status');
+  preferences.setAgent('claude');
+  preferences.setPanelWidth(512);
+  preferences.setOpenTabs(['t1', 't2']);
+  preferences.setPaneTree(split);
 }
 
 describe('Preferences', () => {
@@ -66,9 +66,9 @@ describe('Preferences', () => {
   });
 
   it('are saved under the same keys and in the same formats', () => {
-    const p = TestBed.inject(Preferences);
-    choose(p);
-    expect(read(p)).toEqual(CHOSEN);
+    const preferences = TestBed.inject(Preferences);
+    choose(preferences);
+    expect(read(preferences)).toEqual(CHOSEN);
     expect({ ...localStorage }).toEqual(SAVED);
   });
 
@@ -88,7 +88,10 @@ describe('Preferences', () => {
   });
 
   it('ignore a layout with more panes than fit', () => {
-    const five = ['t2', 't3', 't4', 't5'].reduce<LayoutNode>((a, id) => ({ ...split, a, b: leaf(id) }), leaf('t1'));
+    const five = ['t2', 't3', 't4', 't5'].reduce<LayoutNode>(
+      (tree, id) => ({ ...split, a: tree, b: leaf(id) }),
+      leaf('t1'),
+    );
     localStorage.setItem('switchyard.tree', JSON.stringify(five));
     expect(TestBed.inject(Preferences).paneTree()).toBeNull();
   });
@@ -97,17 +100,17 @@ describe('Preferences', () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
       throw new DOMException('Denied', 'SecurityError');
     });
-    const p = TestBed.inject(Preferences);
-    expect(read(p)).toEqual(DEFAULTS);
-    choose(p);
-    expect(read(p)).toEqual(CHOSEN);
+    const preferences = TestBed.inject(Preferences);
+    expect(read(preferences)).toEqual(DEFAULTS);
+    choose(preferences);
+    expect(read(preferences)).toEqual(CHOSEN);
   });
 
   it('put the theme on the page, at the start and when it changes', () => {
     localStorage.setItem('switchyard.theme', 'classic');
-    const p = TestBed.inject(Preferences);
+    const preferences = TestBed.inject(Preferences);
     expect(document.documentElement.getAttribute('data-theme')).toBe('classic');
-    p.setTheme('neon');
+    preferences.setTheme('neon');
     expect(document.documentElement.getAttribute('data-theme')).toBe('neon');
   });
 });

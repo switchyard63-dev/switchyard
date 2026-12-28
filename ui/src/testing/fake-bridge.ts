@@ -1,11 +1,11 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Bridge, BridgeStatus } from '../app/core/backend/bridge';
-import { CommandName, EventName, Events, Req, Res } from '../app/core/backend/commands';
+import { CommandName, EventName, Events, RequestOf, ReplyOf } from '../app/core/backend/commands';
 import { anAppState } from './fixtures';
 
 /** Replies are not checked against the command's own type, so that a test can answer with only the part it is about. */
-type Answer<K extends CommandName> = (payload: Req<K>) => unknown;
+type Answer<K extends CommandName> = (payload: RequestOf<K>) => unknown;
 
 /**
  * Stands in for the plugin in tests: `{ provide: Bridge, useValue: new FakeBridge() }`.
@@ -30,8 +30,8 @@ export class FakeBridge extends Bridge {
   }
 
   /** The payloads of the requests of this type so far, oldest first. */
-  callsTo<K extends CommandName>(type: K): Req<K>[] {
-    return this.requests.filter((r) => r.type === type).map((r) => r.payload as Req<K>);
+  callsTo<K extends CommandName>(type: K): RequestOf<K>[] {
+    return this.requests.filter((r) => r.type === type).map((r) => r.payload as RequestOf<K>);
   }
 
   /** Pushes an event from the plugin to the UI. */
@@ -43,13 +43,13 @@ export class FakeBridge extends Bridge {
     this.retries++;
   }
 
-  async call<K extends CommandName>(type: K, payload: Req<K>): Promise<Res<K>> {
+  async call<K extends CommandName>(type: K, payload: RequestOf<K>): Promise<ReplyOf<K>> {
     this.requests.push({ type, payload: structuredClone(payload) });
     const answer = this.answers.get(type);
     if (!answer)
       throw new Error(`FakeBridge has no answer for "${type}". Add bridge.answer('${type}', ...) to the test.`);
     // The real bridge sends JSON, so the UI never shares an object with the plugin. Copying keeps tests honest about that.
-    return structuredClone(await answer(payload)) as Res<K>;
+    return structuredClone(await answer(payload)) as ReplyOf<K>;
   }
 }
 

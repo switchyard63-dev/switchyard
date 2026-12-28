@@ -24,7 +24,7 @@ describe('tokens', () => {
     [241_400, '241k'],
     [1_000_000, '1.0M'],
     [1_540_000, '1.5M'],
-  ])('writes %d as %s', (n, text) => expect(tokens(n)).toBe(text));
+  ])('writes %d as %s', (value, text) => expect(tokens(value)).toBe(text));
 });
 
 describe('money', () => {
@@ -35,7 +35,7 @@ describe('money', () => {
     [12.345, 'USD', '$12.35'],
     [2.5, 'EUR', 'EUR 2.50'],
     [2.5, null, '$2.50'],
-  ])('writes %d in %s as %s', (n, currency, text) => expect(money(n, currency)).toBe(text));
+  ])('writes %d in %s as %s', (value, currency, text) => expect(money(value, currency)).toBe(text));
 });
 
 describe('duration', () => {
@@ -84,7 +84,7 @@ describe('fileSize', () => {
     [2600, '3 KB'],
     [1_048_576, '1.0 MB'],
     [3_565_158, '3.4 MB'],
-  ])('writes %d bytes as %s', (n, text) => expect(fileSize(n)).toBe(text));
+  ])('writes %d bytes as %s', (value, text) => expect(fileSize(value)).toBe(text));
 });
 
 describe('statusColour', () => {

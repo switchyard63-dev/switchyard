@@ -1,27 +1,27 @@
-@for (t of parts(); track $index) {
-  @switch (t.k) {
+@for (part of parts(); track $index) {
+  @switch (part.kind) {
     @case ('code') {
-      <code>{{ t.v }}</code>
+      <code>{{ part.text }}</code>
     }
     @case ('b') {
-      <b>{{ t.v }}</b>
+      <b>{{ part.text }}</b>
     }
     @case ('i') {
-      <i>{{ t.v }}</i>
+      <i>{{ part.text }}</i>
     }
     @case ('s') {
-      <s>{{ t.v }}</s>
+      <s>{{ part.text }}</s>
     }
     @case ('a') {
-      <a class="md-a" [href]="t.href" [title]="t.href"
+      <a class="md-a" [href]="part.href" [title]="part.href"
         ><svg class="md-ic" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
           <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg
-        >{{ t.v }}</a
+        >{{ part.text }}</a
       >
     }
     @default {
-      {{ t.v }}
+      {{ part.text }}
     }
   }
 }

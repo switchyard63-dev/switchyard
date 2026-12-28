@@ -26,8 +26,8 @@ describe('The first load', () => {
   beforeEach(() => (bridge = new FakeBridge()));
 
   it('shows that it is loading, not an empty board, until the state arrives', async () => {
-    let arrive!: (s: unknown) => void;
-    bridge.answer('getState', () => new Promise((r) => (arrive = r)));
+    let arrive!: (state: unknown) => void;
+    bridge.answer('getState', () => new Promise((resolve) => (arrive = resolve)));
     await show();
     expect(getByRole(page, 'status').textContent).toContain('Loading');
     expect(queryByRole(page, 'button', { name: 'New task' })).toBeNull();

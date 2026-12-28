@@ -22,7 +22,8 @@ describe('Clock', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  const shown = (f: ComponentFixture<unknown>) => Number((f.nativeElement as HTMLElement).textContent) - START;
+  const shown = (fixture: ComponentFixture<unknown>) =>
+    Number((fixture.nativeElement as HTMLElement).textContent) - START;
 
   it('has no timer until something needs the time', () => {
     TestBed.inject(Clock);
@@ -30,23 +31,23 @@ describe('Clock', () => {
   });
 
   it('moves on by the second for something running', async () => {
-    const f = TestBed.createComponent(Seconds);
-    await settle(f);
-    expect(shown(f)).toBe(0);
+    const fixture = TestBed.createComponent(Seconds);
+    await settle(fixture);
+    expect(shown(fixture)).toBe(0);
     vi.advanceTimersByTime(3000);
-    await settle(f);
-    expect(shown(f)).toBe(3000);
+    await settle(fixture);
+    expect(shown(fixture)).toBe(3000);
   });
 
   it('moves on every ten seconds for ages', async () => {
-    const f = TestBed.createComponent(Ages);
-    await settle(f);
+    const fixture = TestBed.createComponent(Ages);
+    await settle(fixture);
     vi.advanceTimersByTime(9000);
-    await settle(f);
-    expect(shown(f)).toBe(0);
+    await settle(fixture);
+    expect(shown(fixture)).toBe(0);
     vi.advanceTimersByTime(1000);
-    await settle(f);
-    expect(shown(f)).toBe(10_000);
+    await settle(fixture);
+    expect(shown(fixture)).toBe(10_000);
   });
 
   it('shares one timer, which stops when the last user has gone', async () => {
@@ -62,15 +63,15 @@ describe('Clock', () => {
   });
 
   it('stops while its user has nothing running, and is right at once when it starts again', async () => {
-    const f = TestBed.createComponent(Seconds);
-    await settle(f);
-    f.componentRef.setInput('running', false);
-    await settle(f);
+    const fixture = TestBed.createComponent(Seconds);
+    await settle(fixture);
+    fixture.componentRef.setInput('running', false);
+    await settle(fixture);
     expect(vi.getTimerCount()).toBe(0);
     vi.advanceTimersByTime(3_600_500);
-    f.componentRef.setInput('running', true);
-    await settle(f);
+    fixture.componentRef.setInput('running', true);
+    await settle(fixture);
     expect(vi.getTimerCount()).toBe(1);
-    expect(shown(f)).toBe(3_600_500);
+    expect(shown(fixture)).toBe(3_600_500);
   });
 });

@@ -15,7 +15,7 @@ describe('Chart', () => {
       { name: 'Turn 1', values: [400, 20] },
       { name: 'Turn 2', values: [900, null] },
     ],
-    format: (n) => `${n} t`,
+    format: (value) => `${value} t`,
   };
 
   async function show(kind: ChartKind, data: ChartData): Promise<void> {
@@ -30,18 +30,22 @@ describe('Chart', () => {
     getByRole(page, 'button', { name }).click();
     await settle(fixture);
   }
-  const table = () => getAllByRole(page, 'row').map((r) => [...r.children].map((c) => c.textContent?.trim()));
+  const table = () => getAllByRole(page, 'row').map((row) => [...row.children].map((cell) => cell.textContent?.trim()));
 
   it.each<ChartKind>(['bars', 'stacked', 'line'])(
     'has a name and a key, and shows its figures as a table: %s',
     async (kind) => {
       await show(kind, turns);
       expect(getByRole(page, 'img', { name: 'Tokens per turn' })).toBeTruthy();
-      expect(getAllByRole(page, 'listitem').map((l) => l.textContent?.trim())).toEqual(['In', 'Out']);
+      expect(getAllByRole(page, 'listitem').map((item) => item.textContent?.trim())).toEqual(['In', 'Out']);
       await press('Show as table (Tokens per turn)');
       expect(queryByRole(page, 'img')).toBeNull();
       expect(getByRole(page, 'table', { name: 'Tokens per turn' })).toBeTruthy();
-      expect(getAllByRole(page, 'columnheader').map((h) => h.textContent?.trim())).toEqual(['Turn', 'In', 'Out']);
+      expect(getAllByRole(page, 'columnheader').map((header) => header.textContent?.trim())).toEqual([
+        'Turn',
+        'In',
+        'Out',
+      ]);
       expect(getByRole(page, 'rowheader', { name: 'Turn 2' })).toBeTruthy();
       expect(table().slice(1)).toEqual([
         ['Turn 1', '400 t', '20 t'],
@@ -62,7 +66,7 @@ describe('Chart', () => {
       ],
       format: String,
     });
-    expect(getAllByRole(page, 'listitem').map((l) => l.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+    expect(getAllByRole(page, 'listitem').map((item) => item.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
       'Working 3 75%',
       'Done 1 25%',
     ]);

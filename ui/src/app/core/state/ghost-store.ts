@@ -9,16 +9,16 @@ import { Requests } from './requests';
 
 /** A ghost chat is named after what it is about: the start of the first thing you asked. */
 export function ghostTitle(chat: ChatDto | undefined): string {
-  const first = chat?.items.find((i) => i.kind === 'user' && (i.text ?? '').trim());
-  const t = (first?.text ?? '')
+  const first = chat?.items.find((item) => item.kind === 'user' && (item.text ?? '').trim());
+  const question = (first?.text ?? '')
     .replace(/\s+/g, ' ')
     .replace(/^[\s#>*-]+/, '')
     .trim();
-  if (!t) return 'New chat';
-  if (t.length <= 34) return t;
-  const cut = t.slice(0, 34),
-    sp = cut.lastIndexOf(' ');
-  return (sp > 18 ? cut.slice(0, sp) : cut).replace(/[\s,.;:-]+$/, '') + '…';
+  if (!question) return 'New chat';
+  if (question.length <= 34) return question;
+  const cut = question.slice(0, 34),
+    space = cut.lastIndexOf(' ');
+  return (space > 18 ? cut.slice(0, space) : cut).replace(/[\s,.;:-]+$/, '') + '…';
 }
 
 /** Ghost chats: throwaway chats with no Task, repos or context. They live until closed or the IDE closes. */
@@ -36,12 +36,12 @@ export class GhostStore {
   readonly agent = this.nextAgent.asReadonly();
   readonly ghosts = computed(() => this.app.state()?.ghosts ?? []);
 
-  title(g: GhostDto): string {
-    return ghostTitle(this.chats.of(g.id));
+  title(ghost: GhostDto): string {
+    return ghostTitle(this.chats.of(ghost.id));
   }
 
-  chatOf(g: GhostDto): GhostChat {
-    return { ...g, title: this.title(g), ghost: true };
+  chatOf(ghost: GhostDto): GhostChat {
+    return { ...ghost, title: this.title(ghost), ghost: true };
   }
 
   useAgent(agent: GhostDto['agent']): void {
@@ -50,12 +50,12 @@ export class GhostStore {
 
   /** Starts a ghost chat and returns its ID, or null when it could not start (the error is shown). */
   async create(): Promise<string | null> {
-    const r = await this.requests.run('ghostOpen', { agent: this.agent() });
-    if (!r) return null;
-    await this.chats.load(r.id);
+    const reply = await this.requests.run('ghostOpen', { agent: this.agent() });
+    if (!reply) return null;
+    await this.chats.load(reply.id);
     // The plugin answers before it pushes the state that lists the new chat, and a chat that is not listed cannot be shown.
-    if (!this.ghosts().some((g) => g.id === r.id)) await this.app.load();
-    return r.id;
+    if (!this.ghosts().some((ghost) => ghost.id === reply.id)) await this.app.load();
+    return reply.id;
   }
 
   async close(id: string): Promise<void> {

@@ -55,7 +55,7 @@ describe('The page', () => {
     await settle(fixture);
     // Not 'banner': the header of a card is none in a browser, but this library takes it for one.
     const names = ['navigation', 'complementary', 'main', 'contentinfo', 'region'].flatMap((role) =>
-      queryAllByRole(page, role).map((el) => `${role} ${el.getAttribute('aria-label') ?? ''}`),
+      queryAllByRole(page, role).map((element) => `${role} ${element.getAttribute('aria-label') ?? ''}`),
     );
     expect(names).toEqual(expect.arrayContaining(['navigation Pages', 'complementary Workspace and Tasks', 'main ']));
     expect(new Set(names).size).toBe(names.length);
@@ -66,17 +66,17 @@ describe('The page', () => {
     await settle(fixture);
     expect(getAllByRole(getByRole(page, 'main'), 'heading', { level: 1 })).not.toHaveLength(0);
     // The sidebar comes before the page itself, so the first heading is one of its groups.
-    const levels = getAllByRole(page, 'heading').map((h) => Number(h.tagName[1]));
+    const levels = getAllByRole(page, 'heading').map((heading) => Number(heading.tagName[1]));
     expect(levels[0]).toBeLessThanOrEqual(2);
-    expect(levels.filter((level, i) => i > 0 && level > levels[i - 1]! + 1)).toEqual([]);
+    expect(levels.filter((level, index) => index > 0 && level > levels[index - 1]! + 1)).toEqual([]);
   });
 
   it('is marked in the rail, one at a time', async () => {
     const rail = getByRole(page, 'navigation', { name: 'Pages' });
     const current = () =>
       getAllByRole(rail, 'button')
-        .filter((b) => b.hasAttribute('aria-current'))
-        .map((b) => [b.getAttribute('aria-label') ?? b.title, b.getAttribute('aria-current')]);
+        .filter((button) => button.hasAttribute('aria-current'))
+        .map((button) => [button.getAttribute('aria-label') ?? button.title, button.getAttribute('aria-current')]);
     expect(current()).toEqual([['Board', 'page']]);
     for (const name of ['Project stats', 'Reviews', 'Dashboard', 'Board']) {
       getByRole(rail, 'button', { name }).click();
@@ -96,7 +96,7 @@ describe('The page', () => {
     navigation.goTo('stats');
     await settle(fixture);
     const table = getByRole(page, 'table', { name });
-    expect(getAllByRole(table, 'columnheader').map((h) => h.textContent?.trim())).toEqual(columns);
+    expect(getAllByRole(table, 'columnheader').map((heading) => heading.textContent?.trim())).toEqual(columns);
     expect(getByRole(table, 'rowheader', { name: row })).toBeTruthy();
   });
 
