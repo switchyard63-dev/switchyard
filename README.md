@@ -26,7 +26,7 @@ See `CONTEXT.md` for the vocabulary, `SPEC.md` for the build plan and `docs/adr/
 | ![Merge requests](marketplace/screenshots/4-merge-requests.png) | ![New task](marketplace/screenshots/5-new-task.png) |
 | ![Stats](marketplace/screenshots/6-stats.png) | ![Models](marketplace/screenshots/7-models.png) |
 
-Screenshots use the mock build's fake data: `cd ui && npm run build:mock && python e2e/screenshots.py`.
+Screenshots use the mock build's fake data: `cd ui && npm run build:mock && npm run screenshots`.
 
 ## Build and run
 
@@ -46,7 +46,7 @@ The UI has two start commands. Run `npm install` in `ui/` first.
 Likewise, `npm run build` makes the UI that ships in the plugin and `npm run build:mock` makes the one with fake data, in `ui/dist/mock`. 
 ### Checks
 
-Every pull request runs the same checks on GitHub Actions (`.github/workflows/ci.yml`). To run them all in `ui/`, once `pip install -r e2e/requirements.txt` and `npx playwright install chromium` are done:
+Every pull request runs the same checks on GitHub Actions (`.github/workflows/ci.yml`). To run them all in `ui/`, once `npx playwright install chromium` is done:
 
 ```
 npm run ci:local
