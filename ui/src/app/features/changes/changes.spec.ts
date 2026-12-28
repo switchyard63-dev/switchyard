@@ -131,7 +131,7 @@ describe('Changes', () => {
   });
 
   it('leaves out the repo header where the page has one, and names the filter after the repo instead', async () => {
-    await show([changes[0]], true);
+    await show(changes.slice(0, 1), true);
     await choose('List');
     expect(opensOrShuts()).toEqual([]);
     expect(getByRole(page, 'textbox', { name: 'Filter changed files in web' })).toBeTruthy();

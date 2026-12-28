@@ -43,7 +43,7 @@ $env:PUBLISH_TOKEN        = "your upload token"
 The signed zip is in `build\distributions` (`*-signed.zip`). Install it from disk in a clean WebStorm and try a real task first.
 
 **First release:** upload the signed zip by hand at https://plugins.jetbrains.com/plugin/add (fill in name, description, licence, category, repository URL, screenshots), then wait for JetBrains review.
-**Later releases:** bump `version` in `gradle.properties`, update `changeNotes` in `build.gradle.kts`, then `.\gradlew publishPlugin`.
+**Later releases:** bump `version` in `gradle.properties`, give the UI the same one (in `ui/`: `npm version 1.2.3 --no-git-tag-version`; CI checks that they match), update `changeNotes` in `build.gradle.kts`, then `.\gradlew publishPlugin`.
 
 ## Before the first upload
 

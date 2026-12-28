@@ -18,66 +18,7 @@ interface RepoInstructions {
 @Component({
   selector: 'sy-instructions-dialog',
   imports: [DialogShell, Form, Field, FieldControl, FormField, FormProblems],
-  template: `<sy-dialog-shell
-    #shell
-    heading="Repo instructions"
-    look="wide"
-    [unsaved]="unsaved"
-    (closed)="dialogs.close()"
-  >
-    <form [syForm]="repos" [send]="save">
-      <div class="sub">
-        Standing rules for each repo. The agent is told them at the start of every task that includes the repo, as a
-        writable or a read-only one.
-      </div>
-      <div class="ins-body">
-        <div class="ins-list">
-          @for (r of repos; track r.id().value()) {
-            <button
-              type="button"
-              [attr.aria-current]="current() === r.id().value() || null"
-              (click)="current.set(r.id().value())"
-            >
-              {{ r.name().value() }}
-              @if (r.text().value().trim()) {
-                <i class="ins-dot"></i>
-              }
-            </button>
-          }
-        </div>
-        <div class="ins-edit">
-          @if (shown(); as r) {
-            <sy-field
-              [label]="r.name().value()"
-              [hint]="r.text().value().length + ' / ' + max + '. Stored on this computer only, not added to the repo.'"
-            >
-              <!-- eslint-disable @angular-eslint/template/no-autofocus -->
-              <textarea
-                syControl
-                autofocus
-                class="w"
-                rows="10"
-                [formField]="r.text"
-                placeholder="One rule per line, for example:&#10;Use the Result pattern for errors, never throw.&#10;Controllers stay thin; logic goes in services.&#10;Every endpoint needs a test."
-              ></textarea
-              ><!-- eslint-enable @angular-eslint/template/no-autofocus -->
-            </sy-field>
-          }
-        </div>
-      </div>
-      <div class="mu later">
-        Agents start with these in their first message, so a task that is already running picks them up the next time
-        its agent starts (use Restart agent).
-      </div>
-      <sy-form-problems />
-      <div class="bar buttons">
-        <span class="sp"></span><button type="button" (click)="shell.close()">Cancel</button>
-        <button type="submit" class="pri" [disabled]="repos().submitting() || !unsaved()">
-          {{ repos().submitting() ? 'Saving…' : 'Save' }}
-        </button>
-      </div>
-    </form>
-  </sy-dialog-shell>`,
+  templateUrl: './instructions-dialog.html',
   styleUrl: '../../shared/ui/dialog-form.css',
   styles: `
     .ins-body {
@@ -160,7 +101,7 @@ export class InstructionsDialog {
     const saved = this.saved();
     return this.repos()
       .value()
-      .flatMap((r, i) => (r.text.trim() === saved[i].trim() ? [] : [i]));
+      .flatMap((repo, at) => (repo.text.trim() === saved[at]?.trim() ? [] : [{ ...repo, at }]));
   });
   protected readonly unsaved = computed(() => this.changed().length > 0);
 
@@ -169,11 +110,10 @@ export class InstructionsDialog {
     if (workspaceId === undefined) return;
     const done: string[] = [];
     const lines: string[] = [];
-    for (const i of this.changed()) {
-      const { id, name, text } = this.repos().value()[i];
+    for (const { id, name, text, at } of this.changed()) {
       try {
         await this.bridge.call('setRepoInstructions', { workspaceId, repoId: id, text });
-        this.saved.update((all) => all.map((was, at) => (at === i ? text : was)));
+        this.saved.update((all) => all.map((was, i) => (i === at ? text : was)));
         done.push(name);
       } catch (e) {
         lines.push(`Could not save ${name}: ${(e as Error).message}`);

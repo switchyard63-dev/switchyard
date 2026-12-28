@@ -348,9 +348,13 @@ test.describe('Task tabs', () => {
     await openTask(page, 'Add login');
   });
   const tickets = (page: Page) => page.locator('[data-tab]').getByRole('tab').allInnerTexts();
+  const twoTickets = async (page: Page) => {
+    await expect.poll(() => tickets(page)).toHaveLength(2);
+    return (await tickets(page)) as [string, string];
+  };
 
   test('arrow keys move between tabs, and Enter opens one', async ({ page }) => {
-    const [first, second] = await tickets(page);
+    const [first, second] = await twoTickets(page);
     const board = page.getByRole('tab', { name: 'Board' });
     await expect(taskTab(page, second)).toHaveAttribute('aria-selected', 'true');
     await taskTab(page, second).focus();
@@ -371,7 +375,7 @@ test.describe('Task tabs', () => {
   });
 
   test('the close button is reached with Tab, and focus moves on when it is used', async ({ page }) => {
-    const [first, second] = await tickets(page);
+    const [first, second] = await twoTickets(page);
     await taskTab(page, first).focus();
     await press(page, 'Tab');
     const close = page.getByRole('button', { name: `Close ${first}` });
@@ -398,7 +402,7 @@ test.describe('Task tabs', () => {
   });
 
   test('a tab still drags to a new place, and dragging does not open it', async ({ page }) => {
-    const [first, second] = await tickets(page);
+    const [first, second] = await twoTickets(page);
     await taskTab(page, first).click();
     const from = await taskTab(page, second).boundingBox();
     const to = await taskTab(page, first).boundingBox();
@@ -412,7 +416,7 @@ test.describe('Task tabs', () => {
   });
 
   test('a middle click closes a tab without opening it', async ({ page }) => {
-    const [first, second] = await tickets(page);
+    const [first, second] = await twoTickets(page);
     await taskTab(page, first).click({ button: 'middle' });
     await expect(taskTab(page, first)).toHaveCount(0);
     await expect(taskTab(page, second)).toHaveAttribute('aria-selected', 'true');

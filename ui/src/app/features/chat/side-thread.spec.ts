@@ -53,7 +53,7 @@ describe('Side threads', () => {
     await settle(fixture);
   }
   async function openOn(message: 0 | 1): Promise<void> {
-    getAllByRole(page, 'button', { name: /^Ask in thread/ })[message].click();
+    getAllByRole(page, 'button', { name: /^Ask in thread/ })[message]!.click();
     await settle(fixture);
   }
   async function type(el: HTMLInputElement, text: string): Promise<void> {
@@ -162,7 +162,7 @@ describe('Side threads', () => {
   it('pin one answer with its question, and take it out again', async () => {
     await show({ m1: answered });
     await press(/Expand/);
-    getAllByRole(page, 'button', { name: /Pin to main/ })[1].click();
+    getAllByRole(page, 'button', { name: /Pin to main/ })[1]!.click();
     await settle(fixture);
     const pins = () => TestBed.inject(PinStore).pins()['t1'];
     expect(pins()).toEqual([

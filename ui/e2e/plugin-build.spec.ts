@@ -24,7 +24,7 @@ const shipped = () => {
 function typesOfWebHost(): Map<string, string> {
   const kotlin = readFileSync(join(__dirname, '../../src/main/kotlin/switchyard/ide/WebHost.kt'), 'utf8');
   const types = new Map<string, string>();
-  for (const [, extensions, type] of kotlin.matchAll(/^ +("[\w", ]+") -> "([\w/+-]+[^"]*)"$/gm))
+  for (const [, extensions = '', type = ''] of kotlin.matchAll(/^ +("[\w", ]+") -> "([\w/+-]+[^"]*)"$/gm))
     for (const [extension] of extensions.matchAll(/\w+/g)) types.set(extension, type);
   return types;
 }
@@ -52,7 +52,7 @@ const test = base.extend<{ host: Host }>({
     );
     const asked: Host['asked'] = [];
     const server = createServer((request, response) => {
-      const path = (request.url ?? '').split('?')[0];
+      const path = (request.url ?? '').replace(/\?.*$/, '');
       const file = path === secret ? `${secret}index.html` : path;
       const body = files.get(file);
       asked.push({ path, found: !!body });
@@ -207,7 +207,7 @@ test.describe('its pages', () => {
       ['Project stats', '#/stats', 'Stats'],
       ['Reviews', '#/reviews', 'Reviews'],
       ['Dashboard', '#/dashboard', 'Dashboard'],
-    ]) {
+    ] as const) {
       await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name, exact: true }).click();
       await expect(heading(page, title)).toBeVisible();
       await expect(page).toHaveURL(host.folder + address);

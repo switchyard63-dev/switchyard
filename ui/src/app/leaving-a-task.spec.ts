@@ -97,7 +97,7 @@ describe('When a Task goes', () => {
     navigation.focusPane(a.id);
     await settle(fixture);
     await press('tab', 'TB-1');
-    const [first] = page.querySelectorAll<HTMLElement>('sy-task');
+    const first = page.querySelector<HTMLElement>('sy-task')!;
     getByRole(first, 'button', { name: 'Panel' }).click();
     await settle(fixture);
     await discard();

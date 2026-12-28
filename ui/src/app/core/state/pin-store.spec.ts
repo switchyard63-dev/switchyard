@@ -15,8 +15,7 @@ describe('Pinned answers', () => {
   it('are added to one chat only', () => {
     store.pin('a', answer('p1'));
     expect(store.pins()['a']).toEqual([{ ...answer('p1'), sent: false }]);
-    expect(store.isPinned('a', 'p1')).toBe(true);
-    expect(store.isPinned('b', 'p1')).toBe(false);
+    expect(store.pins()['b'] ?? []).toEqual([]);
   });
 
   it('replace the earlier copy when pinned again, and are to be sent again', () => {
@@ -33,8 +32,8 @@ describe('Pinned answers', () => {
     store.unpin('a', 'p1');
     expect(store.pins()['a']?.map((p) => p.id)).toEqual(['p2']);
     store.clear('a');
-    expect(store.isPinned('a', 'p2')).toBe(false);
-    expect(store.isPinned('b', 'p3')).toBe(true);
+    expect(store.pins()['a'] ?? []).toEqual([]);
+    expect(store.pins()['b']?.map((p) => p.id)).toEqual(['p3']);
   });
 
   it('read as one block for the agent, grouped by the message they branch from', () => {

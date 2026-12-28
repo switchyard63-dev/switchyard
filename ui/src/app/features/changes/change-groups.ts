@@ -75,8 +75,7 @@ const EXT_NAME: Record<string, string> = {
 export const baseName = (p: string) => p.split('/').pop() ?? p;
 export const dirName = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '');
 export function extOf(path: string): string {
-  const m = baseName(path).match(/\.([A-Za-z0-9]+)$/);
-  return m ? m[1].toLowerCase() : '';
+  return /\.([A-Za-z0-9]+)$/.exec(baseName(path))?.[1]?.toLowerCase() ?? '';
 }
 
 export function totals(files: ChangedFileDto[]): Totals {
@@ -167,8 +166,9 @@ export function buildTree(files: ChangedFileDto[]): Folder {
     parts.pop();
     let n = root;
     for (const p of parts) {
-      if (!n.dirs.has(p)) n.dirs.set(p, { dirs: new Map(), files: [] });
-      n = n.dirs.get(p)!;
+      const known: Raw = n.dirs.get(p) ?? { dirs: new Map(), files: [] };
+      n.dirs.set(p, known);
+      n = known;
     }
     n.files.push(f);
   }
@@ -180,11 +180,11 @@ export function buildTree(files: ChangedFileDto[]): Folder {
         let label = name,
           node = raw,
           key = prefix + name;
-        while (node.dirs.size === 1 && node.files.length === 0) {
-          const [nx, nr] = [...node.dirs.entries()][0];
-          label += '/' + nx;
-          key += '/' + nx;
-          node = nr;
+        for (let [only, more] = node.dirs; only && !more && !node.files.length; [only, more] = node.dirs) {
+          const [folder, inner] = only;
+          label += '/' + folder;
+          key += '/' + folder;
+          node = inner;
         }
         const inside = all(node);
         return {

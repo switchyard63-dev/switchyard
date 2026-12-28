@@ -87,7 +87,7 @@
       <i
         [style.flex]="r.values[0]"
         [style.background]="r.colour"
-        [title]="r.name + ': ' + figure(r.values[0]) + ' ' + d.series[0].name.toLowerCase()"
+        [title]="r.name + ': ' + figure(r.values[0]) + ' ' + d.series[0]?.name?.toLowerCase()"
       ></i>
     }
   </div>

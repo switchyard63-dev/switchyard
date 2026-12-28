@@ -33,14 +33,14 @@ export class Chart {
   protected readonly axis = computed(() => axisLabels(this.data().rows));
 
   protected tone(series: number): string {
-    return this.data().series[series].tone ?? (series ? 'second' : 'first');
+    return this.data().series[series]?.tone ?? (series ? 'second' : 'first');
   }
 
   protected share(row: ChartRow): string {
     return shareText(row, this.data().rows);
   }
 
-  protected figure(value: number | null): string {
-    return value === null ? '–' : this.data().format(value);
+  protected figure(value: number | null | undefined): string {
+    return value === null || value === undefined ? '–' : this.data().format(value);
   }
 }

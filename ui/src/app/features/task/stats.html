@@ -54,7 +54,7 @@
     />
   </div>
   @if (history(); as h) {
-    <sy-chart [label]="h.data.series[0].name + ' over time'" kind="line" [data]="h.data" [captions]="h.captions" />
+    <sy-chart [label]="h.label" kind="line" [data]="h.data" [captions]="h.captions" />
   } @else {
     <div class="note">{{ noHistory() }}</div>
   }

@@ -43,7 +43,7 @@ describe('Reaching the IDE', () => {
 
   async function show(): Promise<void> {
     fixture = TestBed.createComponent(App);
-    page = fixture.nativeElement;
+    page = fixture.nativeElement as HTMLElement;
     await pass(0);
   }
 
@@ -148,8 +148,8 @@ describe('Reaching the IDE', () => {
     it('gives each reply to the request with its id', async () => {
       const first = bridge.call('attachmentData', { taskId: 't1', name: 'a.png' }),
         second = bridge.call('attachmentData', { taskId: 't1', name: 'b.png' });
-      receive({ id: sent[1].id, ok: true, result: 'B' });
-      receive({ id: sent[0].id, ok: false, error: 'Gone' });
+      receive({ id: sent[1]!.id, ok: true, result: 'B' });
+      receive({ id: sent[0]!.id, ok: false, error: 'Gone' });
       await expect(first).rejects.toThrow('Gone');
       await expect(second).resolves.toBe('B');
     });
@@ -167,7 +167,7 @@ describe('Reaching the IDE', () => {
       const before = vi.getTimerCount();
       const asked = bridge.call('getState', {});
       expect(vi.getTimerCount()).toBe(before + 1);
-      receive({ id: sent[0].id, ok: true, result: state });
+      receive({ id: sent[0]!.id, ok: true, result: state });
       await asked;
       expect(vi.getTimerCount()).toBe(before);
     });
@@ -180,13 +180,13 @@ describe('Reaching the IDE', () => {
     ])('waits as long as it takes for %s', async (_what, ask) => {
       const asked = ask();
       await vi.advanceTimersByTimeAsync(60 * 60_000);
-      receive({ id: sent[0].id, ok: true, result: null });
+      receive({ id: sent[0]!.id, ok: true, result: null });
       await expect(asked).resolves.toBeNull();
     });
 
     it('fails the request, rather than leaving it waiting, when its reply is malformed', async () => {
       const asked = bridge.call('chatCancel', { taskId: 't1' });
-      receive({ id: sent[0].id, result: null });
+      receive({ id: sent[0]!.id, result: null });
       await expect(asked).rejects.toThrow('Request failed');
       expect(warn).toHaveBeenCalledOnce();
     });

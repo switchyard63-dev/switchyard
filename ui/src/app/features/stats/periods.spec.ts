@@ -9,7 +9,7 @@ describe('periods', () => {
   ])('ends with the %s that today is in, and there are %i', (period, count, first, last) => {
     const buckets = bucketsUpTo('2026-12-27', period);
     expect(buckets).toHaveLength(count);
-    expect([buckets[0].key, buckets.at(-1)?.key]).toEqual([first, last]);
+    expect([buckets[0]!.key, buckets.at(-1)?.key]).toEqual([first, last]);
     expect(rangeText(period)).toBe(`last ${count} ${period}s`);
   });
 

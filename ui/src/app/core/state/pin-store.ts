@@ -17,7 +17,7 @@ export function pinnedText(pins: readonly Pin[]): string {
     .map(
       (g) =>
         'Context from a side thread about your earlier message "' +
-        g[0].anchorText.replace(/\s+/g, ' ').trim().slice(0, 80) +
+        (g[0]?.anchorText ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) +
         '":\n' +
         g.map((p) => 'Q: ' + p.q.trim() + '\nA: ' + p.a.trim().slice(0, 1500)).join('\n'),
     )
@@ -29,10 +29,6 @@ export function pinnedText(pins: readonly Pin[]): string {
 export class PinStore {
   private readonly all = signal<Record<string, readonly Pin[] | undefined>>({});
   readonly pins = this.all.asReadonly();
-
-  isPinned(chatId: string, id: string): boolean {
-    return (this.pins()[chatId] ?? []).some((p) => p.id === id);
-  }
 
   /** Pinned again, an answer replaces the earlier copy and will be sent again. */
   pin(chatId: string, p: Omit<Pin, 'sent'>): void {

@@ -19,5 +19,5 @@ import { Bridge } from '../../core/backend/bridge';
   styleUrl: './startup.css',
 })
 export class Unreachable {
-  readonly bridge = inject(Bridge);
+  protected readonly bridge = inject(Bridge);
 }

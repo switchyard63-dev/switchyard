@@ -30,16 +30,16 @@ export function installColours(): void {
   if (!context) throw new Error('No canvas to read colours with');
 
   const parse = (css: string): Rgba => {
-    const numbers = /^rgba?\(([^)]+)\)$/
-      .exec(css)?.[1]
-      .split(/[ ,/]+/)
-      .map(Number);
-    if (numbers) return { r: numbers[0], g: numbers[1], b: numbers[2], a: numbers[3] ?? 1 };
+    const numbers = /^rgba?\(([^)]+)\)$/.exec(css)?.[1];
+    if (numbers) {
+      const [r = NaN, g = NaN, b = NaN, a = 1] = numbers.split(/[ ,/]+/).map(Number);
+      return { r, g, b, a };
+    }
     // color-mix() is reported as color(srgb ...), which the canvas can turn into plain numbers.
     context.clearRect(0, 0, 1, 1);
     context.fillStyle = css;
     context.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+    const [r = NaN, g = NaN, b = NaN, a = NaN] = context.getImageData(0, 0, 1, 1).data;
     return { r, g, b, a: a / 255 };
   };
   const over = (top: Rgba, under: Rgba): Rgba => ({
@@ -49,18 +49,16 @@ export function installColours(): void {
     a: 1,
   });
   const luminance = ({ r, g, b }: Rgba): number => {
-    const [red, green, blue] = [r, g, b].map((v) =>
-      v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4,
-    );
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    const linear = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
   };
 
   window.colours = {
     parse,
     over,
     contrast: (one, two) => {
-      const [light, dark] = [luminance(one), luminance(two)].sort((a, b) => b - a);
-      return (light + 0.05) / (dark + 0.05);
+      const both = [luminance(one), luminance(two)];
+      return (Math.max(...both) + 0.05) / (Math.min(...both) + 0.05);
     },
     behind: (el) => {
       const layers: Rgba[] = [];

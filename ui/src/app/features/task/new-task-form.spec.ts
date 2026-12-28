@@ -136,7 +136,7 @@ describe('New task', () => {
     await create();
     expect(primary()).toBe('api');
 
-    start(/Start here/)[0].click();
+    start(/Start here/)[0]!.click();
     await settle(fixture);
     await create();
     expect(primary()).toBe('web');
@@ -150,14 +150,14 @@ describe('New task', () => {
     await write(ticket, 'TB-1');
     await set('web', 'Edit');
     const base = getByRole<HTMLSelectElement>(page, 'combobox', { name: 'Base branch for web' });
-    expect(base.selectedOptions[0].textContent).toBe('origin/' + aRepo().defaultBranch);
+    expect(base.selectedOptions[0]!.textContent).toBe('origin/' + aRepo().defaultBranch);
     expect([...base.options].map((o) => o.textContent)).toEqual(['origin/develop', 'origin/main', 'origin/release/2']);
     base.value = 'release/2';
     base.dispatchEvent(new Event('input'));
     await settle(fixture);
     expect(bridge.callsTo('planTask').at(-1)?.baseBranches).toEqual({ web: 'release/2' });
     await create();
-    expect(bridge.callsTo('createTask')[0].baseBranches).toEqual({ web: 'release/2' });
+    expect(bridge.callsTo('createTask')[0]!.baseBranches).toEqual({ web: 'release/2' });
   });
 
   describe('in a repo with no commits', () => {

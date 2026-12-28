@@ -68,7 +68,7 @@ describe('The page', () => {
     // The sidebar comes before the page itself, so the first heading is one of its groups.
     const levels = getAllByRole(page, 'heading').map((h) => Number(h.tagName[1]));
     expect(levels[0]).toBeLessThanOrEqual(2);
-    expect(levels.filter((level, i) => i > 0 && level > levels[i - 1] + 1)).toEqual([]);
+    expect(levels.filter((level, i) => i > 0 && level > levels[i - 1]! + 1)).toEqual([]);
   });
 
   it('is marked in the rail, one at a time', async () => {

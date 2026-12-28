@@ -21,7 +21,7 @@ describe('Documents', () => {
   async function show(): Promise<void> {
     fixture = TestBed.createComponent(Documents);
     fixture.componentRef.setInput('task', aTask({ id: 't7' }));
-    page = fixture.nativeElement;
+    page = fixture.nativeElement as HTMLElement;
     await settle(fixture);
   }
 
@@ -57,7 +57,7 @@ describe('Documents', () => {
     await show();
     expect(getByText(page, '2 files')).toBeTruthy();
     const names = [getByText(page, 'PLAN.md'), getByText(page, 'notes.txt')];
-    expect(names[0].compareDocumentPosition(names[1])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(names[0]!.compareDocumentPosition(names[1]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(bridge.callsTo('attachments')).toEqual([{ taskId: 't7' }]);
   });
 
@@ -75,8 +75,8 @@ describe('Documents', () => {
       .answer('fileOpen', null)
       .answer('attachmentOpen', null);
     await show();
-    getAllByRole(page, 'button', { name: 'IDE' })[0].click();
-    getAllByRole(page, 'button', { name: 'Folder' })[1].click();
+    getAllByRole(page, 'button', { name: 'IDE' })[0]!.click();
+    getAllByRole(page, 'button', { name: 'Folder' })[1]!.click();
     await settle(fixture);
     expect(bridge.callsTo('fileOpen')).toEqual([{ taskId: 't7', repoId: 'r1', path: 'docs/PLAN.md', mode: 'ide' }]);
     expect(bridge.callsTo('attachmentOpen')).toEqual([{ taskId: 't7', file: '1-notes.txt', mode: 'folder' }]);

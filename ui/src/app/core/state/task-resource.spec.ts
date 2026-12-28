@@ -21,7 +21,7 @@ describe('What is read about a Task', () => {
     await settleHeld();
   });
   async function answer(at: number, value: string | undefined): Promise<void> {
-    asked[at].answer(value);
+    asked[at]!.answer(value);
     await settleHeld();
   }
   const shown = () => [read.value(), read.failed()];

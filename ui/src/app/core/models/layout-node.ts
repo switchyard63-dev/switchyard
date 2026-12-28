@@ -80,8 +80,8 @@ export function zoneAt(nx: number, ny: number, allowSplit: boolean): Zone {
     [ny, 'top'],
     [1 - ny, 'bottom'],
   ];
-  d.sort((p, q) => p[0] - q[0]);
-  return d[0][0] < 0.28 ? d[0][1] : 'center';
+  const [distance, nearest] = d.reduce((least, next) => (next[0] < least[0] ? next : least));
+  return distance < 0.28 ? nearest : 'center';
 }
 
 export function previewStyle(z: Zone): Record<string, string> {

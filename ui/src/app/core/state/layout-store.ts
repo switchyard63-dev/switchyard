@@ -38,8 +38,6 @@ export class LayoutStore {
   readonly paneCount = computed(() => leaves(this.tree()).length);
 
   private readonly focusedId = signal<string | null>(null);
-  /** The Task that was gone to last, even if it has gone since. Use `focused` for what is on screen. */
-  readonly lastFocused = this.focusedId.asReadonly();
   /** The Task whose pane has focus. When that Task goes, focus falls to the first pane left. */
   readonly focused = computed(() => {
     const id = this.focusedId();
@@ -69,8 +67,9 @@ export class LayoutStore {
     this.addTab(id);
     const tree = this.tree();
     const shown = leaves(tree);
-    if (!tree || shown.length <= 1) this.setTree(leaf(id));
-    else if (!shown.includes(id)) this.setTree(mapLeaf(tree, this.focused() ?? shown[0], () => leaf(id)));
+    const [first] = shown;
+    if (!tree || first === undefined || shown.length === 1) this.setTree(leaf(id));
+    else if (!shown.includes(id)) this.setTree(mapLeaf(tree, this.focused() ?? first, () => leaf(id)));
     this.focusedId.set(id);
   }
 
@@ -150,12 +149,13 @@ export class LayoutStore {
 
   /** Moves a tab one place to the left (-1) or to the right (1), if there is a place. */
   shiftTab(id: string, by: -1 | 1): void {
-    const tabs = [...this.openTabs()];
+    const tabs = this.openTabs();
     const at = tabs.indexOf(id);
     const to = at + by;
     if (at < 0 || to < 0 || to >= tabs.length) return;
-    [tabs[at], tabs[to]] = [tabs[to], tabs[at]];
-    this.preferences.setOpenTabs(tabs);
+    const rest = tabs.filter((x) => x !== id);
+    rest.splice(to, 0, id);
+    this.preferences.setOpenTabs(rest);
   }
 
   /** Sets how a split shares its space. [path] is the way to it from the root: see setRatioAt. */

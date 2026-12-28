@@ -9,7 +9,7 @@ const drawn = (lists: ListGroup[]): string =>
     .join(' ');
 const nest = (raw: string): ListGroup[] => {
   const [list] = parseMd(raw);
-  return list.k === 'list' ? nestItems(list.items) : [];
+  return list?.k === 'list' ? nestItems(list.items) : [];
 };
 
 describe('nestItems', () => {
@@ -21,6 +21,6 @@ describe('nestItems', () => {
   ])('nests %j', (raw, expected) => expect(drawn(nest(raw))).toBe(expected));
 
   it('keeps an item that skips a level as far in as it was written', () => {
-    expect(nest('- a\n      - b')[0].items[0].lists[0].items[0].steps).toBe(3);
+    expect(nest('- a\n      - b')[0]!.items[0]!.lists[0]!.items[0]!.steps).toBe(3);
   });
 });

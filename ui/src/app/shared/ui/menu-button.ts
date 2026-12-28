@@ -29,53 +29,7 @@ export interface MenuChoice {
   imports: [Menu, MenuItem, MenuPopup, MenuTrigger],
   // What is around the button may be draggable or do something of its own when pressed, and the menu is not part of that.
   host: { '(pointerdown)': '$event.stopPropagation()', '(auxclick)': '$event.stopPropagation()' },
-  template: `
-    <button
-      #button
-      ngMenuTrigger
-      #trigger="ngMenuTrigger"
-      class="ghost"
-      [class.small]="small()"
-      [menu]="menu"
-      [title]="label()"
-      [attr.aria-label]="label()"
-    >
-      <span aria-hidden="true">⋯</span>
-    </button>
-    <div class="popup" [syMenuPopup]="trigger.expanded()" [anchor]="button">
-      <div ngMenu #menu="ngMenu" [attr.aria-label]="label()" (itemSelected)="picked.emit($event)">
-        @for (e of entries(); track e.id) {
-          @if (e.options) {
-            <div
-              ngMenuItem
-              #item="ngMenuItem"
-              [value]="{ id: e.id }"
-              [searchTerm]="e.label"
-              [submenu]="more"
-              [disabled]="!!e.disabled"
-            >
-              {{ e.label }}<span class="arrow" aria-hidden="true">▸</span>
-            </div>
-            <!-- Inside the first menu, which closes when the focus goes anywhere that is not in it. -->
-            <div class="popup" [syMenuPopup]="!!item.expanded()" [anchor]="item.element" side="beside">
-              <div ngMenu #more="ngMenu" [attr.aria-label]="e.label">
-                @for (o of e.options; track o.id) {
-                  <div ngMenuItem [value]="{ id: e.id, option: o.id }" [searchTerm]="o.label">
-                    <span class="name">{{ o.label }}</span>
-                  </div>
-                }
-              </div>
-            </div>
-          } @else {
-            <div ngMenuItem [value]="{ id: e.id }" [searchTerm]="e.label" [disabled]="!!e.disabled">{{ e.label }}</div>
-          }
-        }
-      </div>
-      @if (note()) {
-        <div class="note">{{ note() }}</div>
-      }
-    </div>
-  `,
+  templateUrl: './menu-button.html',
   styles: `
     :host {
       position: relative;

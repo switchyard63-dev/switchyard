@@ -12,57 +12,7 @@ import { OptionPicker } from '../../shared/ui/option-picker';
 @Component({
   selector: 'sy-chat-usage',
   imports: [MoneyPipe, OptionPicker, TokensPipe],
-  template: `
-    <span class="mu">{{ task().agentLabel }}</span>
-    @if (usage(); as u) {
-      <span class="pks">
-        @if (u.models?.length) {
-          <sy-pick
-            [options]="u.models!"
-            [value]="u.modelId"
-            [fallback]="u.model ?? 'Model'"
-            [disabled]="busy()"
-            label="Model"
-            title="Switch model. Applies from your next message."
-            (picked)="setModel($event)"
-          />
-        } @else if (u.model) {
-          <span class="model" title="Model reported by the agent">{{ u.model }}</span>
-        }
-        @if (u.efforts?.length) {
-          <sy-pick
-            [options]="u.efforts!"
-            [value]="u.effortId"
-            fallback="Effort"
-            [disabled]="busy()"
-            label="Effort"
-            title="Effort: how hard the agent thinks. Applies from your next message."
-            (picked)="setEffort($event)"
-          />
-        }
-      </span>
-      @if (percent() !== null) {
-        <span
-          class="ctx"
-          [class.hot]="percent()! >= 80"
-          [title]="'Context window: ' + (u.contextUsed! | tokens) + ' of ' + (u.contextSize! | tokens) + ' tokens used'"
-          ><i><b [style.width.%]="percent()"></b></i>{{ percent() }}% of {{ u.contextSize! | tokens }}</span
-        >
-      } @else if (u.contextUsed) {
-        <span class="mu" title="Context tokens in use">{{ u.contextUsed | tokens }} ctx</span>
-      }
-      @if (u.totalTokens) {
-        <span
-          class="mu"
-          [title]="'This session: ' + (u.inputTokens ?? 0 | tokens) + ' in, ' + (u.outputTokens ?? 0 | tokens) + ' out'"
-          >{{ u.totalTokens | tokens }} tokens</span
-        >
-      }
-      @if (u.cost !== undefined) {
-        <span class="mu" title="Cost reported by the agent">{{ u.cost | money: u.currency }}</span>
-      }
-    }
-  `,
+  templateUrl: './chat-usage.html',
   styles: `
     :host {
       display: flex;

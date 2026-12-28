@@ -28,7 +28,7 @@ export function inline(s: string): Inline[] {
   const out: Inline[] = [];
   for (const part of s.split(TOKENS)) {
     if (!part) continue;
-    let m: RegExpMatchArray | null;
+    const [link, name = '', address] = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part) ?? [];
     if (part.length > 2 && part.startsWith('`') && part.endsWith('`')) out.push({ k: 'code', v: part.slice(1, -1) });
     else if (
       part.length > 4 &&
@@ -37,7 +37,7 @@ export function inline(s: string): Inline[] {
       out.push({ k: 'b', v: part.slice(2, -2) });
     else if (part.length > 4 && part.startsWith('~~') && part.endsWith('~~'))
       out.push({ k: 's', v: part.slice(2, -2) });
-    else if ((m = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/))) out.push({ k: 'a', v: m[1], href: m[2] });
+    else if (link) out.push({ k: 'a', v: name, href: address });
     else if (/^https?:\/\/\S+$/.test(part)) {
       const u = part.replace(/[.,;:!?]+$/, '');
       out.push({ k: 'a', v: u, href: u });
@@ -75,78 +75,74 @@ function unflatten(text: string): string {
     .join('\n');
 }
 
+/** One line of a list, or null when it is something else. */
+function listItem(line: string): Item | null {
+  const [found, indent = '', marker = '', rest = ''] = LIST.exec(line) ?? [];
+  if (found === undefined) return null;
+  const [box, tick, task = ''] = /^\[([ xX])\]\s+(.*)$/.exec(rest) ?? [];
+  return {
+    inl: inline(box ? task : rest),
+    d: Math.min(4, Math.floor(indent.replace(/\t/g, '  ').length / 2)),
+    mark: /\d/.test(marker) ? marker : '•',
+    checked: box ? tick !== ' ' : null,
+  };
+}
+
+const alignOf = (cell: string) =>
+  cell.startsWith(':') && cell.endsWith(':') ? 'center' : cell.endsWith(':') ? 'right' : 'left';
+
+const isFence = (line: string) => line.trimStart().startsWith('```');
+const isRow = (line: string) => line.trimStart().startsWith('|');
+
 export function parseMd(raw: string): Block[] {
   const hit = cache.get(raw);
   if (hit) return hit;
   const out: Block[] = [];
   const lines = unflatten(raw).split('\n');
   let para: string[] = [];
-  let i = 0;
+  let at = 0;
   const flush = () => {
     if (para.length) out.push({ k: 'p', inl: inline(para.join(' ')) });
     para = [];
   };
-  while (i < lines.length) {
-    const l = lines[i];
-    let m: RegExpMatchArray | null;
-    if (l.trimStart().startsWith('```')) {
-      flush();
-      const lang = l.trim().slice(3).trim(),
-        buf: string[] = [];
-      i++;
-      while (i < lines.length && !lines[i].trimStart().startsWith('```')) buf.push(lines[i++]);
-      i++;
-      out.push({ k: 'code', v: buf.join('\n'), lang });
-    } else if ((m = l.match(/^(#{1,6})\s+(.*)$/))) {
-      flush();
-      out.push({ k: 'h', level: m[1].length, inl: inline(m[2].replace(/\s+#+\s*$/, '')) });
-      i++;
-    } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) {
-      flush();
-      out.push({ k: 'hr' });
-      i++;
-    } else if (l.trimStart().startsWith('|') && i + 1 < lines.length && isSep(lines[i + 1], l)) {
-      flush();
-      const head = cells(l).map(inline),
-        align = cells(lines[i + 1]).map((c) =>
-          c.startsWith(':') && c.endsWith(':') ? 'center' : c.endsWith(':') ? 'right' : 'left',
-        );
-      i += 2;
-      const rows: Inline[][][] = [];
-      while (i < lines.length && lines[i].trimStart().startsWith('|')) rows.push(cells(lines[i++]).map(inline));
-      out.push({ k: 'table', head, rows, align });
-    } else if (l.startsWith('>')) {
-      flush();
-      const buf: string[] = [];
-      while (i < lines.length && lines[i].startsWith('>')) buf.push(lines[i++].replace(/^>\s?/, ''));
-      out.push({ k: 'quote', inl: inline(buf.join(' ')) });
-    } else if ((m = l.match(LIST))) {
-      flush();
-      const items: Item[] = [];
-      while (i < lines.length && (m = lines[i].match(LIST))) {
-        let body = m[3],
-          checked: boolean | null = null;
-        const t = body.match(/^\[([ xX])\]\s+(.*)$/);
-        if (t) {
-          checked = t[1] !== ' ';
-          body = t[2];
-        }
-        const ordered = /\d/.test(m[2]);
-        items.push({
-          inl: inline(body),
-          d: Math.min(4, Math.floor(m[1].replace(/\t/g, '  ').length / 2)),
-          mark: ordered ? m[2] : '•',
-          checked,
-        });
-        i++;
-      }
-      out.push({ k: 'list', items });
-    } else if (l.trim() === '') {
-      flush();
-      i++;
+  const add = (block: Block) => {
+    flush();
+    out.push(block);
+  };
+  /** The lines from here on, for as long as they fit. */
+  const take = (fits: (line: string) => boolean): string[] => {
+    const taken: string[] = [];
+    for (let line = lines[at]; line !== undefined && fits(line); line = lines[++at]) taken.push(line);
+    return taken;
+  };
+  for (let line = lines[at]; line !== undefined; line = lines[at]) {
+    const next = lines[at + 1];
+    const [heading, hashes = '', title = ''] = /^(#{1,6})\s+(.*)$/.exec(line) ?? [];
+    if (isFence(line)) {
+      at++;
+      const code = take((l) => !isFence(l));
+      at++;
+      add({ k: 'code', v: code.join('\n'), lang: line.trim().slice(3).trim() });
+    } else if (heading) {
+      at++;
+      add({ k: 'h', level: hashes.length, inl: inline(title.replace(/\s+#+\s*$/, '')) });
+    } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
+      at++;
+      add({ k: 'hr' });
+    } else if (isRow(line) && next !== undefined && isSep(next, line)) {
+      at += 2;
+      const rows = take(isRow).map((row) => cells(row).map(inline));
+      add({ k: 'table', head: cells(line).map(inline), rows, align: cells(next).map(alignOf) });
+    } else if (line.startsWith('>')) {
+      const quoted = take((l) => l.startsWith('>')).map((l) => l.replace(/^>\s?/, ''));
+      add({ k: 'quote', inl: inline(quoted.join(' ')) });
+    } else if (LIST.test(line)) {
+      const items = take((l) => LIST.test(l)).flatMap((l) => listItem(l) ?? []);
+      add({ k: 'list', items });
     } else {
-      para.push(l);
-      i++;
+      at++;
+      if (line.trim() === '') flush();
+      else para.push(line);
     }
   }
   flush();

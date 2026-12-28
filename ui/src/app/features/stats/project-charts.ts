@@ -39,7 +39,7 @@ function perBucket(
   return {
     rowName: PERIOD_NAME[period],
     series: series.map(({ name }) => ({ name })),
-    rows: buckets.map(({ name, short }, i) => ({ name, short, values: totals.map((t) => t[i]) })),
+    rows: buckets.map(({ name, short }, i) => ({ name, short, values: totals.map((t) => t[i] ?? 0) })),
     format,
   };
 }

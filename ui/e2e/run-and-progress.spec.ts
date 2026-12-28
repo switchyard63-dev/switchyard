@@ -126,7 +126,7 @@ test('the cards of the Repos tab line up', async ({ page }) => {
   expect(labels.length).toBeGreaterThanOrEqual(2);
   expect(distinct(labels)).toBe(1);
   expect(distinct(values)).toBe(1);
-  expect(values[0]).toBeGreaterThan(labels[0] + 40);
+  expect(values[0]).toBeGreaterThan(labels[0]! + 40);
 
   const [left, right] = await card.evaluate((el) => {
     const outside = el.getBoundingClientRect();

@@ -102,7 +102,7 @@ describe('Writing to the agent', () => {
       expect(queued()).toEqual(['First', 'Second']);
       expect(bridge.callsTo('chatSend')).toEqual([]);
 
-      getAllByRole(page, 'button', { name: 'Send now' })[1].click();
+      getAllByRole(page, 'button', { name: 'Send now' })[1]!.click();
       await settle(fixture);
       expect(queued()).toEqual(['Second', 'First']);
       expect(bridge.callsTo('chatCancel')).toEqual([{ taskId: 't1' }]);

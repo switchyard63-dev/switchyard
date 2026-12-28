@@ -114,20 +114,20 @@ describe('Sidebar', () => {
       await show({ ghosts: [aGhost(), aGhost({ id: 'g2', agent: 'claude' })] });
       const rows = within(getByRole(page, 'list', { name: 'Ghost chats' })).getAllByRole('listitem');
       expect(rows).toHaveLength(2);
-      const [open, close] = within(rows[1]).getAllByRole('button');
+      const [open, close] = within(rows[1]!).getAllByRole('button') as [HTMLElement, HTMLElement];
       expect(open.contains(close)).toBe(false);
       open.click();
       await settle(fixture);
       expect(navigation.page()).toBe('ghost');
       expect(open.getAttribute('aria-current')).toBe('page');
-      expect(within(rows[0]).getAllByRole('button')[0].hasAttribute('aria-current')).toBe(false);
+      expect(within(rows[0]!).getAllByRole('button')[0]!.hasAttribute('aria-current')).toBe(false);
     });
 
     it('close without opening, and hand the focus on', async () => {
       await show({ ghosts: [aGhost(), aGhost({ id: 'g2' })] });
       const closers = () => page.querySelectorAll<HTMLElement>('[title^="Close and delete"]');
-      closers()[1].focus();
-      closers()[1].click();
+      closers()[1]!.focus();
+      closers()[1]!.click();
       await settle(fixture);
       expect(navigation.page()).toBe('board');
       expect(bridge.callsTo('ghostClose')).toEqual([{ id: 'g2' }]);

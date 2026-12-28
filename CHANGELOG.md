@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+- Tasks no longer mix: a message you have not sent, its files, open menus and "Discard" stay with the task they belong to, and a slow reply never shows one task's files under another. Discard asks first, and names the task.
+- When the IDE cannot be reached, Switchyard says so and offers Retry. It used to show example tasks. If your tasks cannot be loaded, it says why.
+- Privacy: links in agent replies no longer load site icons from Google, which told it the sites named in your chats.
+- Nothing fails silently: a message or comment the agent did not get goes back into its box, failed saves say what was and was not saved, and errors stay until you dismiss them. Run no longer starts an old command when saving the new one failed.
+- Keyboard: every page, dialog and pane works without a mouse, with a visible focus ring. Dialogs keep focus, close with Esc and ask before throwing away what you typed. Panes can be split, resized and closed, and tabs moved, from the "⋯" menus and with the arrow keys.
+- Screen readers: every control has a name and says whether it is selected. Finished replies, questions and errors are announced.
+- Contrast: all text is easier to read in both themes.
+- Back and forward go between pages, and a reload returns to the page you were on.
+- Forms: Enter sends, and what is wrong is shown beside the field. New task can always be pressed and says what is missing. Push for review is only ever done with its button.
+- Charts have a key and can be shown as a table. Tokens, costs, times and ages read the same on every page, and ages keep up by themselves.
+- Dashboard, Reviews, Documents and Stats update when something happens instead of asking every few seconds. Pages and dialogs load when you first open them.
+- Changed files: an edit you make yourself to a file that had already changed shows after the agent's next step, or with the refresh button.
+
 ## 0.3.0
 - Themes: Spectrum Neon (default) and Classic, picked in Settings.
 - Add repository: create git for a folder without it, make a first commit for an empty repo, or create a new project. Repos saved with base branch "HEAD" are repaired automatically.

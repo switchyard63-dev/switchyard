@@ -65,7 +65,7 @@ describe('Late replies', () => {
   /** Shows a component for a Task and returns how to switch that same component to another one, as a pane does. */
   async function show(component: Type<unknown>, task?: TaskDto): Promise<{ goTo: (t: TaskDto) => Promise<void> }> {
     const fixture = TestBed.createComponent(component);
-    page = fixture.nativeElement;
+    page = fixture.nativeElement as HTMLElement;
     const goTo = async (t: TaskDto) => {
       fixture.componentRef.setInput('task', t);
       await settleHeld();
@@ -84,7 +84,7 @@ describe('Late replies', () => {
       const { goTo } = await show(TaskView, a);
       await goTo(b);
       expect(getByText(page, 'beta.ts')).toBeTruthy();
-      held[0](changed('alpha.ts'));
+      held[0]!(changed('alpha.ts'));
       await settleHeld();
       expect(getByText(page, 'beta.ts')).toBeTruthy();
       expect(queryByText(page, 'alpha.ts')).toBeNull();
@@ -95,9 +95,9 @@ describe('Late replies', () => {
       const { goTo } = await show(TaskView, a);
       await goTo(b);
       await goTo(a);
-      held[1](changed('alpha-new.ts'));
+      held[1]!(changed('alpha-new.ts'));
       await settleHeld();
-      held[0](changed('alpha-old.ts'));
+      held[0]!(changed('alpha-old.ts'));
       await settleHeld();
       expect(getByText(page, 'alpha-new.ts')).toBeTruthy();
       expect(queryByText(page, 'alpha-old.ts')).toBeNull();
@@ -109,7 +109,7 @@ describe('Late replies', () => {
       expect(getByText(page, 'alpha.ts')).toBeTruthy();
       await goTo(b);
       expect(queryByText(page, 'alpha.ts')).toBeNull();
-      held[0](changed('beta.ts'));
+      held[0]!(changed('beta.ts'));
       await settleHeld();
       expect(getByText(page, 'beta.ts')).toBeTruthy();
     });
@@ -129,7 +129,7 @@ describe('Late replies', () => {
       const { goTo } = await show(TaskView, a);
       openTab('Review');
       await goTo(b);
-      held[0]([comment('tA', 'About alpha')]);
+      held[0]!([comment('tA', 'About alpha')]);
       await settleHeld();
       expect(getByText(page, 'About beta')).toBeTruthy();
       expect(queryByText(page, 'About alpha')).toBeNull();
@@ -141,9 +141,9 @@ describe('Late replies', () => {
       openTab('Review');
       await goTo(b);
       await goTo(a);
-      held[1]([comment('tA', 'New')]);
+      held[1]!([comment('tA', 'New')]);
       await settleHeld();
-      held[0]([comment('tA', 'Old')]);
+      held[0]!([comment('tA', 'Old')]);
       await settleHeld();
       expect(getByText(page, 'New')).toBeTruthy();
       expect(queryByText(page, 'Old')).toBeNull();
@@ -164,7 +164,7 @@ describe('Late replies', () => {
       const held = hold(bridge, 'attachments', 'tA', [file('beta.txt')]);
       const { goTo } = await show(Documents, a);
       await goTo(b);
-      held[0]([file('alpha.txt')]);
+      held[0]!([file('alpha.txt')]);
       await settleHeld();
       expect(getByText(page, 'beta.txt')).toBeTruthy();
       expect(queryByText(page, 'alpha.txt')).toBeNull();
@@ -175,9 +175,9 @@ describe('Late replies', () => {
       const { goTo } = await show(Documents, a);
       await goTo(b);
       await goTo(a);
-      held[1]([file('new.txt')]);
+      held[1]!([file('new.txt')]);
       await settleHeld();
-      held[0]([file('old.txt')]);
+      held[0]!([file('old.txt')]);
       await settleHeld();
       expect(getByText(page, 'new.txt')).toBeTruthy();
       expect(queryByText(page, 'old.txt')).toBeNull();
@@ -190,7 +190,7 @@ describe('Late replies', () => {
       const held = hold(bridge, 'attachmentData');
       const { goTo } = await show(Documents, a);
       await goTo(b);
-      held[0]('data:image/png;base64,AAAA');
+      held[0]!('data:image/png;base64,AAAA');
       await settleHeld();
       expect(queryByRole(page, 'img')).toBeNull();
       expect(bridge.callsTo('attachmentData').map((c) => [c['taskId'], c['name']])).toEqual([
@@ -209,7 +209,7 @@ describe('Late replies', () => {
       const { goTo } = await show(Chat, a);
       expect(bridge.callsTo('chatOpen')).toEqual([{ taskId: 'tA', fresh: false }]);
       await goTo(b);
-      held[0](said('Hello from alpha'));
+      held[0]!(said('Hello from alpha'));
       await settleHeld();
       expect(getByText(page, 'Hello from beta')).toBeTruthy();
       expect(queryByText(page, 'Hello from alpha')).toBeNull();
@@ -223,10 +223,10 @@ describe('Late replies', () => {
       const held = hold(bridge, 'attachmentData');
       const { goTo } = await show(Chat, a);
       await goTo(b);
-      held[0]('data:image/png;base64,AAAA');
+      held[0]!('data:image/png;base64,AAAA');
       await settleHeld();
       expect(queryByRole(page, 'img', { name: 'image.png' })).toBeNull();
-      held[1]('data:image/png;base64,BBBB');
+      held[1]!('data:image/png;base64,BBBB');
       await settleHeld();
       expect(getByRole(page, 'img', { name: 'image.png' }).getAttribute('src')).toBe('data:image/png;base64,BBBB');
     });
@@ -253,7 +253,7 @@ describe('Late replies', () => {
         } else press(/^Deep/);
         await goTo(b);
         const before = bridge.callsTo('chatGet').length;
-        held[0](null);
+        held[0]!(null);
         await settleHeld();
         expect(bridge.callsTo('chatGet').slice(before)).toEqual([{ taskId: 'tA' }]);
       });
@@ -271,7 +271,7 @@ describe('Late replies', () => {
       await settleHeld();
       press('Restart agent to apply');
       await goTo(claudeB);
-      held[0](null);
+      held[0]!(null);
       await settleHeld();
       expect(getByRole(page, 'button', { name: 'Restart agent to apply' })).toBeTruthy();
     });
@@ -284,7 +284,7 @@ describe('Late replies', () => {
       await settleHeld();
       press('Attach folder');
       await goTo(b);
-      held[0]({ path: '/designs' });
+      held[0]!({ path: '/designs' });
       await settleHeld();
       expect(bridge.callsTo('setDesignDir')).toEqual([{ taskId: 'tA', path: '/designs' }]);
     });
@@ -297,7 +297,7 @@ describe('Late replies', () => {
       await settleHeld();
       press('Start');
       await goTo(b);
-      held[0](true);
+      held[0]!(true);
       await settleHeld();
       expect(bridge.callsTo('runRepo')).toEqual([{ taskId: 'tA', repoId: 'r1', redoSetup: false }]);
     });
@@ -311,15 +311,15 @@ describe('Late replies', () => {
       const held = hold(bridge, 'reviewPush');
       await show(Reviews);
       const push = /Push for review|Working/;
-      button(0, push).click();
-      button(1, push).click();
+      button(0, push)!.click();
+      button(1, push)!.click();
       await settleHeld();
-      expect(button(0, push).textContent?.trim()).toBe('Working…');
-      held[0]({ results: [] });
+      expect(button(0, push)!.textContent?.trim()).toBe('Working…');
+      held[0]!({ results: [] });
       await settleHeld();
-      expect(button(0, push).textContent?.trim()).toBe('Push for review');
-      expect(button(1, push).textContent?.trim()).toBe('Working…');
-      expect(button(1, push).disabled).toBe(true);
+      expect(button(0, push)!.textContent?.trim()).toBe('Push for review');
+      expect(button(1, push)!.textContent?.trim()).toBe('Working…');
+      expect(button(1, push)!.disabled).toBe(true);
     });
 
     it('asks for the newest list of a Task once the older reply has landed, and keeps it', async () => {
@@ -336,11 +336,11 @@ describe('Late replies', () => {
       );
       await settleHeld();
       expect(held).toHaveLength(1); // never two at a time, so the older reply cannot land last
-      held[0](changed('old.ts'));
+      held[0]!(changed('old.ts'));
       await settleHeld();
       expect(getByText(page, 'old.ts')).toBeTruthy();
       expect(held).toHaveLength(2);
-      held[1](changed('new.ts'));
+      held[1]!(changed('new.ts'));
       await settleHeld();
       expect(getByText(page, 'new.ts')).toBeTruthy();
       expect(queryByText(page, 'old.ts')).toBeNull();

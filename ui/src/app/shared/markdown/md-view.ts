@@ -13,78 +13,7 @@ import { CodeBlock } from '../../shared/ui/code-block';
   selector: 'sy-md',
   imports: [CodeBlock, MdInline, MdList],
   host: { '(click)': 'open($event)' },
-  template: `
-    @for (b of sections(); track $index) {
-      @switch (b.k) {
-        @case ('code') {
-          <div class="md-code">
-            @if (b.lang) {
-              <span class="md-lang">{{ b.lang }}</span>
-            }
-            <sy-code-block [text]="b.v" />
-          </div>
-        }
-        @case ('h') {
-          @let look = 'md-h md-h' + b.level;
-          @switch (b.tag) {
-            @case (2) {
-              <h2 [class]="look"><sy-md-inline [parts]="b.inl" /></h2>
-            }
-            @case (3) {
-              <h3 [class]="look"><sy-md-inline [parts]="b.inl" /></h3>
-            }
-            @case (4) {
-              <h4 [class]="look"><sy-md-inline [parts]="b.inl" /></h4>
-            }
-            @case (5) {
-              <h5 [class]="look"><sy-md-inline [parts]="b.inl" /></h5>
-            }
-            @default {
-              <h6 [class]="look"><sy-md-inline [parts]="b.inl" /></h6>
-            }
-          }
-        }
-        @case ('hr') {
-          <hr class="md-hr" />
-        }
-        @case ('quote') {
-          <blockquote class="md-q"><sy-md-inline [parts]="b.inl" /></blockquote>
-        }
-        @case ('list') {
-          <div class="md-list">
-            @for (list of b.lists; track $index) {
-              <sy-md-list [list]="list" />
-            }
-          </div>
-        }
-        @case ('table') {
-          <div class="md-tw">
-            <table class="md-t">
-              <thead>
-                <tr>
-                  @for (c of b.head; track $index) {
-                    <th [style.text-align]="b.align[$index]"><sy-md-inline [parts]="c" /></th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (r of b.rows; track $index) {
-                  <tr>
-                    @for (c of r; track $index) {
-                      <td [class.nw]="short(c)" [style.text-align]="b.align[$index]"><sy-md-inline [parts]="c" /></td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-        @case ('p') {
-          <p><sy-md-inline [parts]="b.inl" /></p>
-        }
-      }
-    }
-  `,
+  templateUrl: './md-view.html',
   styleUrl: './md-view.css',
 })
 export class MdView {

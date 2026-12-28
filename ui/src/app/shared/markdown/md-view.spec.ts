@@ -10,7 +10,7 @@ describe('MdView', () => {
   async function show(text: string): Promise<void> {
     fixture = TestBed.createComponent(MdView);
     fixture.componentRef.setInput('text', text);
-    page = fixture.nativeElement;
+    page = fixture.nativeElement as HTMLElement;
     await settle(fixture);
   }
 
@@ -55,10 +55,10 @@ describe('MdView', () => {
 
   it('puts a list inside the item it belongs to', async () => {
     await show('- one\n  - deeper\n- two');
-    const [outer, inner] = getAllByRole(page, 'list');
+    const [outer, inner] = getAllByRole(page, 'list') as [HTMLElement, HTMLElement];
     expect(outer.tagName).toBe('UL');
     expect([...outer.children].map((li) => li.tagName)).toEqual(['LI', 'LI']);
-    expect(outer.children[0].contains(inner)).toBe(true);
+    expect(outer.children[0]!.contains(inner)).toBe(true);
     expect(within(inner).getAllByRole('listitem')).toHaveLength(1);
   });
 
@@ -66,7 +66,7 @@ describe('MdView', () => {
     await show('- a\n3. c\n4. d');
     const lists = getAllByRole(page, 'list');
     expect(lists.map((l) => l.tagName)).toEqual(['UL', 'OL']);
-    expect(within(lists[1]).getAllByRole('listitem')[0].textContent).toContain('3.');
+    expect(within(lists[1]!).getAllByRole('listitem')[0]!.textContent).toContain('3.');
   });
 
   it('says whether a ticked item is done', async () => {

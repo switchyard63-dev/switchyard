@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeBridge } from '../../../testing/fake-bridge';
 import { Bridge } from '../backend/bridge';
+import { Announcer } from './announcer';
 import { ModelCatalog } from './model-catalog';
 import { Notifications } from './notifications';
 
@@ -27,6 +28,13 @@ describe('The model catalogue', () => {
     await models.load();
     await models.load(true);
     expect(bridge.callsTo('modelCatalog')).toEqual([{ refresh: false }, { refresh: true }]);
+  });
+
+  it('says aloud what the plugin could not fetch, as only the Models tab shows it', async () => {
+    const say = vi.spyOn(TestBed.inject(Announcer), 'say');
+    bridge.answer('modelCatalog', { models: [], error: 'models.dev did not answer' });
+    await models.load();
+    expect(say.mock.calls).toEqual([['models.dev did not answer', 'alert']]);
   });
 
   it('can be asked for again after a failure, which is shown and costs nothing already here', async () => {

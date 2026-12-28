@@ -41,9 +41,9 @@ describe('The conversation', () => {
     expect(log.getAttribute('aria-live')).toBe('off');
     const messages = getAllByRole(log, 'article');
     expect(messages.map((m) => m.getAttribute('aria-label'))).toEqual(['You', 'Claude Code']);
-    expect(messages[0].textContent?.trim()).toBe('Add a button');
-    expect(getByRole(messages[1], 'heading', { level: 2, name: 'Plan' })).toBeTruthy();
-    expect(getByRole(messages[1], 'listitem').textContent).toContain('one');
+    expect(messages[0]!.textContent?.trim()).toBe('Add a button');
+    expect(getByRole(messages[1]!, 'heading', { level: 2, name: 'Plan' })).toBeTruthy();
+    expect(getByRole(messages[1]!, 'listitem').textContent).toContain('one');
   });
 
   it('shows a picture large, until it is closed or another Task is shown', async () => {

@@ -181,7 +181,8 @@ test('a side thread stays out of the main chat until it is added to the next mes
 test('only one of the pickers below the chat is open at a time', async ({ page }) => {
   await openTask(page, 'Order export');
   await page.getByRole('button', { name: 'Allow once' }).click();
-  const [model, effort] = ['Model', 'Effort'].map((name) => page.getByRole('combobox', { name, exact: true }));
+  const picker = (name: string) => page.getByRole('combobox', { name, exact: true });
+  const [model, effort] = [picker('Model'), picker('Effort')];
   await expect(model).toBeEnabled();
   await model.click();
   await expect(page.getByRole('listbox', { name: 'Model' })).toBeVisible();
@@ -205,4 +206,19 @@ test('what the agent is doing starts level with its messages', async ({ page }) 
     ['.working .spin', 2],
   ] as const)
     expect(Math.abs((await left(what, inset)) - text), what).toBeLessThanOrEqual(0.5);
+});
+
+test('a link stands on the same line as the words around it', async ({ page }) => {
+  await openTask(page, 'Order export');
+  const link = page.getByRole('link', { name: 'https://example.com/docs' });
+  await expect(link).toBeVisible();
+  const bottoms = await link.evaluate((a) => {
+    const bottomOf = (text: Node | null) => {
+      const range = document.createRange();
+      range.selectNodeContents(text!);
+      return range.getBoundingClientRect().bottom;
+    };
+    return { link: bottomOf(a.lastChild), before: bottomOf(a.parentElement!.querySelector('s')!.firstChild) };
+  });
+  expect(bottoms.link).toBeCloseTo(bottoms.before, 1);
 });

@@ -53,7 +53,7 @@ export class AgentAnnouncements {
       const was = before?.sides[anchor];
       if (state === 'READY' && was && was !== 'READY') this.say(`${name}: the side thread has an answer.`);
       if (state === 'ERROR' && was && was !== 'ERROR')
-        this.fail(`${name}: the side thread failed.`, chat.sides[anchor].error);
+        this.fail(`${name}: the side thread failed.`, chat.sides[anchor]?.error ?? null);
     }
   }
 
