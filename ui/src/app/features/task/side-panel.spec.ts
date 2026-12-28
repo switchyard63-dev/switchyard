@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { getAllByRole, getByRole, getByText, queryByRole, queryByText } from '@testing-library/dom';
+import { getAllByRole, getByRole, getByText, queryAllByRole, queryByRole, queryByText } from '@testing-library/dom';
 import { FakeBridge, settle, settleHeld } from '../../../testing/fake-bridge';
 import { aChat, aChatItem, aFile, aRepo, aTask, aTaskRepo, anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
@@ -262,6 +262,31 @@ describe('The side panel', () => {
     expect(getByText(page, 'shop-dev')).toBeTruthy();
     await press('Instructions ●');
     expect(TestBed.inject(Dialogs).instructionsRepo()).toBe('r1');
+  });
+
+  describe('a read-only repo under Repos', () => {
+    /** What a screen reader is given for the repo: its terms with their definitions, and then the note under them. */
+    async function card(branch: string) {
+      await show({ ...task, readOnlyRepos: [{ repoId: 'r9', name: 'legacy', path: '/legacy', branch }] });
+      await openTab('Repos');
+      const section = getByRole(page, 'heading', { name: 'legacy' }).closest('section')!;
+      const texts = (role: string) => queryAllByRole(section, role).map((e) => e.textContent.trim());
+      return { terms: texts('term'), definitions: texts('definition'), text: section.textContent };
+    }
+
+    it('says that the agent reads its current folder', async () => {
+      const { terms, definitions, text } = await card('');
+      expect(terms).toEqual(['Reading']);
+      expect(definitions).toEqual(['Current folder']);
+      expect(text).not.toMatch(/worktree/);
+    });
+
+    it('names the branch that the agent reads', async () => {
+      const { terms, definitions, text } = await card('release/2.0');
+      expect(terms).toEqual(['Reading']);
+      expect(definitions).toEqual(['Branch release/2.0']);
+      expect(text).not.toMatch(/worktree/);
+    });
   });
 
   it('opens on Models when the chat asks for it, also when it is hidden', async () => {

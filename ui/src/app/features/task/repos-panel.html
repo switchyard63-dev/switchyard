@@ -58,9 +58,13 @@
       <h2>{{ r.name }}</h2>
       <sy-badge>read-only</sy-badge>
     </header>
-    <div class="rc-n">
-      The agent can read this repo for context. It has no worktree and is never committed or merged.
-    </div>
+    <dl>
+      <div class="kv">
+        <dt class="k">Reading</dt>
+        <dd class="v">{{ r.branch ? 'Branch ' + r.branch : 'Current folder' }}</dd>
+      </div>
+    </dl>
+    <div class="rc-n">The agent can read this repo for context. It is never committed or merged.</div>
   </section>
 }
 <section class="rc">
