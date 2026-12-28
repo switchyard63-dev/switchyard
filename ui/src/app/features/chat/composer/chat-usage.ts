@@ -13,61 +13,7 @@ import { OptionPicker } from '../../../shared/ui/form/option-picker';
   selector: 'sy-chat-usage',
   imports: [MoneyPipe, OptionPicker, TokensPipe],
   templateUrl: './chat-usage.html',
-  styles: `
-    :host {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 2px 8px;
-      min-width: 0;
-    }
-    .mu {
-      font-size: 11px;
-      white-space: nowrap;
-    }
-    .pks {
-      display: inline-flex;
-      white-space: nowrap;
-      gap: 6px;
-      align-items: center;
-    }
-    .model {
-      padding: 0 7px;
-      border: 1px solid var(--bd);
-      border-radius: 999px;
-      font-size: 11px;
-      color: var(--mfg);
-    }
-    .ctx {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      color: var(--mfg);
-      white-space: nowrap;
-    }
-    .ctx i {
-      display: block;
-      width: 30px;
-      height: 5px;
-      border-radius: 3px;
-      background: var(--mut);
-      overflow: hidden;
-    }
-    .ctx b {
-      display: block;
-      height: 100%;
-      background: var(--fg);
-      opacity: 0.75;
-    }
-    .ctx.hot {
-      color: var(--nearly-full);
-    }
-    .ctx.hot b {
-      background: var(--nearly-full);
-      opacity: 1;
-    }
-  `,
+  styleUrl: './chat-usage.css',
 })
 export class ChatUsage {
   private readonly chats = inject(ChatStore);

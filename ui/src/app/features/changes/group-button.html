@@ -1,0 +1,9 @@
+<button
+  [class]="look() === 'repo' ? 'chv-rh' : 'chv-gh'"
+  [attr.aria-expanded]="!closed.has(key())"
+  (click)="closed.toggle(key())"
+>
+  <span class="chev" aria-hidden="true">›</span><ng-content /><span class="sp"></span>&ngsp;<span class="ok"
+    >+{{ totals().added }}</span
+  >&ngsp;<span class="bad">-{{ totals().removed }}</span>
+</button>

@@ -1,0 +1,16 @@
+div {
+  position: absolute;
+  left: -3px;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: col-resize;
+  z-index: 5;
+  touch-action: none;
+  --focus-offset: -2px;
+}
+div:hover,
+div:active {
+  background: var(--highlight);
+  opacity: 0.45;
+}

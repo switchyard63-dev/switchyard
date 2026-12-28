@@ -1,0 +1,20 @@
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+th,
+td {
+  padding: 4px 0 4px 8px;
+  border-bottom: 1px solid var(--bd);
+  text-align: right;
+  font-weight: 400;
+}
+th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+thead th {
+  color: var(--mfg);
+  font-size: 11px;
+}

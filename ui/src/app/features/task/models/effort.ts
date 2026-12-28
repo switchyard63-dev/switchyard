@@ -17,31 +17,8 @@ interface EffortChoice {
 @Component({
   selector: 'sy-effort',
   imports: [Segmented],
-  template: `
-    @if (choices().length) {
-      <div class="mo-h">
-        <h2>Effort</h2>
-        &ngsp;<span class="mu">how hard the agent thinks</span>
-      </div>
-      <sy-segmented
-        look="even"
-        label="Effort"
-        [options]="choices()"
-        [value]="shown()"
-        [disabled]="chat()?.state !== 'READY'"
-        (valueChange)="pick($event)"
-      />
-      <div class="mo-note">Higher effort is slower and uses more tokens. It applies from your next message.</div>
-    } @else if (answers()) {
-      <div class="mo-note">This agent does not offer an effort setting over ACP.</div>
-    }
-  `,
-  styleUrl: '../panels/section.css',
-  styles: `
-    sy-segmented {
-      margin: 0 0 6px;
-    }
-  `,
+  templateUrl: './effort.html',
+  styleUrls: ['../panels/section.css', './effort.css'],
 })
 export class Effort {
   readonly task = input.required<TaskDto>();

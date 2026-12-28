@@ -6,77 +6,8 @@ import { Navigation } from '../../core/state/layout/navigation';
 /** The ghost chats that are open, each with a button to close it. */
 @Component({
   selector: 'sy-ghost-list',
-  template: `
-    @if (ghosts.ghosts().length) {
-      <ul aria-label="Ghost chats">
-        @for (g of ghosts.ghosts(); track g.id) {
-          <li class="grow">
-            <button
-              #opener
-              class="gn cover"
-              [title]="ghosts.title(g) + ' · ' + g.agentLabel"
-              [attr.aria-current]="isShown(g) ? 'page' : null"
-              (click)="navigation.openGhost(g.id)"
-            >
-              <span aria-hidden="true">👻</span> {{ ghosts.title(g) }}</button
-            ><span class="mu gl">{{ g.agent === 'claude' ? 'Claude' : 'Copilot' }}</span
-            ><button
-              class="x"
-              title="Close and delete this ghost chat"
-              [attr.aria-label]="'Close ghost chat ' + ghosts.title(g)"
-              (click)="close(g.id)"
-            >
-              ✕
-            </button>
-          </li>
-        }
-      </ul>
-    }
-  `,
-  styles: `
-    :host {
-      display: contents;
-    }
-    ul {
-      display: contents;
-      list-style: none;
-    }
-    .grow {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 5px 8px;
-      margin: 2px 0;
-      border-radius: 6px;
-      font-size: 12px;
-    }
-    .grow:hover,
-    .grow:has([aria-current]) {
-      background: color-mix(in srgb, var(--neutral) 18%, transparent);
-    }
-    .gn {
-      display: block;
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .gl {
-      flex: none;
-      font-size: 10.5px;
-    }
-    .x {
-      position: relative; /* above the button that covers the row */
-      background: none;
-      border: 0;
-      color: var(--qfg);
-    }
-    .x:hover {
-      color: var(--fg);
-    }
-  `,
+  templateUrl: './ghost-list.html',
+  styleUrl: './ghost-list.css',
 })
 export class GhostList {
   protected readonly ghosts = inject(GhostStore);

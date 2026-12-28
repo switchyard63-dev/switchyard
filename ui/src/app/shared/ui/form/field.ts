@@ -11,54 +11,8 @@ let fields = 0;
 @Component({
   selector: 'sy-field',
   host: { '[class]': 'look()' },
-  template: `
-    <div class="top">
-      <label [for]="id" [class.sr-only]="look() === 'bare'">{{ label() }}</label>
-      @if (hint() && look() === 'strong') {
-        <span class="mu" [id]="id + '-hint'">{{ hint() }}</span>
-      }
-    </div>
-    <ng-content />
-    @if (hint() && look() !== 'strong') {
-      <div class="mu hint" [id]="id + '-hint'">{{ hint() }}</div>
-    }
-    @if (problems().length) {
-      <div class="err" role="alert" [id]="id + '-error'">{{ problems().join(' ') }}</div>
-    }
-  `,
-  styles: `
-    :host {
-      display: block;
-      margin-top: 10px;
-    }
-    .top {
-      color: var(--mfg);
-      font-size: 11.5px;
-      margin-bottom: 4px;
-    }
-    :host(.strong) .top {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      font-size: 11px;
-    }
-    :host(.strong) label {
-      color: var(--fg);
-      font-size: 11.5px;
-      font-weight: 600;
-    }
-    :host(.bare),
-    :host(.bare) .top {
-      margin: 0;
-    }
-    .hint {
-      margin-top: 6px;
-    }
-    .err {
-      color: var(--er);
-      margin: 6px 0;
-    }
-  `,
+  templateUrl: './field.html',
+  styleUrl: './field.css',
 })
 export class Field {
   readonly label = input.required<string>();
@@ -92,21 +46,8 @@ export class FieldControl {
 /** What is wrong with the form as a whole, such as the plugin's reason for refusing it. */
 @Component({
   selector: 'sy-form-problems',
-  template: `
-    @if (problems().length) {
-      <div class="err" role="alert">
-        @for (problem of problems(); track $index) {
-          <div>{{ problem }}</div>
-        }
-      </div>
-    }
-  `,
-  styles: `
-    .err {
-      color: var(--er);
-      margin: 8px 0;
-    }
-  `,
+  templateUrl: './form-problems.html',
+  styleUrl: './form-problems.css',
 })
 export class FormProblems {
   private readonly form = inject(Form);

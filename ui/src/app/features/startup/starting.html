@@ -1,0 +1,11 @@
+<main class="noide">
+  @if (app.loadError(); as why) {
+    <div role="alert">
+      <h1>Could not load your Tasks</h1>
+      <p class="mu">{{ why }}</p>
+    </div>
+    <button class="pri" (click)="app.load()">Retry</button>
+  } @else {
+    <p class="mu" role="status">Loading…</p>
+  }
+</main>

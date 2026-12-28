@@ -8,23 +8,7 @@ import { RunSettings } from './run-settings';
   selector: 'sy-run-panel',
   imports: [RunRepo],
   templateUrl: './run-panel.html',
-  styleUrl: './section.css',
-  styles: `
-    :host {
-      display: block;
-    }
-    .rn-top {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 2px 0 8px;
-      flex-wrap: wrap;
-    }
-    h2 {
-      margin: 0;
-      font-size: inherit;
-    }
-  `,
+  styleUrls: ['./section.css', './run-panel.css'],
 })
 export class RunPanel {
   readonly task = input.required<TaskDto>();

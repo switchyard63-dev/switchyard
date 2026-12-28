@@ -1,0 +1,13 @@
+:host {
+  flex: none;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--review-open);
+}
+:host(.merged) {
+  background: var(--review-merged);
+}
+:host(.in-review) {
+  background: var(--review-sent);
+}

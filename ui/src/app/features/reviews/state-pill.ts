@@ -8,22 +8,8 @@ import { RepoState } from './review-state';
     '[class.merged]': "state() === 'Merged'",
     '[class.in-review]': "state() === 'In review' || state() === 'Pushed'",
   },
-  template: `{{ state() }}`,
-  styles: `
-    :host {
-      flex: none;
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--review-open);
-    }
-    :host(.merged) {
-      background: var(--review-merged);
-    }
-    :host(.in-review) {
-      background: var(--review-sent);
-    }
-  `,
+  templateUrl: './state-pill.html',
+  styleUrl: './state-pill.css',
 })
 export class StatePill {
   readonly state = input.required<RepoState | 'In review'>();

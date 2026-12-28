@@ -1,0 +1,27 @@
+<ul>
+  @for (f of files(); track f.path) {
+    <li>
+      <button
+        class="fr"
+        [class.gone]="f.kind === 'D'"
+        [title]="f.oldPath ? f.oldPath + ' → ' + f.path : f.path"
+        (click)="opened.emit(f.path)"
+      >
+        <span [class]="'L ' + f.kind" aria-hidden="true">{{ f.kind }}</span><span class="sr-only">{{
+          name(f.kind)
+        }}</span
+        >&ngsp;<span class="nm">
+          @if (path() === 'full') {
+            {{ f.path }}
+          } @else {
+            <span class="fn">{{ base(f.path) }}</span>
+            @if (path() === 'beside' && folder(f.path)) {
+              <span class="fd">{{ folder(f.path) }}</span>
+            }
+          }</span
+        >&ngsp;<span class="ok">+{{ f.added }}</span
+        >&ngsp;<span class="bad">-{{ f.removed }}</span>
+      </button>
+    </li>
+  }
+</ul>

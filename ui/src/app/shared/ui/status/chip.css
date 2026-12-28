@@ -1,0 +1,11 @@
+:host {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  border: 1px solid var(--bd);
+  border-radius: 5px;
+  padding: 0 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--mfg);
+}

@@ -1,0 +1,20 @@
+th:first-child {
+  width: 30%;
+}
+.opens {
+  position: relative;
+}
+.opens:hover {
+  background: var(--mut);
+}
+.cover {
+  max-width: 100%;
+}
+.cover span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dot {
+  display: inline-block;
+  margin-right: 4px;
+}

@@ -1,0 +1,27 @@
+:host {
+  display: block;
+}
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cm {
+  border: 1px solid var(--bd);
+  border-radius: var(--rs);
+  padding: 6px 8px;
+  margin: 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cm button {
+  align-self: flex-start;
+  padding: 0;
+}
+.send {
+  margin-top: 10px;
+}
+.send .mu {
+  margin-top: 6px;
+}

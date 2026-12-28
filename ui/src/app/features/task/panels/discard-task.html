@@ -1,0 +1,14 @@
+<button class="dng out" [disabled]="discards.isRunning(task().id)" (click)="asking.set(true)">
+  {{ discards.isRunning(task().id) ? 'Discarding…' : 'Discard task' }}
+</button>
+@if (asking()) {
+  <sy-dialog-shell #ask [heading]="heading()" look="question" (closed)="asking.set(false)">
+    <div class="sub">Its unmerged work will be lost. This cannot be undone.</div>
+    <div class="bar buttons">
+      <span class="sp"></span>
+      <!-- eslint-disable-next-line @angular-eslint/template/no-autofocus -->
+      <button autofocus (click)="ask.close()">Cancel</button>
+      <button class="dng out" (click)="discard(ask)">Discard</button>
+    </div>
+  </sy-dialog-shell>
+}

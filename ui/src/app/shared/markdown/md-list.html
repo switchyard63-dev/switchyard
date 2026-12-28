@@ -1,0 +1,33 @@
+@if (list().ordered) {
+  <ol>
+    <ng-container [ngTemplateOutlet]="items" />
+  </ol>
+} @else {
+  <ul>
+    <ng-container [ngTemplateOutlet]="items" />
+  </ul>
+}
+<ng-template #items>
+  @for (entry of list().items; track $index) {
+    @let it = entry.item;
+    <li [style.margin-left.px]="entry.steps * 18">
+      <div class="md-li">
+        @if (it.checked !== null) {
+          <span
+            class="md-box"
+            [class.on]="it.checked"
+            role="img"
+            [attr.aria-label]="it.checked ? 'Done' : 'Not done'"
+            >{{ it.checked ? '✓' : '' }}</span
+          >
+        } @else {
+          <span class="md-mark" [attr.aria-hidden]="list().ordered ? null : true">{{ it.mark }}</span>
+        }
+        <span [class.done]="it.checked === true"><sy-md-inline [parts]="it.inl" /></span>
+      </div>
+      @for (inner of entry.lists; track $index) {
+        <sy-md-list [list]="inner" />
+      }
+    </li>
+  }
+</ng-template>

@@ -1,0 +1,42 @@
+<sy-dialog-shell #shell heading="New task" look="form" [unsaved]="task.unsaved" (closed)="dialogs.close()">
+    <form [syForm]="task.fields" [send]="create">
+      <div class="sub">One worktree per repo you edit, all on the same branch, and one agent session.</div>
+
+      <sy-segmented
+        look="cards"
+        label="Agent"
+        [options]="agents"
+        [value]="preferences.agent()"
+        (valueChange)="preferences.setAgent($event)"
+      />
+
+      <div class="nt-two">
+        <sy-field label="Ticket id or short name">
+          <!-- eslint-disable-next-line @angular-eslint/template/no-autofocus -->
+          <input syControl class="w" autofocus placeholder="TB-101" [formField]="task.fields.ticket" />
+        </sy-field>
+        <sy-field label="Title (becomes the branch name)">
+          <input syControl class="w" placeholder="Add checkout page" [formField]="task.fields.title" />
+        </sy-field>
+      </div>
+
+      <sy-new-task-repos />
+      <sy-new-task-extras />
+
+      @if (task.plan.plan(); as p) {
+        <pre class="nt-plan">branch {{ p.branch }}   (fixed once the task is created)
+@for (w of p.worktrees; track w.repoId) {{{ w.repoName }} → {{ w.path }}
+}</pre>
+      }
+      @if (task.plan.problem(); as problem) {
+        <div class="err" role="alert">{{ problem }}</div>
+      }
+      <sy-form-problems />
+      <div class="bar nt-foot">
+        <span class="sp"></span><button type="button" (click)="shell.close()">Cancel</button>
+        <button type="submit" class="pri" [disabled]="task.fields().submitting()">
+          Create and start {{ preferences.agent() === 'claude' ? 'Claude Code' : 'Copilot' }}
+        </button>
+      </div>
+    </form>
+  </sy-dialog-shell>

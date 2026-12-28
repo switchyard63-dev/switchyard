@@ -1,0 +1,34 @@
+<!-- eslint-disable @angular-eslint/template/interactive-supports-focus -->
+<dialog
+  #box
+  [class]="look() === 'picture' ? 'picture' : 'box ' + look()"
+  [attr.aria-labelledby]="headingId"
+  (close)="report()"
+  (cancel)="cancelled($event)"
+  (keydown.tab)="wrap($event, box)"
+  (keydown.shift.tab)="wrap($event, box)"
+  (pointerdown)="pressedOutside = isOutside($event, box)"
+  (click)="clicked($event, box)"
+>
+  <h2 [id]="headingId">{{ heading() }}</h2>
+  <ng-content />
+</dialog>
+<dialog
+  #question
+  class="box question"
+  [attr.aria-labelledby]="headingId + '-ask'"
+  (keydown.tab)="wrap($event, question)"
+  (keydown.shift.tab)="wrap($event, question)"
+  (pointerdown)="pressedOutside = isOutside($event, question)"
+  (click)="clicked($event, question)"
+  (close)="question.open || openDialogs.closed(question)"
+>
+  <h2 [id]="headingId + '-ask'">Discard your changes?</h2>
+  <div class="sub">What you entered has not been saved.</div>
+  <div class="bar buttons">
+    <span class="sp"></span>
+    <button autofocus (click)="stopAsking()">Keep editing</button>
+    <button class="dng out" (click)="close()">Discard changes</button>
+  </div>
+</dialog>
+<!-- eslint-enable @angular-eslint/template/interactive-supports-focus -->

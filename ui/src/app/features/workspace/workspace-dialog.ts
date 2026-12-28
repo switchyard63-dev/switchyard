@@ -10,19 +10,7 @@ import { Form, SendResult, filledIn } from '../../shared/ui/form/form';
 @Component({
   selector: 'sy-workspace-dialog',
   imports: [DialogShell, Form, Field, FieldControl, FormField],
-  template: `<sy-dialog-shell #shell heading="New Workspace" [unsaved]="unsaved" (closed)="dialogs.close()">
-    <form [syForm]="workspace" [send]="create">
-      <div class="sub">A named group of repos that belong together.</div>
-      <sy-field label="Name">
-        <!-- eslint-disable-next-line @angular-eslint/template/no-autofocus -->
-        <input syControl class="w" autofocus placeholder="For example Shop" [formField]="workspace.name" />
-      </sy-field>
-      <div class="bar buttons">
-        <span class="sp"></span><button type="button" (click)="shell.close()">Cancel</button>
-        <button type="submit" class="pri" [disabled]="workspace().submitting()">Create</button>
-      </div>
-    </form>
-  </sy-dialog-shell>`,
+  templateUrl: './workspace-dialog.html',
   styleUrl: '../../shared/ui/dialog/dialog-form.css',
 })
 export class WorkspaceDialog {

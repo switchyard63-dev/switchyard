@@ -1,0 +1,25 @@
+@if (ghosts.ghosts().length) {
+  <ul aria-label="Ghost chats">
+    @for (g of ghosts.ghosts(); track g.id) {
+      <li class="grow">
+        <button
+          #opener
+          class="gn cover"
+          [title]="ghosts.title(g) + ' · ' + g.agentLabel"
+          [attr.aria-current]="isShown(g) ? 'page' : null"
+          (click)="navigation.openGhost(g.id)"
+        >
+          <span aria-hidden="true">👻</span> {{ ghosts.title(g) }}</button
+        ><span class="mu gl">{{ g.agent === 'claude' ? 'Claude' : 'Copilot' }}</span
+        ><button
+          class="x"
+          title="Close and delete this ghost chat"
+          [attr.aria-label]="'Close ghost chat ' + ghosts.title(g)"
+          (click)="close(g.id)"
+        >
+          ✕
+        </button>
+      </li>
+    }
+  </ul>
+}

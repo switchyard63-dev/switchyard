@@ -1,0 +1,27 @@
+:host {
+  display: contents;
+}
+.page {
+  flex: 1;
+  overflow: auto;
+  scroll-padding: 8px; /* room for the focus ring of a control at the edge */
+  min-width: 0;
+}
+.pg {
+  padding: 20px 28px;
+  max-width: 1180px;
+}
+.pg.wide {
+  max-width: none;
+}
+.pgh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+h1 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}

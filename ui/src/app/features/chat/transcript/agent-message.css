@@ -1,0 +1,49 @@
+:host {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  max-width: 880px;
+  padding: 4px 8px 2px 10px;
+  margin-left: -10px;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  line-height: 1.55;
+  word-break: break-word;
+  animation: sy-in 0.22s ease-out both;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+:host(:hover) {
+  background: color-mix(in srgb, var(--neutral) 7%, transparent);
+  border-left-color: var(--bd2);
+}
+:host(.sel) {
+  border-left-color: var(--thread);
+  background: color-mix(in srgb, var(--thread) 7%, transparent);
+}
+sy-md {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.act {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  position: sticky;
+  top: 6px;
+  display: flex;
+}
+.thbtn {
+  gap: 4px;
+  padding: 4px 6px;
+  font-size: 11px;
+}
+:host(:not(:hover, .sel)) .thbtn {
+  color: var(--qfg);
+}
+.thn {
+  font-variant-numeric: tabular-nums;
+}

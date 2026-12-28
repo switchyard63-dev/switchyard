@@ -16,12 +16,7 @@ const SPLITS: readonly { id: Zone; label: string }[] = [
 @Component({
   selector: 'sy-pane-menu',
   imports: [MenuButton],
-  template: `<sy-menu-button
-    [label]="'Pane menu for ' + task().ticket"
-    [entries]="entries()"
-    [note]="note()"
-    (picked)="run($event)"
-  />`,
+  templateUrl: './pane-menu.html',
 })
 export class PaneMenu {
   readonly task = input.required<TaskDto>();

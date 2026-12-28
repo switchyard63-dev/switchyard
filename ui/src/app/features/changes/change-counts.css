@@ -1,0 +1,19 @@
+:host {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+:host(.short) {
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+.A {
+  color: var(--change-added);
+}
+.M {
+  color: var(--change-modified);
+}
+.D {
+  color: var(--change-deleted);
+}

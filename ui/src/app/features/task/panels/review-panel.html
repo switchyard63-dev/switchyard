@@ -1,0 +1,26 @@
+@if (comments().length) {
+  <ul aria-label="Comments">
+    @for (c of comments(); track c.id) {
+      <li class="cm">
+        <span class="mono mu">{{ place(c) }}</span><span>{{ c.text }}</span>
+        @if (c.sent) {
+          <span class="ok">sent</span>
+        } @else {
+          <button
+            class="ghost"
+            [attr.aria-label]="'Remove the comment on ' + place(c)"
+            (click)="removed.emit(c.id)"
+          >
+            Remove
+          </button>
+        }
+      </li>
+    }
+  </ul>
+} @else {
+  <sy-empty>No comments yet.</sy-empty>
+}
+<div class="send">
+  <button class="pri" [disabled]="!unsent()" (click)="sent.emit()">Send {{ unsent() }} to agent</button>
+  <div class="mu">Sent as a chat message when the agent is ready, otherwise typed into the agent terminal.</div>
+</div>

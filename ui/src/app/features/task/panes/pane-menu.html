@@ -1,0 +1,6 @@
+<sy-menu-button
+  [label]="'Pane menu for ' + task().ticket"
+  [entries]="entries()"
+  [note]="note()"
+  (picked)="run($event)"
+/>

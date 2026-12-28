@@ -1,0 +1,22 @@
+<table [attr.aria-label]="'By ' + what().toLowerCase()">
+  <thead>
+    <tr>
+      <th scope="col">{{ what() }}</th>
+      <th scope="col">Tasks</th>
+      <th scope="col">Working</th>
+      <th scope="col">Tokens</th>
+      <th scope="col">Cost</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (g of groups(); track g.name) {
+      <tr>
+        <th scope="row">{{ g.name }}</th>
+        <td>{{ g.tasks }}</td>
+        <td>{{ g.working ? (g.working | duration) : '–' }}</td>
+        <td>{{ g.tokens ? (g.tokens | tokens) : '–' }}</td>
+        <td>{{ g.cost !== null ? (g.cost | money) : '–' }}</td>
+      </tr>
+    }
+  </tbody>
+</table>

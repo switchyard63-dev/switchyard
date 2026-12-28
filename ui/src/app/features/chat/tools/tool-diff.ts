@@ -12,48 +12,7 @@ export const FOLDED = 12;
 @Component({
   selector: 'sy-tool-diff',
   host: { class: 'diff' },
-  template: `
-    <div class="dh">
-      <span class="dp" [title]="diff().path">{{ shortPath() }}</span>
-      <button class="ghost" title="Open this file in the editor at the changed line" (click)="openFile()">
-        Open at line {{ diff().line || 1 }}
-      </button>
-      <button
-        class="ghost"
-        title="Tell the agent what to change here"
-        [attr.aria-expanded]="comment() !== null"
-        (click)="toggleComment()"
-      >
-        Comment
-      </button>
-    </div>
-    @if (comment() !== null) {
-      <div class="cmtbox">
-        <textarea
-          #box
-          rows="2"
-          [attr.aria-label]="'What should the agent change in ' + shortPath() + '?'"
-          [value]="comment()"
-          (input)="keep(box.value)"
-          placeholder="What should the agent change here? Ctrl+Enter sends."
-          (keydown.control.enter)="send($event)"
-          (keydown.meta.enter)="send($event)"
-        ></textarea>
-        <button class="pri" (click)="send($event)">Send to agent</button>
-      </div>
-    }
-    @for (l of lines(); track $index) {
-      <!-- White space shows here, so Prettier must not add any around the text. -->
-      <!-- display: inline -->
-      <div class="dl" [class.add]="l.t === '+'" [class.del]="l.t === '-'"
-        ><span class="sg">{{ l.t }}</span
-        >{{ l.text }}</div
-      >
-    }
-    @if (hidden() > 0) {
-      <button class="ghost more" (click)="moreAsked.emit()">Show {{ hidden() }} more lines</button>
-    }
-  `,
+  templateUrl: './tool-diff.html',
   styleUrl: './tool-diff.css',
 })
 export class ToolDiff {

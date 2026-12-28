@@ -12,65 +12,8 @@ import { CodeBlock } from '../../../shared/ui/code-block';
   selector: 'sy-tool-call',
   imports: [CodeBlock, PermissionRequest, StepDot, ToolDiff],
   host: { class: 'tool', '[class.asks]': '!!call().permission' },
-  template: `
-    <button class="trow2" [disabled]="empty()" [attr.aria-expanded]="folds() ? isOpen() : null" (click)="toggle()">
-      <sy-step-dot class="ts" [status]="call().status" role="img" [attr.aria-label]="status()" />&ngsp;
-      <span class="tt">{{ call().title || call().toolKind }}</span>
-      @for (d of call().diffs; track d.path) {
-        <span class="ok">+{{ d.added }}</span
-        ><span class="bad">-{{ d.removed }}</span>
-      }
-    </button>
-    @for (d of call().diffs; track d.path) {
-      <sy-tool-diff [chatId]="chatId()" [callId]="call().id" [diff]="d" [expanded]="isOpen()" (moreAsked)="toggle()" />
-    }
-    @if (call().output && isOpen()) {
-      <sy-code-block [text]="call().output" />
-    }
-    @if (call().permission; as request) {
-      <sy-permission-request [chatId]="chatId()" [agentLabel]="agentLabel()" [request]="request" />
-    }
-  `,
-  styles: `
-    :host {
-      display: block;
-      border: 1px solid var(--bd);
-      border-radius: 8px;
-      background: var(--card);
-      max-width: 880px;
-      overflow: hidden;
-      animation: sy-in 0.22s ease-out both;
-      /* The rounded box cuts off what sticks out of it. */
-      --focus-offset: -2px;
-    }
-    :host(.asks) {
-      border-color: var(--question-bd);
-    }
-    .trow2 {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: 100%;
-      padding: 6px 10px;
-      border: 0;
-      border-radius: 0;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--mfg);
-      text-align: left;
-    }
-    .trow2:disabled {
-      cursor: default;
-      color: var(--mfg);
-    }
-    .tt {
-      flex: 1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      color: var(--fg);
-    }
-  `,
+  templateUrl: './tool-call.html',
+  styleUrl: './tool-call.css',
 })
 export class ToolCall {
   private readonly drafts = inject(DraftStore);

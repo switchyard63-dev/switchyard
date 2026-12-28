@@ -1,0 +1,8 @@
+:host {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.6px solid var(--mfg);
+  border-top-color: var(--fg);
+  animation: spin 1s linear infinite;
+}

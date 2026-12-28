@@ -9,22 +9,7 @@ import { StepDot } from '../../../shared/ui/status/step-dot';
   selector: 'sy-tool-step',
   imports: [StepDot, ToolCall],
   host: { '[class]': "'stp k-' + step().k", '[class.fail]': 'failed()', '[class.tl]': 'timeline()' },
-  template: `
-    <button class="stpb" [title]="step().raw" [attr.aria-expanded]="isOpen()" (click)="toggle()">
-      @if (step().it.status !== 'completed') {
-        <sy-step-dot class="ts" [status]="step().it.status" role="img" [attr.aria-label]="status()" />&ngsp;
-      }
-      <span class="sic" aria-hidden="true">{{ icon() }}</span>
-      <span class="sv">{{ step().verb }}</span>&ngsp;<span class="stg">{{ step().target }}</span>
-      @for (d of step().it.diffs; track d.path) {
-        <span class="ok">+{{ d.added }}</span
-        ><span class="bad">-{{ d.removed }}</span>
-      }
-    </button>
-    @if (isOpen()) {
-      <div class="stpd"><sy-tool-call [chatId]="chatId()" [agentLabel]="agentLabel()" [call]="step().it" /></div>
-    }
-  `,
+  templateUrl: './tool-step.html',
   styleUrl: './tool-step.css',
 })
 export class ToolStep {

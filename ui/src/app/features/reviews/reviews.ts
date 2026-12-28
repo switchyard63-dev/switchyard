@@ -13,32 +13,8 @@ import { Chip } from '../../shared/ui/status/chip';
 @Component({
   selector: 'sy-reviews',
   imports: [Chip, Empty, Page, TaskReview],
-  template: `
-    <sy-page wide heading="Reviews · {{ app.workspace()?.name ?? 'Project' }}">
-      <sy-chip>{{ tasks().length }} open</sy-chip>
-
-      <div class="mu intro">
-        Push sends each repo's branch to origin and GitLab creates the merge request. You confirm and merge it in
-        GitLab; this page never merges into develop.
-      </div>
-      @for (t of tasks(); track t.id) {
-        <sy-task-review [task]="t" [current]="t.id === layout.focused()" />
-      } @empty {
-        <sy-empty>No open tasks to review.</sy-empty>
-      }
-    </sy-page>
-  `,
-  styles: `
-    :host {
-      display: flex;
-      flex: 1;
-      min-width: 0;
-      min-height: 0;
-    }
-    .intro {
-      margin-bottom: 12px;
-    }
-  `,
+  templateUrl: './reviews.html',
+  styleUrl: './reviews.css',
 })
 export class Reviews {
   protected readonly app = inject(AppStore);

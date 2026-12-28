@@ -12,40 +12,8 @@ const LEFT_FOR_PAGE = 420;
   selector: 'sy-panel-grip',
   imports: [Separator],
   host: { '(window:resize)': 'widest.set(widestNow())' },
-  template: `<div
-    title="Drag to resize the panel. Double-click to reset."
-    aria-label="Side panel width"
-    [sySeparator]="width()"
-    [min]="narrowest"
-    [max]="most()"
-    [step]="20"
-    [sizesNext]="true"
-    unit=" pixels"
-    (moved)="save($event)"
-    (pointerdown)="grab($event)"
-    (pointermove)="move($event)"
-    (pointerup)="letGo()"
-    (pointercancel)="letGo()"
-    (dblclick)="save(normal)"
-  ></div>`,
-  styles: `
-    div {
-      position: absolute;
-      left: -3px;
-      top: 0;
-      bottom: 0;
-      width: 7px;
-      cursor: col-resize;
-      z-index: 5;
-      touch-action: none;
-      --focus-offset: -2px;
-    }
-    div:hover,
-    div:active {
-      background: var(--highlight);
-      opacity: 0.45;
-    }
-  `,
+  templateUrl: './panel-grip.html',
+  styleUrl: './panel-grip.css',
 })
 export class PanelGrip {
   readonly width = model.required<number>();

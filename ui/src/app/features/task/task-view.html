@@ -1,0 +1,11 @@
+<section>
+  <sy-task-header
+    [task]="task()"
+    [compact]="compact()"
+    [panelOpen]="panelOpen()"
+    (panelToggled)="ownPanel.set(!ownPanel())"
+    (runSetUp)="showTab('run')"
+  />
+  <sy-chat [task]="task()" (modelsAsked)="showTab('models')" />
+</section>
+<sy-side-panel [task]="task()" [open]="panelOpen()" [(tab)]="tab" />

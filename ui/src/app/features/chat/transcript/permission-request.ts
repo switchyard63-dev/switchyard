@@ -6,22 +6,8 @@ import { Requests } from '../../../core/state/requests';
 @Component({
   selector: 'sy-permission-request',
   host: { class: 'perm', role: 'group', '[attr.aria-label]': "'Question from ' + agentLabel()" },
-  template: `
-    <span class="mu">{{ agentLabel() }} wants to run this.</span>
-    @for (o of request().options; track o.optionId) {
-      <button [class]="allows(o) ? 'pri' : 'out'" (click)="answer(o)">{{ o.name }}</button>
-    }
-  `,
-  styles: `
-    :host {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      padding: 8px 10px;
-      border-top: 1px solid var(--bd);
-      animation: sy-in 0.22s ease-out both;
-    }
-  `,
+  templateUrl: './permission-request.html',
+  styleUrl: './permission-request.css',
 })
 export class PermissionRequest {
   private readonly requests = inject(Requests);

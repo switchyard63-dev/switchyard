@@ -9,34 +9,7 @@ import { Chip } from '../../shared/ui/status/chip';
 @Component({
   selector: 'sy-board',
   imports: [Chip, Page],
-  template: `
-    <sy-page wide heading="{{ app.workspace()?.name ?? 'Switchyard' }}">
-      @for (r of app.workspace()?.repos ?? []; track r.id) {
-        <sy-chip>{{ r.name }} · {{ r.defaultBranch }}</sy-chip>
-      }
-
-      <div class="cols">
-        @for (g of groups.groups(); track g.name) {
-          <section class="col">
-            <h2>{{ g.name }} · {{ g.tasks.length }}</h2>
-            <ul [attr.aria-label]="g.name">
-              @for (t of g.tasks; track t.id) {
-                <li class="kc">
-                  <button class="t cover" (click)="navigation.openTask(t.id)">{{ t.ticket }} {{ t.title }}</button>
-                  <div class="m">
-                    <sy-chip>{{ t.branch }}</sy-chip>
-                    @for (r of t.repos; track r.repoId) {
-                      <sy-chip>{{ r.name }}{{ r.changed ? ' +' + r.changed : '' }}</sy-chip>
-                    }
-                  </div>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-      </div>
-    </sy-page>
-  `,
+  templateUrl: './board.html',
   styleUrl: './board.css',
 })
 export class Board {

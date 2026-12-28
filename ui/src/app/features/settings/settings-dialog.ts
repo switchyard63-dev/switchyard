@@ -21,15 +21,7 @@ type Commands = Omit<SettingsDto, 'subagentModel'>;
   selector: 'sy-settings-dialog',
   imports: [DialogShell, Form, Field, FieldControl, FormField, FormProblems, Segmented],
   templateUrl: './settings-dialog.html',
-  styleUrl: '../../shared/ui/dialog/dialog-form.css',
-  styles: `
-    .file {
-      margin-top: 8px;
-    }
-    .hooks {
-      margin-top: 10px;
-    }
-  `,
+  styleUrls: ['../../shared/ui/dialog/dialog-form.css', './settings-dialog.css'],
 })
 export class SettingsDialog {
   private readonly app = inject(AppStore);

@@ -6,16 +6,8 @@ import { PaneTree } from './panes/pane-tree';
 @Component({
   selector: 'sy-task-page',
   imports: [PaneTree],
-  template: `
-    @if (layout.tree(); as root) {
-      <sy-node [node]="root" [multi]="layout.paneCount() > 1" />
-    }
-  `,
-  styles: `
-    :host {
-      display: contents;
-    }
-  `,
+  templateUrl: './task-page.html',
+  styleUrl: './task-page.css',
 })
 export class TaskPage {
   protected readonly layout = inject(LayoutStore);

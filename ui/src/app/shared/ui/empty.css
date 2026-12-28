@@ -1,0 +1,5 @@
+:host {
+  display: block;
+  color: var(--mfg);
+  padding: 14px 4px;
+}

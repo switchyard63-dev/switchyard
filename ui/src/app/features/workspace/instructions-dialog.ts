@@ -27,58 +27,7 @@ interface RepoSettings {
   selector: 'sy-instructions-dialog',
   imports: [DialogShell, Form, Field, FieldControl, FormField, FormProblems],
   templateUrl: './instructions-dialog.html',
-  styleUrl: '../../shared/ui/dialog/dialog-form.css',
-  styles: `
-    .ins-body {
-      display: flex;
-      gap: 14px;
-      margin-top: 6px;
-    }
-    .ins-list {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      width: 170px;
-      flex: none;
-    }
-    .ins-list button {
-      text-align: left;
-      padding: 6px 10px;
-      border-radius: 8px;
-      color: var(--mfg);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .ins-list button[aria-current] {
-      background: var(--mut);
-      color: var(--fg);
-    }
-    .ins-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--fg);
-      opacity: 0.7;
-    }
-    .ins-edit {
-      flex: 1;
-      min-width: 0;
-    }
-    .ins-edit textarea {
-      resize: vertical;
-      min-height: 180px;
-      font-family: var(--mono, monospace);
-      font-size: 12.5px;
-      line-height: 1.5;
-    }
-    .ins-edit sy-field:first-of-type {
-      margin-top: 0;
-    }
-    .later {
-      margin-top: 10px;
-    }
-  `,
+  styleUrls: ['../../shared/ui/dialog/dialog-form.css', './instructions-dialog.css'],
 })
 export class InstructionsDialog {
   private readonly app = inject(AppStore);

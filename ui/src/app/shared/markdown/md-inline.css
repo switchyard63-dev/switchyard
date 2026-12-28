@@ -1,0 +1,24 @@
+code {
+  background: var(--md-code-bg, var(--mut));
+  border-radius: 4px;
+  padding: var(--md-code-pad, 1px 5px);
+}
+.md-a {
+  color: var(--highlight);
+  text-decoration: none;
+  border-radius: 4px;
+}
+.md-a:hover {
+  text-decoration: underline;
+}
+.md-ic {
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+  vertical-align: -2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

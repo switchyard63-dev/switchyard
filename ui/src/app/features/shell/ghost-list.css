@@ -1,0 +1,42 @@
+:host {
+  display: contents;
+}
+ul {
+  display: contents;
+  list-style: none;
+}
+.grow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  margin: 2px 0;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.grow:hover,
+.grow:has([aria-current]) {
+  background: color-mix(in srgb, var(--neutral) 18%, transparent);
+}
+.gn {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gl {
+  flex: none;
+  font-size: 10.5px;
+}
+.x {
+  position: relative; /* above the button that covers the row */
+  background: none;
+  border: 0;
+  color: var(--qfg);
+}
+.x:hover {
+  color: var(--fg);
+}

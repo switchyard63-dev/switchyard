@@ -1,0 +1,14 @@
+:host {
+  display: block;
+}
+.rn-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0 8px;
+  flex-wrap: wrap;
+}
+h2 {
+  margin: 0;
+  font-size: inherit;
+}

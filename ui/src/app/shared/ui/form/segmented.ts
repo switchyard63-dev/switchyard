@@ -23,33 +23,7 @@ let groups = 0;
 @Component({
   selector: 'sy-segmented',
   host: { '[class]': 'look()', role: 'radiogroup', '[attr.aria-label]': 'label()' },
-  template: `
-    @for (o of options(); track o.id) {
-      <label [attr.title]="o.tip || null"
-        ><input
-          #radio
-          type="radio"
-          [name]="name"
-          [value]="o.id"
-          [checked]="o.id === value()"
-          [disabled]="disabled()"
-          (change)="pick(o.id)"
-        />
-        @if (o.swatch) {
-          <span class="theme-sw">
-            @for (c of o.swatch; track $index) {
-              <i [style.background]="c"></i>
-            }
-          </span>
-        }
-        @if (o.note) {
-          <b>{{ o.label }}</b><span class="mu note">{{ o.note }}</span>
-        } @else {
-          {{ o.label }}
-        }
-      </label>
-    }
-  `,
+  templateUrl: './segmented.html',
   styleUrl: './segmented.css',
 })
 export class Segmented<T extends string> {

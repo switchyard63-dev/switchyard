@@ -11,34 +11,8 @@ import { TaskHeader } from './task-header';
   selector: 'sy-task',
   imports: [Chat, SidePanel, TaskHeader],
   providers: [RunSettings],
-  template: `
-    <section>
-      <sy-task-header
-        [task]="task()"
-        [compact]="compact()"
-        [panelOpen]="panelOpen()"
-        (panelToggled)="ownPanel.set(!ownPanel())"
-        (runSetUp)="showTab('run')"
-      />
-      <sy-chat [task]="task()" (modelsAsked)="showTab('models')" />
-    </section>
-    <sy-side-panel [task]="task()" [open]="panelOpen()" [(tab)]="tab" />
-  `,
-  styles: `
-    :host {
-      display: flex;
-      flex: 1;
-      min-width: 0;
-      min-height: 0;
-    }
-    section {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      overflow: hidden;
-    }
-  `,
+  templateUrl: './task-view.html',
+  styleUrl: './task-view.css',
 })
 export class TaskView {
   readonly task = input.required<TaskDto>();

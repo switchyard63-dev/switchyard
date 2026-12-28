@@ -1,0 +1,27 @@
+img {
+  display: block;
+  max-width: calc(100vw - 80px);
+  max-height: calc(100vh - 80px);
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+.zbad {
+  font-size: 13px;
+}
+.zclose {
+  position: fixed;
+  top: 12px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 14px;
+  padding: 0;
+  cursor: pointer;
+}
+.zclose:hover {
+  background: rgba(255, 255, 255, 0.28);
+}

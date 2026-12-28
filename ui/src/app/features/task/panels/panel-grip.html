@@ -1,0 +1,16 @@
+<div
+  title="Drag to resize the panel. Double-click to reset."
+  aria-label="Side panel width"
+  [sySeparator]="width()"
+  [min]="narrowest"
+  [max]="most()"
+  [step]="20"
+  [sizesNext]="true"
+  unit=" pixels"
+  (moved)="save($event)"
+  (pointerdown)="grab($event)"
+  (pointermove)="move($event)"
+  (pointerup)="letGo()"
+  (pointercancel)="letGo()"
+  (dblclick)="save(normal)"
+></div>

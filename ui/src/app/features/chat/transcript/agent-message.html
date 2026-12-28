@@ -1,0 +1,31 @@
+@if (canBranch()) {
+  <div class="act">
+    <button
+      #threadButton
+      class="ghost thbtn"
+      title="Ask in thread: ask about this message without touching the main chat"
+      [attr.aria-label]="questions() === null ? 'Ask in thread' : 'Ask in thread, ' + questions() + ' so far'"
+      (click)="threadAsked.emit()"
+    >
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="4" cy="3.5" r="1.6" />
+        <circle cx="4" cy="12.5" r="1.6" />
+        <circle cx="12" cy="6.5" r="1.6" />
+        <path d="M4 5.1v5.8M12 8.1c0 2.4-2.4 2.9-8 3.6" />
+      </svg>
+      @if (questions() !== null) {
+        <span class="thn">{{ questions() }}</span>
+      }
+    </button>
+  </div>
+}
+<sy-md [text]="text()" (linkClicked)="openLink($event)" />

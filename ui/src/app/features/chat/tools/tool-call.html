@@ -1,0 +1,17 @@
+<button class="trow2" [disabled]="empty()" [attr.aria-expanded]="folds() ? isOpen() : null" (click)="toggle()">
+  <sy-step-dot class="ts" [status]="call().status" role="img" [attr.aria-label]="status()" />&ngsp;
+  <span class="tt">{{ call().title || call().toolKind }}</span>
+  @for (d of call().diffs; track d.path) {
+    <span class="ok">+{{ d.added }}</span
+    ><span class="bad">-{{ d.removed }}</span>
+  }
+</button>
+@for (d of call().diffs; track d.path) {
+  <sy-tool-diff [chatId]="chatId()" [callId]="call().id" [diff]="d" [expanded]="isOpen()" (moreAsked)="toggle()" />
+}
+@if (call().output && isOpen()) {
+  <sy-code-block [text]="call().output" />
+}
+@if (call().permission; as request) {
+  <sy-permission-request [chatId]="chatId()" [agentLabel]="agentLabel()" [request]="request" />
+}

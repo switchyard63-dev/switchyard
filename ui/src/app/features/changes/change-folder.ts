@@ -12,37 +12,8 @@ export const folderKey = (repoId: string, folder: string) => `${repoId}|t|${fold
 @Component({
   selector: 'sy-change-folder',
   imports: [ChangeCounts, ChangedFiles, GroupButton],
-  template: `
-    @let f = folder();
-    <div class="chv-node">
-      <sy-group-button [key]="key()" [totals]="f.totals">
-        <b>{{ f.label }}/</b>&ngsp;<sy-change-counts [short]="true" [counts]="f.counts" />
-      </sy-group-button>
-      @if (!closed.has(key())) {
-        <div class="chv-kids">
-          @for (d of f.dirs; track d.key) {
-            <sy-change-folder [folder]="d" [repoId]="repoId()" (opened)="opened.emit($event)" />
-          }
-          @if (f.files.length) {
-            <sy-changed-files [files]="f.files" (opened)="opened.emit($event)" />
-          }
-        </div>
-      }
-    </div>
-  `,
-  styles: `
-    :host {
-      display: block;
-    }
-    b {
-      color: var(--group-name, inherit);
-    }
-    .chv-kids {
-      margin-left: 10px;
-      padding-left: 6px;
-      border-left: 1px solid var(--bd);
-    }
-  `,
+  templateUrl: './change-folder.html',
+  styleUrl: './change-folder.css',
 })
 export class ChangeFolder {
   readonly folder = input.required<FolderNode>();

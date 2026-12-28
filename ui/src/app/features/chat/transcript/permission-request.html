@@ -1,0 +1,4 @@
+<span class="mu">{{ agentLabel() }} wants to run this.</span>
+@for (o of request().options; track o.optionId) {
+  <button [class]="allows(o) ? 'pri' : 'out'" (click)="answer(o)">{{ o.name }}</button>
+}

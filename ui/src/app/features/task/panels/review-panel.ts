@@ -7,63 +7,8 @@ import { Empty } from '../../../shared/ui/empty';
 @Component({
   selector: 'sy-review-panel',
   imports: [Empty],
-  template: `
-    @if (comments().length) {
-      <ul aria-label="Comments">
-        @for (c of comments(); track c.id) {
-          <li class="cm">
-            <span class="mono mu">{{ place(c) }}</span><span>{{ c.text }}</span>
-            @if (c.sent) {
-              <span class="ok">sent</span>
-            } @else {
-              <button
-                class="ghost"
-                [attr.aria-label]="'Remove the comment on ' + place(c)"
-                (click)="removed.emit(c.id)"
-              >
-                Remove
-              </button>
-            }
-          </li>
-        }
-      </ul>
-    } @else {
-      <sy-empty>No comments yet.</sy-empty>
-    }
-    <div class="send">
-      <button class="pri" [disabled]="!unsent()" (click)="sent.emit()">Send {{ unsent() }} to agent</button>
-      <div class="mu">Sent as a chat message when the agent is ready, otherwise typed into the agent terminal.</div>
-    </div>
-  `,
-  styles: `
-    :host {
-      display: block;
-    }
-    ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .cm {
-      border: 1px solid var(--bd);
-      border-radius: var(--rs);
-      padding: 6px 8px;
-      margin: 6px 0;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .cm button {
-      align-self: flex-start;
-      padding: 0;
-    }
-    .send {
-      margin-top: 10px;
-    }
-    .send .mu {
-      margin-top: 6px;
-    }
-  `,
+  templateUrl: './review-panel.html',
+  styleUrl: './review-panel.css',
 })
 export class ReviewPanel {
   readonly task = input.required<TaskDto>();

@@ -1,0 +1,13 @@
+<div class="top">
+  <label [for]="id" [class.sr-only]="look() === 'bare'">{{ label() }}</label>
+  @if (hint() && look() === 'strong') {
+    <span class="mu" [id]="id + '-hint'">{{ hint() }}</span>
+  }
+</div>
+<ng-content />
+@if (hint() && look() !== 'strong') {
+  <div class="mu hint" [id]="id + '-hint'">{{ hint() }}</div>
+}
+@if (problems().length) {
+  <div class="err" role="alert" [id]="id + '-error'">{{ problems().join(' ') }}</div>
+}

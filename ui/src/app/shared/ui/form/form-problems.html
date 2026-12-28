@@ -1,0 +1,7 @@
+@if (problems().length) {
+  <div class="err" role="alert">
+    @for (problem of problems(); track $index) {
+      <div>{{ problem }}</div>
+    }
+  </div>
+}

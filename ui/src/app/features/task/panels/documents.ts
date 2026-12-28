@@ -15,51 +15,7 @@ type Doc = AgentDocDto | (AttachmentDto & { source: 'you'; repoId?: undefined })
 @Component({
   selector: 'sy-documents',
   imports: [FileSizePipe, NotLoaded, RelativeTimePipe],
-  template: `
-    <div class="rn-top">
-      <h2>Documents</h2>
-      <span class="mu">{{ docs().length }} {{ docs().length === 1 ? 'file' : 'files' }}</span>
-    </div>
-    @for (d of docs(); track d.source + (d.repoId ?? '') + d.file) {
-      <div class="doc">
-        @if (d.kind === 'image' && thumbs()[d.file]) {
-          <button
-            class="dth"
-            title="Open in an editor tab of the IDE"
-            [attr.aria-label]="'Open ' + d.name + ' in the IDE'"
-            (click)="open(d, 'ide')"
-          >
-            <img [src]="thumbs()[d.file]" [alt]="d.name" />
-          </button>
-        } @else {
-          <span class="dic" aria-hidden="true">{{ d.kind === 'image' ? '🖼' : d.kind === 'pdf' ? '📕' : '📝' }}</span>
-        }
-        <div class="dmeta">
-          <b [title]="d.path">{{ d.name }}</b><span class="mu"
-            ><em class="src" [class.ag]="d.source === 'agent'">{{ d.source === 'agent' ? 'Agent' : 'You' }}</em
-            >{{ d.source === 'agent' && d.repoName ? d.repoName + ' · ' : ' '
-            }}{{ d.createdAt | relativeTime: now() }} · {{ d.size | fileSize }}</span
-          >
-        </div>
-        <div class="dact">
-          <button class="ghost" title="Open in an editor tab of the IDE" (click)="open(d, 'ide')">IDE</button>
-          <button class="ghost" title="Open with the app your system uses for this file" (click)="open(d, 'system')">
-            Open
-          </button>
-          <button class="ghost" title="Show the file in its folder" (click)="open(d, 'folder')">Folder</button>
-        </div>
-      </div>
-    } @empty {
-      @if (files.failed()) {
-        <sy-not-loaded what="the documents" (retry)="files.refresh()" />
-      } @else {
-        <div class="mu none">
-          Nothing yet. Files you attach in the chat, and documents or images the agent creates (like .md files), are
-          listed here, newest first.
-        </div>
-      }
-    }
-  `,
+  templateUrl: './documents.html',
   styleUrl: './documents.css',
 })
 export class Documents {

@@ -6,25 +6,8 @@ const PREVIEW = 80;
 /** What the agent was thinking: its first words, or all of it once clicked. The owner can set --thought-pad. */
 @Component({
   selector: 'sy-thought',
-  template: `<button class="thought" [attr.aria-expanded]="isOpen()" (click)="toggle()">{{ shown() }}</button>`,
-  styles: `
-    /* The button takes part in the owner's layout itself. */
-    :host {
-      display: contents;
-    }
-    .thought {
-      display: block;
-      flex-shrink: 0;
-      min-height: 24px;
-      text-align: left;
-      color: var(--mfg);
-      font-style: italic;
-      font-size: 11.5px;
-      padding: var(--thought-pad, 0);
-      border: 0;
-      white-space: normal;
-    }
-  `,
+  templateUrl: './thought.html',
+  styleUrl: './thought.css',
 })
 export class Thought {
   private readonly drafts = inject(DraftStore);

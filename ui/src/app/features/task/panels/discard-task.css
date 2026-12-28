@@ -1,0 +1,7 @@
+:host {
+  display: block;
+  padding: 2px 0 10px;
+}
+:host > button {
+  padding: 4px 10px;
+}

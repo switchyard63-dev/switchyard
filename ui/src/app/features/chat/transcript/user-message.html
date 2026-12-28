@@ -1,0 +1,35 @@
+<div>
+  @if (attachments().length) {
+    <div class="thumbs">
+      @for (file of attachments(); track file.name) {
+        @if (file.url; as url) {
+          <button type="button" class="th" [title]="file.name" (click)="pictureOpened.emit(url)">
+            <img [src]="url" [alt]="file.name" />
+          </button>
+        } @else {
+          <!-- White space shows here, so Prettier must not add any around the text. -->
+          <!-- display: inline -->
+          <button type="button" class="th nf" [title]="'Open ' + file.name" (click)="openFile(file.name)"
+            >{{ icon(file.name) }} {{ file.name }}</button
+          >
+        }
+      }
+    </div>
+  }
+  @if (parts().text) {
+    <div>{{ parts().text }}</div>
+  }
+  @for (b of parts().blocks; track b.key) {
+    <div class="pst in">
+      <div class="ph">
+        <span>📋</span><b>{{ b.name }}</b
+        ><span class="mu">{{ b.lines }} lines</span><span class="sp"></span>
+        <!-- display: inline -->
+        <button class="ghost" (click)="toggle(b.key)">{{ isOpen(b.key) ? 'Collapse' : 'Expand' }}</button>
+      </div>
+      @if (isOpen(b.key)) {
+        <pre class="pbody" tabindex="0" role="region" [attr.aria-label]="b.name">{{ b.body }}</pre>
+      }
+    </div>
+  }
+</div>

@@ -30,32 +30,7 @@ const isMode =
   selector: 'sy-repo-dialog',
   imports: [DialogShell, Form, Field, FieldControl, FormField, FormProblems, Segmented],
   templateUrl: './repo-dialog.html',
-  styleUrl: '../../shared/ui/dialog/dialog-form.css',
-  styles: `
-    .rd-prep {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border: 1px solid var(--warn);
-      border-radius: 10px;
-      background: color-mix(in srgb, var(--warn) 10%, transparent);
-      font-size: 12.5px;
-      line-height: 1.5;
-    }
-    .rd-prep .mu {
-      margin-top: 2px;
-    }
-    .rd-chk {
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-      margin-top: 8px;
-      font-size: 12.5px;
-      cursor: pointer;
-    }
-    .rd-chk input {
-      margin-top: 3px;
-    }
-  `,
+  styleUrls: ['../../shared/ui/dialog/dialog-form.css', './repo-dialog.css'],
 })
 export class RepoDialog {
   private readonly app = inject(AppStore);

@@ -9,55 +9,8 @@ import { OptionPicker } from '../../../shared/ui/form/option-picker';
 @Component({
   selector: 'sy-sub-agent-model',
   imports: [OptionPicker],
-  template: `
-    <div class="mo-h head">
-      <h2>Sub-agent model</h2>
-      &ngsp;<span class="mu">for the helpers your agent starts</span>
-    </div>
-    @if (task().agent === 'claude') {
-      <div class="row">
-        <sy-pick
-          dir="down"
-          [options]="options()"
-          [value]="model()"
-          fallback="Same as the main model"
-          label="Sub-agent model"
-          title="Model your sub-agents run on"
-          (picked)="choose($event)"
-        />
-        @if (needsRestart()) {
-          <button
-            class="out"
-            title="Restarts the agent so it picks the new model up. The conversation is kept."
-            (click)="restart()"
-          >
-            Restart agent to apply
-          </button>
-        }
-      </div>
-      <div class="mo-note">
-        Claude Code runs sub-agents on this model. A cheaper one such as Haiku keeps long jobs affordable. It is read
-        when the agent starts, and it applies to every Claude task.
-      </div>
-    } @else {
-      <div class="mo-note">
-        GitHub Copilot CLI has no setting for the model its sub-agents use, so this only works for Claude Code tasks.
-      </div>
-    }
-  `,
-  styleUrl: '../panels/section.css',
-  styles: `
-    .head {
-      margin-top: 12px;
-    }
-    .row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin: 2px 0 4px;
-    }
-  `,
+  templateUrl: './sub-agent-model.html',
+  styleUrls: ['../panels/section.css', './sub-agent-model.css'],
 })
 export class SubAgentModel {
   readonly task = input.required<TaskDto>();

@@ -14,29 +14,7 @@ export const optionId = (menuId: string, index: number) => `${menuId}-${index}`;
     // Pressing the mouse here must not take the focus from the message box.
     '(mousedown)': '$event.preventDefault()',
   },
-  template: `
-    <div role="listbox" aria-label="Commands" [id]="menuId()">
-      @for (c of commands(); track c.name) {
-        <div
-          role="option"
-          class="cmd"
-          [id]="optionId(menuId(), $index)"
-          [attr.aria-selected]="$index === active()"
-          (mousedown)="picked.emit(c)"
-        >
-          <span class="mono">/{{ c.name }}</span
-          >&ngsp;<span class="mu">{{ c.hint ? c.hint + ' · ' : '' }}{{ c.description }}</span>
-          @if (c.own) {
-            <i class="tag">Switchyard</i>
-          }
-        </div>
-      }
-    </div>
-    <div class="note">
-      Commands the agent does not advertise here (for example /resume, /mcp, /theme) only work in the terminal. Type
-      /terminal to switch.
-    </div>
-  `,
+  templateUrl: './slash-menu.html',
   styleUrl: './slash-menu.css',
 })
 export class SlashMenu {

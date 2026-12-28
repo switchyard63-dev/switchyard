@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 3px 0;
+}
+.md-mark {
+  flex: none;
+  min-width: 14px;
+  text-align: right;
+  color: var(--mfg);
+}
+.md-box {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+  border: 1.5px solid var(--bd2);
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+}
+.md-box.on {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: var(--on-ok);
+}
+.done {
+  color: var(--mfg);
+  text-decoration: line-through;
+}

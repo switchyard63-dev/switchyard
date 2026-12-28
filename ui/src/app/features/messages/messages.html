@@ -1,0 +1,28 @@
+<div class="sr-only" role="status" aria-atomic="false">
+  @for (a of polite(); track a.id) {
+    <div>{{ a.text }}</div>
+  }
+</div>
+@for (a of urgent(); track a.id) {
+  <div class="sr-only" role="alert">{{ a.text }}</div>
+}
+@if (notifications.messages().length) {
+  <!-- As a popover it shows above an open dialog. -->
+  <div #box class="toasts" popover="manual" role="group" aria-label="Messages" (focusin)="entered($event, box)">
+    @for (notice of notifications.messages(); track notice.id) {
+      <div class="toast" [class.er]="notice.kind === 'error'">
+        <span>{{ notice.text }}</span>
+        @if (notice.kind === 'error') {
+          <button
+            class="ghost"
+            title="Dismiss"
+            [attr.aria-label]="'Dismiss: ' + notice.text"
+            (click)="dismiss(notice.id, box)"
+          >
+            ×
+          </button>
+        }
+      </div>
+    }
+  </div>
+}
