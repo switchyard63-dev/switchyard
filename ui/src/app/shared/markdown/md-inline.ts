@@ -40,13 +40,9 @@ import { Inline } from './md';
       padding: var(--md-code-pad, 1px 5px);
     }
     .md-a {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
       color: var(--highlight);
       text-decoration: none;
       border-radius: 4px;
-      vertical-align: baseline;
     }
     .md-a:hover {
       text-decoration: underline;
@@ -54,7 +50,8 @@ import { Inline } from './md';
     .md-ic {
       width: 14px;
       height: 14px;
-      flex: none;
+      margin-right: 5px;
+      vertical-align: -2px;
       fill: none;
       stroke: currentColor;
       stroke-width: 1.7;

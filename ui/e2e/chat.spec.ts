@@ -207,3 +207,18 @@ test('what the agent is doing starts level with its messages', async ({ page }) 
   ] as const)
     expect(Math.abs((await left(what, inset)) - text), what).toBeLessThanOrEqual(0.5);
 });
+
+test('a link stands on the same line as the words around it', async ({ page }) => {
+  await openTask(page, 'Order export');
+  const link = page.getByRole('link', { name: 'https://example.com/docs' });
+  await expect(link).toBeVisible();
+  const bottoms = await link.evaluate((a) => {
+    const bottomOf = (text: Node | null) => {
+      const range = document.createRange();
+      range.selectNodeContents(text!);
+      return range.getBoundingClientRect().bottom;
+    };
+    return { link: bottomOf(a.lastChild), before: bottomOf(a.parentElement!.querySelector('s')!.firstChild) };
+  });
+  expect(bottoms.link).toBeCloseTo(bottoms.before, 1);
+});
