@@ -7,7 +7,7 @@ import { Segmented } from '../../shared/ui/segmented';
 /** Long enough to press an arrow key again on the way to another choice. */
 const SETTLED_MS = 500;
 
-interface Pick {
+interface EffortChoice {
   taskId: string;
   value: string;
   name: string;
@@ -56,12 +56,12 @@ export class Effort {
   protected readonly answers = computed(() => ['READY', 'WORKING', 'WAITING'].includes(this.chat()?.state ?? ''));
 
   /** Chosen here and not yet confirmed by the agent. It belongs to a Task, as another one may be on screen by the time it is sent. */
-  private readonly picked = signal<Pick | null>(null);
+  private readonly picked = signal<EffortChoice | null>(null);
   protected readonly shown = computed(() => {
     const picked = this.picked();
     return picked?.taskId === this.task().id ? picked.value : (this.chat()?.usage?.effortId ?? null);
   });
-  private waiting: { timer: ReturnType<typeof setTimeout>; pick: Pick } | null = null;
+  private waiting: { timer: ReturnType<typeof setTimeout>; pick: EffortChoice } | null = null;
 
   constructor() {
     // Someone who chooses and goes elsewhere at once has still chosen.
@@ -85,7 +85,7 @@ export class Effort {
     void this.send(pick); // shows its own error
   }
 
-  private async send(pick: Pick): Promise<void> {
+  private async send(pick: EffortChoice): Promise<void> {
     const { taskId, value, name } = pick;
     if (this.chats.of(taskId)?.usage?.effortId !== value) {
       await this.requests.run('chatSetEffort', { taskId, value }, 'Effort set to ' + name);
