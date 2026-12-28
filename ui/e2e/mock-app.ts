@@ -33,6 +33,8 @@ export const test = base.extend<{ soundPage: void }, { mockApp: string }>({
       });
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
       await use(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+      // The browser keeps connections open that it does not use, and close() would wait for those.
+      server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
     },
     { scope: 'worker' },
