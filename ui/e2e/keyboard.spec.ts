@@ -233,8 +233,9 @@ test('every row of the changed files is at least 24 pixels high', async ({ page 
     await panel.getByRole('radio', { name: layout }).click();
     const rows = panel.locator('sy-group-button button, sy-changed-files button');
     await expect(rows.first()).toBeVisible();
-    const heights = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
-    expect(Math.min(...heights)).toBeGreaterThanOrEqual(24);
+    // Asked again, because the rows of the layout before may still be there, and are gone by the time they are measured.
+    const lowest = () => rows.evaluateAll((all) => Math.min(...all.map((row) => row.getBoundingClientRect().height)));
+    await expect.poll(lowest).toBeGreaterThanOrEqual(24);
   }
 });
 
