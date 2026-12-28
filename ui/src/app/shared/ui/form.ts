@@ -19,13 +19,16 @@ export type SendResult = Failure | readonly Failure[] | void;
  */
 @Directive({
   selector: 'form[syForm]',
-  host: { novalidate: '', '(submit)': '$event.preventDefault(); submit()' },
+  host: { novalidate: '', '(submit)': '$event.preventDefault(); submit()', '(keydown)': 'holdEnter($event)' },
   exportAs: 'syForm',
 })
 export class Form {
   readonly tree = input.required<FieldTree<unknown>>({ alias: 'syForm' });
   /** Resolves to what went wrong, if anything did. It must not reject. */
   readonly send = input.required<() => Promise<SendResult>>();
+
+  /** Turn off where sending cannot be taken back, so that it needs a press of the button. */
+  readonly enterSends = input(true);
 
   private readonly tried = signal(false);
   /** From the last try, until something in the form changes. */
@@ -44,6 +47,11 @@ export class Form {
   /** For a button that sends the form in another way than its own does, give that way. */
   submit(send = this.send()): void {
     void this.run(send); // `send` does not reject
+  }
+
+  /** The browser sends a form on Enter in any of its inputs, tick boxes too, and also with Shift held. */
+  protected holdEnter(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !this.enterSends() && event.target instanceof HTMLInputElement) event.preventDefault();
   }
 
   private async run(send: () => Promise<SendResult>): Promise<void> {

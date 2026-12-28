@@ -28,9 +28,6 @@ jobs:
           node-version: ^22.22.3 # the oldest Angular 22 supports
           cache: npm
           cache-dependency-path: ui/package-lock.json
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
 
       - name: Clean install
         run: npm ci
@@ -46,14 +43,6 @@ jobs:
         run: npm run build:mock
 
       - name: Install the browser
-        run: |
-          pip install -r e2e/requirements.txt
-          npx playwright install --with-deps --no-shell chromium
+        run: npx playwright install --with-deps --no-shell chromium
       - name: Browser checks
         run: npm run test:browser
-      - name: Keyboard checks
-        run: npm run test:keyboard
-      - name: Accessibility scan (axe)
-        run: npm run test:axe
-      - name: Contrast and focus checks
-        run: npm run test:contrast

@@ -71,6 +71,12 @@ export default defineConfig(
     languageOptions: {
       parserOptions: { project: 'e2e/tsconfig.json', tsconfigRootDir: import.meta.dirname },
     },
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { property: 'waitForTimeout', message: 'A fixed wait is too long or too short. Wait for what should happen.' },
+      ],
+    },
   },
   {
     files: ['src/**/*.html'],

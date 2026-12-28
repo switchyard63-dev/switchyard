@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { openTask, screens, type Screen } from './screens';
+import { pasteText } from './steps';
 
 /** The parts of the fake backend these states change. */
 interface MockChat {
@@ -68,6 +69,23 @@ export async function refuse(page: Page, type: string, why: string): Promise<voi
     [type, why],
   );
 }
+
+/** Keeps a list of the commands of these types that the page sends from now on, and gives the way to read it. */
+export const watchCommands = async (page: Page, ...types: string[]): Promise<() => Promise<[string, unknown][]>> => {
+  await page.evaluate((watched) => {
+    interface Mock {
+      handle(type: string, payload: unknown): Promise<unknown>;
+    }
+    const seen = window as unknown as { __mock: Mock; __sent: [string, unknown][] };
+    const handle = seen.__mock.handle.bind(seen.__mock);
+    seen.__sent = [];
+    seen.__mock.handle = (type, payload) => {
+      if (watched.includes(type)) seen.__sent.push([type, payload]);
+      return handle(type, payload);
+    };
+  }, types);
+  return () => page.evaluate(() => (window as unknown as { __sent: [string, unknown][] }).__sent);
+};
 
 /** The fake data has three Tasks, and there is room for four panes. */
 export async function addFourthTask(page: Page): Promise<void> {
@@ -193,11 +211,7 @@ const more: Screen[] = [
       await box.fill('Look at this next');
       await box.press('Enter');
       await expect(page.locator('.qm')).toBeVisible();
-      await box.evaluate((el) => {
-        const clipboardData = new DataTransfer();
-        clipboardData.setData('text/plain', 'a pasted line\n'.repeat(60));
-        el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-      });
+      await pasteText(box, 'a pasted line\n'.repeat(60));
       await page.locator('.pst').getByRole('button', { name: 'View' }).click();
       await box.pressSequentially('/');
       await expect(page.getByRole('listbox', { name: 'Commands' })).toBeVisible();

@@ -26,7 +26,7 @@ See `CONTEXT.md` for the vocabulary, `SPEC.md` for the build plan and `docs/adr/
 | ![Merge requests](marketplace/screenshots/4-merge-requests.png) | ![New task](marketplace/screenshots/5-new-task.png) |
 | ![Stats](marketplace/screenshots/6-stats.png) | ![Models](marketplace/screenshots/7-models.png) |
 
-Screenshots use the mock build's fake data: `cd ui && npm run build:mock && python e2e/screenshots.py`.
+Screenshots use the mock build's fake data: `cd ui && npm run build:mock && npm run screenshots`.
 
 ## Build and run
 
@@ -46,13 +46,17 @@ The UI has two start commands. Run `npm install` in `ui/` first.
 Likewise, `npm run build` makes the UI that ships in the plugin and `npm run build:mock` makes the one with fake data, in `ui/dist/mock`. 
 ### Checks
 
-Every pull request runs the same checks on GitHub Actions (`.github/workflows/ci.yml`). To run them all in `ui/`, once `pip install -r e2e/requirements.txt` and `npx playwright install chromium` are done:
+Every pull request runs the same checks on GitHub Actions (`.github/workflows/ci.yml`). To run them all in `ui/`, once `npx playwright install chromium` is done:
 
 ```
 npm run ci:local
 ```
 
-Or one at a time: `npm run format:check`, `npm run lint`, `npm test`, `npm run test:browser` (needs both builds), `npm run test:axe` and `npm run test:contrast` (both need the mock build). `CHROME_PATH` picks another browser.
+Or one at a time: `npm run format:check`, `npm run lint`, `npm test`, `npm run test:browser` (needs both builds). `CHROME_PATH` picks another browser.
+
+`npm run test:browser` is Playwright, in `ui/e2e`. Part of a file name runs only those tests, such as `npm run test:browser -- chat`. Any of them fails when a script on the page fails or the page contacts an outside site. Three parts have a command of their own, and need only the mock build:
+
+`npm run test:keyboard` works the app with real keys.
 
 `npm run test:axe` scans every screen in both themes for WCAG A and AA problems, open menus, dialogs and errors included. There may be none.
 
