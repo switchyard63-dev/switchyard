@@ -53,6 +53,39 @@ describe('describing a tool call', () => {
     ['npm run build', ['run', 'Ran', 'npm run build']],
   ])('works out what a command does: %s', (title, want) => expect(step(tool(title))).toEqual(want));
 
+  it.each([
+    ['MultiEdit src/a.ts', ['edit', 'Edited', 'a.ts']],
+    ['NotebookEdit n.ipynb', ['edit', 'Edited', 'n.ipynb']],
+    ['Glob **/*.ts', ['find', 'Searched', '**/*.ts']],
+    ['Search login', ['find', 'Searched', 'login']],
+    ['Fetch https://a.dev', ['web', 'Fetched', 'https://a.dev']],
+    ['WebSearch signals', ['web', 'Fetched', 'signals']],
+    ['read a.ts', ['read', 'Read', 'a.ts']],
+    ['Read', ['read', 'Read', 'Read']],
+  ])('names the other tools: %s', (title, want) => expect(step(tool(title))).toEqual(want));
+
+  it.each([
+    ['edit', ['C:\\src\\a.ts'], ['edit', 'Edited', 'a.ts']],
+    ['delete', [], ['edit', 'Edited', 'Doing it']],
+    ['move', ['a/b.ts'], ['edit', 'Edited', 'b.ts']],
+    ['search', [], ['find', 'Searched', 'Doing it']],
+    ['fetch', [], ['web', 'Fetched', 'Doing it']],
+    ['think', [], ['other', '', 'Doing it']],
+    ['execute', [], ['run', 'Ran', 'Doing it']],
+  ])('goes by the kind %s when the title says nothing', (toolKind, locations, want) =>
+    expect(step(tool('Doing it', { toolKind, locations }))).toEqual(want),
+  );
+
+  it.each([
+    ['perl -pi -e s/a/b/ src/a.ts', ['edit', 'Edited', 'a.ts']],
+    ['echo x | tee -a out/log.txt', ['new', 'Created', 'log.txt']],
+    ['node -e "1"', ['run', 'Ran', 'a script']],
+    ['ls', ['read', 'Read', 'ls']],
+    ["rg 'login' src", ['find', 'Searched', 'login']],
+    ['find . -name x', ['find', 'Searched', '. -name x']],
+    ['sed --in-place -e 1d', ['edit', 'Edited', 'files']],
+  ])('works out what another command does: %s', (title, want) => expect(step(tool(title))).toEqual(want));
+
   it('prefers the files a call changed over its title', () => {
     expect(step(tool('apply patch', { diffs: [diff('src/a.ts')] }))).toEqual(['edit', 'Edited', 'a.ts']);
     expect(step(tool('apply patch', { diffs: [diff('src/a.ts', true), diff('b.ts', true)] }))).toEqual([

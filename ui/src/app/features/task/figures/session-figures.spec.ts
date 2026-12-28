@@ -131,6 +131,21 @@ describe('what the context is made of', () => {
     expect(note).toMatch(/^The agent reports only the total/);
   });
 
+  it("names every part, counting a tool's title, output and edits", () => {
+    const all = (['user', 'agent', 'thought'] as const).map((kind) => aChatItem({ kind, text: 'abcd' }));
+    const edit = { path: 'a', isNew: true, line: 1, added: 1, removed: 0, lines: [] };
+    const call = aChatItem({ kind: 'tool', title: 'abcd', output: 'abcd', diffs: [edit] });
+    const rows = contextParts([...all, call], undefined).chart?.rows ?? [];
+    expect(rows.map((row) => [row.name, row.colour])).toEqual([
+      ['Your messages', 'var(--context-user)'],
+      ['Agent replies', 'var(--context-agent)'],
+      ['Thinking', 'var(--context-thought)'],
+      ['Tool output', 'var(--context-tool)'],
+      ['File edits', 'var(--context-edit)'],
+    ]);
+    expect(rows.slice(0, 4).map((row) => row.values[0])).toEqual([1, 1, 1, 2]);
+  });
+
   it('says so when the estimate is all there is, or does not fit', () => {
     expect(values(contextParts(items, undefined).chart)).toEqual([[10], [20]]);
     expect(contextParts(items, undefined).note).toMatch(/does not report context use/);

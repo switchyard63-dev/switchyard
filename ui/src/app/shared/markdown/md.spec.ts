@@ -40,6 +40,16 @@ describe('inline', () => {
     },
   );
 
+  it('reads bold in underscores, italic in asterisks and a bare link', () => {
+    expect(inline('__a__ *b* https://c.dev')).toEqual([
+      { kind: 'b', text: 'a' },
+      { kind: 'text', text: ' ' },
+      { kind: 'i', text: 'b' },
+      { kind: 'text', text: ' ' },
+      { kind: 'a', text: 'https://c.dev', href: 'https://c.dev' },
+    ]);
+  });
+
   it('does not read markup inside code', () => {
     expect(inline('`**x**`')).toEqual([{ kind: 'code', text: '**x**' }]);
   });
@@ -146,6 +156,16 @@ describe('parseMd', () => {
     expect(kinds('---\n- - -\n- a')).toEqual(['hr', 'hr', 'list']);
     expect(only('> one\n> two')).toEqual({ kind: 'quote', content: [{ kind: 'text', text: 'one two' }] });
   });
+
+  it('ends a table at the first line that is not a row', () =>
+    expect(kinds('| A |\n|---|\n| 1 |\nafter')).toEqual(['table', 'p']));
+
+  it('reads an indented fence, and a quote with no space after the mark', () => {
+    expect(only('  ```sh \nls\n  ```')).toEqual({ kind: 'code', lang: 'sh', text: 'ls' });
+    expect(only('>a')).toEqual({ kind: 'quote', content: [{ kind: 'text', text: 'a' }] });
+  });
+
+  it('reads the same text only once', () => expect(parseMd('cached *text*')).toBe(parseMd('cached *text*')));
 
   it('starts a new block without needing a blank line first', () => {
     expect(kinds('text\n# head\ntext\n- item\ntext\n```\ncode\n```\ntext')).toEqual([

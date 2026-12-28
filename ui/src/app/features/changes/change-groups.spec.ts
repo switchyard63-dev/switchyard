@@ -43,6 +43,11 @@ describe('kindOf', () => {
     ['package.json', 'Config and dependencies'],
     ['Dockerfile', 'Config and dependencies'],
     ['.github/run.sh', 'Config and dependencies'],
+    ['web/__tests__/a.ts', 'Tests'],
+    ['e2e/a.ts', 'Tests'],
+    ['pnpm-lock.yaml', 'Config and dependencies'],
+    ['notes/a.mdx', 'Documentation'],
+    ['app.csproj', 'Config and dependencies'],
   ])('%s is %s', (path, kind) => expect(kindOf(path)).toBe(kind));
 });
 
@@ -92,6 +97,19 @@ describe('groupFiles', () => {
     expect(groupFiles([], view)).toEqual([]),
   );
 
+  it('puts renamed after deleted, and sorts the unknown changes by path', () => {
+    const files = [aFile('d.ts', { kind: 'X' }), aFile('c.ts', { kind: 'R' }), aFile('b.ts', { kind: 'U' })];
+    expect(groupFiles(files, 'status').map((group) => [group.key, group.kind, paths(group.files)])).toEqual([
+      ['R', 'R', ['c.ts']],
+      ['?', undefined, ['b.ts', 'd.ts']],
+    ]);
+  });
+
+  it('orders types of the same size by extension', () => {
+    const groups = groupFiles([aFile('b.ts'), aFile('a.md'), aFile('c.cs')], 'type');
+    expect(groups.map((group) => group.key)).toEqual(['cs', 'md', 'ts']);
+  });
+
   it('does not reorder the list it was given', () => {
     const files = [aFile('b.ts'), aFile('a.ts')];
     for (const view of ['status', 'type', 'kind'] as const) groupFiles(files, view);
@@ -133,6 +151,15 @@ describe('buildTree', () => {
       { status: 'M', count: 1 },
     ]);
     expect(src.folders[0]!.totals).toEqual({ count: 1, added: 2, removed: 1 });
+  });
+
+  it('sorts folders by name and files by path, also in a joined folder', () => {
+    const tree = buildTree([aFile('b/c/d/z.ts'), aFile('b/c/d/a.ts'), aFile('a/x.ts'), aFile('z.ts'), aFile('a.ts')]);
+    expect(tree.folders.map((folder) => [folder.key, folder.label, paths(folder.files)])).toEqual([
+      ['a', 'a', ['a/x.ts']],
+      ['b/c/d', 'b/c/d', ['b/c/d/a.ts', 'b/c/d/z.ts']],
+    ]);
+    expect(paths(tree.files)).toEqual(['a.ts', 'z.ts']);
   });
 
   it('is empty for no files', () => expect(buildTree([])).toEqual({ folders: [], files: [] }));
