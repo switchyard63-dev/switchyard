@@ -1,0 +1,62 @@
+@if (leafId(); as id) {
+  <div
+    class="pane"
+    [attr.data-pane]="id"
+    [class.focus]="multi() && layout.focused() === id"
+    (mousedown)="navigation.focusPane(id)"
+  >
+    @if (multi()) {
+      <div
+        class="phead"
+        title="Drag to move this task. Drop on an edge of another pane to split it."
+        [syDraggableTask]="id"
+      >
+        <span class="grip">⋮⋮</span><span class="pt">{{ task()?.ticket }}</span
+        ><span class="sp"></span>
+        @if (task(); as t) {
+          <sy-pane-menu [task]="t" />
+        }
+        <button
+          class="ghost"
+          (pointerdown)="$event.stopPropagation()"
+          title="Remove this task from the pane (it keeps running)"
+          [attr.aria-label]="'Remove ' + (task()?.ticket ?? 'this task') + ' from the pane'"
+          (click)="commands.close(id)"
+        >
+          ×
+        </button>
+      </div>
+    }
+    @if (task(); as t) {
+      <sy-task [task]="t" [compact]="multi()" />
+    }
+    @if (hint(); as z) {
+      <sy-drop-preview [style]="style(z)" />
+    }
+  </div>
+} @else if (split(); as s) {
+  <div class="tsplit" [class.col]="s.dir === 'v'" #host>
+    <div class="tchild" [style.flex]="ratio() + ' 1 0px'">
+      <sy-node [node]="s.a" [path]="path() + 'a'" [multi]="multi()" />
+    </div>
+    <div
+      class="tdiv"
+      [class.col]="s.dir === 'v'"
+      [sySeparator]="percent()"
+      [min]="least"
+      [max]="most"
+      [step]="5"
+      unit="%"
+      [line]="s.dir === 'h' ? 'vertical' : 'horizontal'"
+      [attr.aria-label]="dividerLabel()"
+      (moved)="layout.setRatio(path(), $event / 100)"
+      (pointerdown)="down($event)"
+      (pointermove)="move($event, s.dir, host)"
+      (pointerup)="up()"
+      (pointercancel)="up()"
+    ></div>
+    <div class="tchild" [style.flex]="1 - ratio() + ' 1 0px'">
+      <sy-node [node]="s.b" [path]="path() + 'b'" [multi]="multi()" />
+    </div>
+  </div>
+}

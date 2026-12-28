@@ -1,0 +1,46 @@
+<div class="k">Extras</div>
+<div class="nt-card">
+  <div class="nt-line">
+    <div>
+      <label for="nt-design">Design folder</label>
+      <div class="mu" id="nt-design-hint">Images the agent should look at</div>
+    </div>
+  </div>
+  <div class="bar">
+    <input
+      id="nt-design"
+      aria-describedby="nt-design-hint"
+      class="w sp"
+      placeholder="C:\designs\checkout"
+      [formField]="fields.designDir"
+    />
+    <button type="button" class="out" (click)="browse()">Browse</button>
+  </div>
+</div>
+<div class="nt-card">
+  <div class="nt-line">
+    <div>
+      <label for="nt-database">Database access</label>
+      <div class="mu" id="nt-database-hint">
+        WebStorm's database tools through the IDE MCP server, read-only by instruction
+      </div>
+    </div>
+    <input
+      type="checkbox"
+      role="switch"
+      id="nt-database"
+      aria-describedby="nt-database-hint"
+      [formField]="fields.database"
+    />
+  </div>
+  @if (fields.database().value()) {
+    <sy-field label="Data source name in WebStorm (optional)">
+      <input syControl class="w" [formField]="fields.dataSource" />
+    </sy-field>
+    @if (noServer()) {
+      <div class="err above" role="alert">
+        No WebStorm MCP server URL is set yet. Add it in Settings, or the agent will not get the tools.
+      </div>
+    }
+  }
+</div>
