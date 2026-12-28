@@ -254,7 +254,7 @@ describe('The side panel', () => {
       ...task,
       ideDatabase: true,
       databaseHint: 'shop-dev',
-      readOnlyRepos: [{ repoId: 'r9', name: 'legacy', path: '/legacy' }],
+      readOnlyRepos: [{ repoId: 'r9', name: 'legacy', path: '/legacy', branch: '' }],
     });
     await openTab('Repos');
     const headings = getAllByRole(getByRole(page, 'tabpanel'), 'heading').map((h) => h.textContent);

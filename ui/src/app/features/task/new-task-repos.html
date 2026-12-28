@@ -25,6 +25,26 @@
               <option disabled>{{ note }}</option>
             }
           </select>
+        } @else if (use === 'read') {
+          <label class="sr-only" [for]="'nt-read-' + id">Branch to read for {{ name }}</label>
+          <!-- Not [formField]: a form with nothing to edit goes to its first bound control, which has to be Skip / Edit. -->
+          <select
+            class="nt-base"
+            [id]="'nt-read-' + id"
+            #read
+            (input)="repo.readFrom().value.set(read.value)"
+            title="What the agent reads: the repo's folder as it is now, or a separate checkout of a branch (origin's version where it has one)"
+          >
+            <option value="">Current folder</option>
+            @for (branch of task.allBranches(id); track branch) {
+              <option [value]="branch" [selected]="branch === repo.readFrom().value()">
+                {{ task.branchLabel(id, branch) }}
+              </option>
+            }
+            @if (task.branchesNote(id); as note) {
+              <option disabled>{{ note }}</option>
+            }
+          </select>
         } @else {
           <span class="mu mono">from {{ task.defaultBranch(id) }}</span>
         }
@@ -45,7 +65,7 @@
         [label]="'Use of ' + name"
         [options]="uses"
         [formField]="repo.use"
-        (valueChange)="$event === 'edit' && task.needBranches(id)"
+        (valueChange)="$event !== 'off' && task.needBranches(id)"
       />
     </div>
     @if (task.emptyOf(id); as empty) {

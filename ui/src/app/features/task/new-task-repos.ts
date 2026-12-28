@@ -4,7 +4,7 @@ import { Form } from '../../shared/ui/form';
 import { Choice, Segmented } from '../../shared/ui/segmented';
 import { NewTaskForm, RepoUse } from './new-task-form';
 
-/** The repos in New task: which ones the Task edits or reads, where each branches from, and where the agent starts. */
+/** The repos in New task: which ones the Task edits or reads, where each branches from or is read from, and where the agent starts. */
 @Component({
   selector: 'sy-new-task-repos',
   imports: [FormField, Segmented],
@@ -20,7 +20,7 @@ export class NewTaskRepos {
     {
       id: 'read',
       label: 'Read only',
-      tip: 'The agent can read it for context but not change it. No worktree or branch.',
+      tip: 'The agent can read it for context but not change it. No branch is created.',
     },
   ];
 }

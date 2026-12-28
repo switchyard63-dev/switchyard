@@ -94,6 +94,7 @@ describe('New task', () => {
         ideDatabase: true,
         databaseHint: 'orders',
         baseBranches: {},
+        readOnlyBranches: {},
         start: true,
       },
     ]);
@@ -160,6 +161,53 @@ describe('New task', () => {
     expect(bridge.callsTo('planTask').at(-1)?.baseBranches).toEqual({ web: 'release/2' });
     await create();
     expect(bridge.callsTo('createTask')[0]!.baseBranches).toEqual({ web: 'release/2' });
+  });
+
+  describe('a read-only repo', () => {
+    const read = () => getByRole<HTMLSelectElement>(page, 'combobox', { name: 'Branch to read for docs' });
+    const choose = async (branch: string) => {
+      read().value = branch;
+      read().dispatchEvent(new Event('input'));
+      await settle(fixture);
+    };
+
+    beforeEach(async () => {
+      await write(ticket, 'TB-1');
+      await set('web', 'Edit');
+      await set('docs', 'Read only');
+    });
+
+    it('is read from its current folder unless a branch is chosen', async () => {
+      expect([...read().options].map((o) => o.textContent?.trim())).toEqual([
+        'Current folder',
+        'origin/main',
+        'origin/develop',
+        'origin/release/2',
+      ]);
+      expect(read().selectedOptions[0]!.textContent?.trim()).toBe('Current folder');
+      await create();
+      expect(bridge.callsTo('createTask')[0]!.readOnlyBranches).toEqual({});
+    });
+
+    it('is created with the branch chosen for it', async () => {
+      await choose('release/2');
+      await create();
+      expect(bridge.callsTo('createTask')[0]!.readOnlyBranches).toEqual({ docs: 'release/2' });
+    });
+
+    it('keeps the choice shown while the repo is set to something else and back', async () => {
+      await choose('release/2');
+      await set('docs', 'Skip');
+      await set('docs', 'Read only');
+      expect(read().value).toBe('release/2');
+    });
+
+    it('does not send its branch once it is no longer read', async () => {
+      await choose('main');
+      await set('docs', 'Skip');
+      await create();
+      expect(bridge.callsTo('createTask')[0]!.readOnlyBranches).toEqual({});
+    });
   });
 
   describe('the base branch list', () => {

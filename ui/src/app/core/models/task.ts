@@ -36,7 +36,10 @@ export interface TaskDto {
   readOnlyRepos: {
     repoId: string;
     name: string;
+    /** Where the agent reads it: the Repo's own folder, or the Task's checkout of [branch]. */
     path: string;
+    /** Empty when the Repo's own folder is read. */
+    branch: string;
   }[];
   source: 'CHAT' | 'HOOKS' | 'POLLING';
   createdAt: number;

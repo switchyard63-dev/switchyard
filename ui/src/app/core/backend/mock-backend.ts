@@ -371,7 +371,7 @@ export class MockBackend {
       ideDatabase: id === 't1',
       designDir: id === 't1' ? 'C:/design/shop' : '',
       databaseHint: id === 't1' ? 'shop-dev' : '',
-      readOnlyRepos: id === 't1' ? [{ repoId: 'r9', name: 'shop-db', path: 'C:/repos/shop-db' }] : [],
+      readOnlyRepos: id === 't1' ? [{ repoId: 'r9', name: 'shop-db', path: 'C:/repos/shop-db', branch: '' }] : [],
       source: 'HOOKS',
       createdAt: Date.now() - (id === 't3' ? 86400000 * 3 : id === 't2' ? 3600000 : 600000),
       doneAt: id === 't3' ? Date.now() - 86400000 * 2 : 0,

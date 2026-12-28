@@ -20,6 +20,8 @@ interface RepoChoice {
   use: RepoUse;
   /** The branch to start from. Empty for the default one, which a first commit may still change. */
   base: string;
+  /** The branch to read a read-only repo from. Empty for its current folder. */
+  readFrom: string;
 }
 interface NewTask {
   ticket: string;
@@ -45,7 +47,13 @@ export class NewTaskForm {
     signal<NewTask>({
       ticket: '',
       title: '',
-      repos: (this.app.workspace()?.repos ?? []).map(({ id, name }) => ({ id, name, use: 'off', base: '' })),
+      repos: (this.app.workspace()?.repos ?? []).map(({ id, name }) => ({
+        id,
+        name,
+        use: 'off',
+        base: '',
+        readFrom: '',
+      })),
       designDir: '',
       database: false,
       dataSource: '',
@@ -91,11 +99,14 @@ export class NewTaskForm {
       ideDatabase: database,
       databaseHint: dataSource,
       baseBranches: Object.fromEntries(repos.filter((r) => r.base).map((r) => [r.id, r.base])),
+      readOnlyBranches: Object.fromEntries(
+        repos.filter((r) => r.use === 'read' && r.readFrom).map((r) => [r.id, r.readFrom]),
+      ),
     };
   });
   readonly plan = taskPlan(this.request);
 
-  /** What each repo that was set to Edit can branch from, by repo ID. */
+  /** The branches of each repo that was set to Edit or Read only, by repo ID. */
   private readonly branches = signal<Partial<Record<string, TaskResource<RepoBranches | null>>>>({});
   private readonly fixing = signal('');
   /** The repo that is getting its first commit. */
@@ -110,17 +121,21 @@ export class NewTaskForm {
     return this.app.workspace()?.repos.find((r) => r.id === repoId)?.defaultBranch ?? '';
   }
 
+  /** Every branch a read-only repo can be read from. */
+  allBranches(repoId: string): string[] {
+    return this.branches()[repoId]?.value()?.branches ?? [];
+  }
+
   /** The branches to choose from besides the default one. */
   otherBranches(repoId: string): string[] {
-    const all = this.branches()[repoId]?.value()?.branches ?? [];
-    return all.filter((b) => b !== this.defaultBranch(repoId));
+    return this.allBranches(repoId).filter((b) => b !== this.defaultBranch(repoId));
   }
 
   branchLabel(repoId: string, branch: string): string {
     return branchLabel(branch, this.branches()[repoId]?.value()?.onOrigin);
   }
 
-  /** Why the list holds only the default branch, when it does. Empty once the others are in. */
+  /** Why the list is missing the branches, when it is. Empty once the others are in. */
   branchesNote(repoId: string): string {
     const reading = this.branches()[repoId];
     if (!reading || reading.value()) return '';

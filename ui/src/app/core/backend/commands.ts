@@ -32,6 +32,8 @@ interface NewTask {
   baseBranches?: Record<string, string>;
   agent?: Agent;
   readOnlyRepoIds?: string[];
+  /** The branch to read, by read-only Repo id. A Repo left out is read from its own folder. */
+  readOnlyBranches?: Record<string, string>;
   ideDatabase?: boolean;
   databaseHint?: string;
   designDir?: string;
