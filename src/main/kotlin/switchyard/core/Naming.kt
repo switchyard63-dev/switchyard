@@ -48,6 +48,17 @@ object Naming {
         return parent.resolve(repo.fileName.toString() + ".switchyard").resolve(slug)
     }
 
+    private const val READ_MARK = ".read-"
+
+    /** Beside the Task worktrees. A slug has no dot and the Task id is its own, so it cannot meet a worktree or another Task's checkout. */
+    fun readOnlyPath(repoPath: String, slug: String, taskId: String): Path = worktreePath(repoPath, slug + READ_MARK + taskId)
+
+    /** Whether [path] has the shape [readOnlyPath] makes. Nothing else is removed as a read-only checkout. */
+    fun isReadOnlyPath(path: String): Boolean {
+        val p = Paths.get(path)
+        return p.fileName?.toString()?.contains(READ_MARK) == true && p.parent?.fileName?.toString()?.endsWith(".switchyard") == true
+    }
+
     /** Smallest multiple of [step] (starting at [step]) that no other Task uses. */
     fun allocatePortOffset(used: Collection<Int>, step: Int = 100): Int {
         var candidate = step

@@ -9,6 +9,8 @@ import switchyard.core.Agents
 import switchyard.core.Naming
 import switchyard.core.SwitchTask
 import switchyard.core.Workspace
+import switchyard.core.protectedRoots
+import switchyard.core.readOnlySources
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -132,7 +134,9 @@ class ChatService(private val app: SwitchyardApp) {
         if (isRunning(task.id) && !fresh) return
         stop(task.id)
         val primary = task.primaryWorktree ?: error("This Task has no primary worktree.")
-        val readOnly = task.readOnlyRepoIds.mapNotNull { id -> workspace?.repo(id) }
+        val sources = task.readOnlySources(workspace)
+        // A checkout that has gone is not swapped for the Repo folder, which may be on another branch.
+        val (readOnly, missing) = sources.partition { it.branch.isEmpty() || File(it.path).isDirectory }
         val designDir = task.designDir.takeIf { it.isNotBlank() && java.io.File(it).isDirectory }
         val extraDirs = task.worktrees.filter { it.repoId != task.primaryRepoId }.map { it.worktreePath } + readOnly.map { it.path } +
             listOfNotNull(designDir) + attachmentsDir(task.id).path
@@ -151,19 +155,20 @@ class ChatService(private val app: SwitchyardApp) {
             process.errorStream.bufferedReader().useLines { lines -> lines.forEach { synchronized(stderr) { if (stderr.length < 4000) stderr.append(it).append('\n') } } }
         }, "switchyard-acp-stderr").apply { isDaemon = true }.start()
 
-        val session = AcpSession(process.inputStream, process.outputStream, onChange = { changed(task.id) }, readOnlyRoots = readOnly.map { it.path })
+        val session = AcpSession(process.inputStream, process.outputStream, onChange = { changed(task.id) }, readOnlyRoots = sources.protectedRoots(task.worktrees.map { it.worktreePath }))
         val live1 = Live(process, session, stderr)
         val resume = if (fresh) null else task.agentSessionId
         // Every new agent process hears about all repos in its first message, also when it resumes an earlier session.
         val names = workspace?.repos?.associate { it.id to it.name } ?: emptyMap()
-        live1.pendingContext = Agents.contextMessage(task.branch, task.worktrees.map { Triple(names[it.repoId] ?: it.repoId, it.worktreePath, it.repoId == task.primaryRepoId) }, readOnly.map { it.name to it.path }, if (task.ideDatabase && ideMcpUrl.isNotBlank()) task.databaseHint else null,
+        live1.pendingContext = Agents.contextMessage(task.branch, task.worktrees.map { Triple(names[it.repoId] ?: it.repoId, it.worktreePath, it.repoId == task.primaryRepoId) }, readOnly.map { (if (it.branch.isEmpty()) it.repo.name else "${it.repo.name} (branch ${it.branch})") to it.path }, if (task.ideDatabase && ideMcpUrl.isNotBlank()) task.databaseHint else null,
             designDir?.let { it to designFiles(it) },
-            (task.worktrees.mapNotNull { wt -> workspace?.repo(wt.repoId) } + readOnly).filter { it.instructions.isNotBlank() }.map { it.name to it.instructions })
+            (task.worktrees.mapNotNull { wt -> workspace?.repo(wt.repoId) } + readOnly.map { it.repo }).filter { it.instructions.isNotBlank() }.map { it.name to it.instructions })
         live[task.id] = live1
         process.onExit().thenAccept { p -> exited(task.id, session, p.exitValue()) }
         session.start(primary.worktreePath, resume, extraDirs = if (Agents.normalize(task.agent) == Agents.CLAUDE) extraDirs else emptyList(),
             mcpServers = if (task.ideDatabase && ideMcpUrl.isNotBlank()) listOf(linkedMapOf<String, Any?>("type" to "http", "name" to "webstorm", "url" to ideMcpUrl.trim(), "headers" to emptyList<Any?>())) else emptyList()) { id ->
             if (task.ideDatabase && ideMcpUrl.isBlank()) session.transcript.notice("Database tools are on for this task, but no WebStorm MCP server URL is set. Add it in Settings.")
+            missing.forEach { session.transcript.notice("The checkout of ${it.repo.name} (branch ${it.branch}) is gone, so the agent was not given that repo.") }
             app.registry().task(task.id)?.takeIf { it.agentSessionId != id }?.let { app.replaceTask(it.copy(agentSessionId = id)) }
         }
         changed(task.id)

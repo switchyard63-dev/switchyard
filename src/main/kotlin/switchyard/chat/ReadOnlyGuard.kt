@@ -32,9 +32,16 @@ object ReadOnlyGuard {
 
     fun inside(path: String, root: String, windows: Boolean): Boolean {
         fun norm(p: String): String {
-            var s = p.replace('\\', '/').trimEnd('/')
-            if (windows) s = s.lowercase()
-            return s
+            val parts = ArrayList<String>()
+            for (part in p.replace('\\', '/').trimEnd('/').split('/')) {
+                when {
+                    part == "." -> {}
+                    part == ".." && parts.size > 1 -> parts.removeAt(parts.lastIndex)
+                    else -> parts.add(part)
+                }
+            }
+            val s = parts.joinToString("/")
+            return if (windows) s.lowercase() else s
         }
         val p = norm(path); val r = norm(root)
         return p == r || p.startsWith("$r/")

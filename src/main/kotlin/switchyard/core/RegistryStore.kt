@@ -44,6 +44,7 @@ object RegistryCodec {
                 "mergeOrder" to t.mergeOrder,
                 "agent" to t.agent,
                 "readOnlyRepoIds" to t.readOnlyRepoIds,
+                "readOnlyCheckouts" to t.readOnlyCheckouts.map { linkedMapOf("repoId" to it.repoId, "repoPath" to it.repoPath, "path" to it.path, "branch" to it.branch) },
                 "ideDatabase" to t.ideDatabase,
                 "databaseHint" to t.databaseHint,
                 "designDir" to t.designDir,
@@ -97,6 +98,10 @@ object RegistryCodec {
             mergeOrder = m.list("mergeOrder").mapNotNull { it as? String },
             agent = Agents.normalize(m.str("agent")),
             readOnlyRepoIds = m.list("readOnlyRepoIds").mapNotNull { it as? String },
+            readOnlyCheckouts = m.list("readOnlyCheckouts").mapNotNull { c ->
+                val cm = c as? Map<String, Any?> ?: return@mapNotNull null
+                ReadOnlyCheckout(cm.str("repoId") ?: return@mapNotNull null, cm.str("repoPath") ?: return@mapNotNull null, cm.str("path") ?: return@mapNotNull null, cm.str("branch") ?: "")
+            },
             ideDatabase = m.bool("ideDatabase"),
             databaseHint = m.str("databaseHint") ?: "",
             designDir = m.str("designDir") ?: "",

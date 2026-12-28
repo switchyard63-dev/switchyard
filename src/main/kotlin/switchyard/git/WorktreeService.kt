@@ -2,14 +2,19 @@ package switchyard.git
 
 import switchyard.core.Registry
 import switchyard.core.Naming
+import switchyard.core.ReadOnlyCheckout
 import switchyard.core.Repo
 import switchyard.core.RepoWorktree
 import switchyard.core.SwitchTask
 import switchyard.core.TaskStatus
 import switchyard.core.Workspace
 import java.io.File
+import java.io.IOException
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 import kotlin.concurrent.thread
 
 data class NewTaskRequest(
@@ -25,6 +30,8 @@ data class NewTaskRequest(
     val ideDatabase: Boolean = false,
     val databaseHint: String = "",
     val designDir: String = "",
+    /** Branch to read per read-only Repo id. A Repo left out is read from its own folder. */
+    val readOnlyBranches: Map<String, String> = emptyMap(),
 )
 
 /** What creating a Task would do, shown in the New task dialog before anything is created. */
@@ -88,8 +95,9 @@ class WorktreeService(private val git: GitCli = GitCli()) {
     }
 
     /**
-     * Creates one worktree per Repo, all on the same new branch. If any Repo fails, every worktree and branch
-     * already created is removed again, so a failed attempt leaves nothing behind.
+     * Creates one worktree per Repo, all on the same new branch, and a detached checkout for each read-only Repo that has a
+     * branch chosen. If any of them fails, every worktree, checkout and branch already created is removed again, so a failed
+     * attempt leaves nothing behind.
      */
     fun create(
         workspace: Workspace,
@@ -110,6 +118,14 @@ class WorktreeService(private val git: GitCli = GitCli()) {
             val repo = workspace.repo(p.repoId)!!
             validateForCreate(repo, p, plan.branch)?.let { return CreateResult.Failed(it) }
         }
+        val reads = request.readOnlyRepoIds.distinct().mapNotNull { id ->
+            val branch = request.readOnlyBranches[id]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val repo = workspace.repo(id)!!
+            ReadOnlyCheckout(id, repo.path, Naming.readOnlyPath(repo.path, plan.slug, taskId).toString(), branch)
+        }
+        for (c in reads) {
+            validateForRead(workspace.repo(c.repoId)!!, c)?.let { return CreateResult.Failed(it) }
+        }
 
         val created = ArrayList<PlannedWorktree>()
         for (p in plan.worktrees) {
@@ -124,6 +140,18 @@ class WorktreeService(private val git: GitCli = GitCli()) {
                 return CreateResult.Failed("${repo.name}: ${r.message()}")
             }
             created.add(p)
+        }
+        val checkedOut = ArrayList<ReadOnlyCheckout>()
+        for (c in reads) {
+            // Listed before git runs: it can fail and still leave the folder, for example when a post-checkout hook fails.
+            checkedOut.add(c)
+            File(c.path).parentFile?.mkdirs()
+            val r = git.run(c.repoPath, "worktree", "add", "--detach", c.path, readRef(c.repoPath, c.branch))
+            if (!r.ok) {
+                removeCheckouts(checkedOut)
+                rollback(workspace, created, plan.branch)
+                return CreateResult.Failed("${workspace.repo(c.repoId)!!.name}: ${r.message()}")
+            }
         }
 
         val task = SwitchTask(
@@ -140,6 +168,7 @@ class WorktreeService(private val git: GitCli = GitCli()) {
             portOffset = portOffset,
             agent = switchyard.core.Agents.normalize(request.agent),
             readOnlyRepoIds = request.readOnlyRepoIds,
+            readOnlyCheckouts = checkedOut,
             ideDatabase = request.ideDatabase,
             databaseHint = request.databaseHint.trim(),
             designDir = request.designDir.trim(),
@@ -163,6 +192,20 @@ class WorktreeService(private val git: GitCli = GitCli()) {
         if (File(p.path).exists()) return "${repo.name}: ${p.path} already exists."
         return null
     }
+
+    private fun validateForRead(repo: Repo, c: ReadOnlyCheckout): String? {
+        val dir = File(repo.path)
+        if (!dir.isDirectory) return "${repo.name}: folder not found (${repo.path})."
+        if (git.run(dir, "rev-parse", "--is-inside-work-tree").out() != "true") return "${repo.name}: not a git repository."
+        fetch(repo.path)
+        if (!hasRef(dir, readRef(repo.path, c.branch))) return "${repo.name}: branch '${c.branch}' does not exist."
+        if (File(c.path).exists()) return "${repo.name}: ${c.path} already exists."
+        return null
+    }
+
+    /** The full name of what a read-only checkout shows, so a tag of the same name is never taken for the branch. */
+    private fun readRef(path: String, branch: String): String =
+        "refs/remotes/origin/$branch".takeIf { hasRef(File(path), it) } ?: "refs/heads/$branch"
 
     private fun hasRef(dir: File, ref: String) = git.run(dir, "rev-parse", "--verify", "--quiet", ref).ok
 
@@ -381,16 +424,58 @@ class WorktreeService(private val git: GitCli = GitCli()) {
         return if (r.ok) PushResult.Pushed else PushResult.Failed(r.message())
     }
 
-    /** Removes the worktree folder and its git bookkeeping. The branch is kept. */
+    /** Throws a Task's work away: its worktrees and branch in every Repo that is not merged yet, and its read-only checkouts. */
+    fun discard(workspace: Workspace?, task: SwitchTask) {
+        for (wt in task.worktrees) {
+            if (wt.merged) continue
+            val repo = workspace?.repo(wt.repoId) ?: continue
+            removeWorktree(repo.path, wt.worktreePath)
+            deleteBranch(repo.path, task.branch)
+        }
+        removeReadOnlyCheckouts(task)
+    }
+
+    fun removeReadOnlyCheckouts(task: SwitchTask) = removeCheckouts(task.readOnlyCheckouts)
+
+    private fun removeCheckouts(checkouts: List<ReadOnlyCheckout>) {
+        for (c in checkouts) if (Naming.isReadOnlyPath(c.path)) removeWorktree(c.repoPath, c.path)
+    }
+
+    /** Removes the worktree folder and its git bookkeeping. The branch is kept. Refuses a folder that is, or holds, the Repo's own. */
     fun removeWorktree(repoPath: String, worktreePath: String): Boolean {
+        if (worktreePath.isBlank() || File(repoPath).canonicalFile.toPath().startsWith(File(worktreePath).canonicalFile.toPath())) return false
         val r = git.run(repoPath, "worktree", "remove", "--force", worktreePath)
         git.run(repoPath, "worktree", "prune")
         val dir = File(worktreePath)
-        if (dir.exists()) dir.deleteRecursively()
+        if (dir.exists()) deleteTree(dir.toPath())
         // Remove the "<repo>.switchyard" folder too if this was its last Task.
         val parent = dir.parentFile
         if (parent != null && parent.name.endsWith(".switchyard") && parent.isDirectory && parent.list().isNullOrEmpty()) parent.delete()
         return r.ok || !dir.exists()
+    }
+
+    /** Deletes a folder without going through links (or Windows junctions, as package managers make): what they point at is not ours. */
+    private fun deleteTree(root: Path) {
+        fun delete(path: Path) {
+            val file = path.toFile()
+            if (!file.delete()) {
+                file.setWritable(true)
+                file.delete()
+            }
+        }
+        Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
+            override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
+                if (!attrs.isOther) return FileVisitResult.CONTINUE
+                delete(dir)
+                return FileVisitResult.SKIP_SUBTREE
+            }
+
+            override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult = FileVisitResult.CONTINUE.also { delete(file) }
+
+            override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult = FileVisitResult.CONTINUE
+
+            override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult = FileVisitResult.CONTINUE.also { delete(dir) }
+        })
     }
 
     fun deleteBranch(repoPath: String, branch: String): Boolean = git.run(repoPath, "branch", "-D", branch).ok

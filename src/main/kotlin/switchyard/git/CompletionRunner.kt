@@ -86,6 +86,7 @@ class CompletionRunner(private val service: WorktreeService) {
                 val repo = workspace.repo(wt.repoId) ?: continue
                 service.removeWorktree(repo.path, wt.worktreePath)
             }
+            service.removeReadOnlyCheckouts(current)
             current = current.copy(status = TaskStatus.DONE, doneAt = System.currentTimeMillis())
         }
         return CompletionResult(results, current, completed = allMerged)

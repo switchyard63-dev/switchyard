@@ -1,5 +1,7 @@
 package switchyard.core
 
+import java.io.File
+
 /** Vocabulary follows CONTEXT.md: Workspace, Repo, Task, Primary repo, Agent session. */
 
 enum class TaskStatus(val label: String) {
@@ -58,6 +60,12 @@ data class RepoWorktree(
     val setupDone: Boolean = false,
 )
 
+/** A read-only Repo read from a chosen branch: the Task's own detached checkout of it. [repoPath] is kept so it can be removed even after the Repo left the Workspace. */
+data class ReadOnlyCheckout(val repoId: String, val repoPath: String, val path: String, val branch: String)
+
+/** Where the agent reads one of a Task's read-only Repos. [branch] is empty when it is the Repo's own folder. */
+data class ReadOnlySource(val repo: Repo, val path: String, val branch: String)
+
 /** One ticket's worth of work: a worktree per Repo on the same branch, and one Agent session. */
 data class SwitchTask(
     val id: String,
@@ -79,8 +87,10 @@ data class SwitchTask(
     val mergeOrder: List<String> = emptyList(),
     /** Which agent runs this Task: "copilot" or "claude". Chosen when the Task is created. */
     val agent: String = "copilot",
-    /** Repos the agent may read for context but must not change. They get no worktree and no branch: the agent reads the repo's own checkout. */
+    /** Repos the agent may read for context but must not change. They get no branch: the agent reads the Repo's own folder, or a [readOnlyCheckouts] entry. */
     val readOnlyRepoIds: List<String> = emptyList(),
+    /** The read-only Repos that are read from a chosen branch. A Repo left out is read from its own folder. */
+    val readOnlyCheckouts: List<ReadOnlyCheckout> = emptyList(),
     /** The agent also gets WebStorm's database tools through the IDE MCP server. [databaseHint] names the data source to use, if the user said. */
     val ideDatabase: Boolean = false,
     val databaseHint: String = "",
@@ -90,6 +100,21 @@ data class SwitchTask(
     fun worktree(repoId: String): RepoWorktree? = worktrees.firstOrNull { it.repoId == repoId }
     val primaryWorktree: RepoWorktree? get() = worktree(primaryRepoId)
 }
+
+fun SwitchTask.readOnlySources(workspace: Workspace?): List<ReadOnlySource> = readOnlyRepoIds.mapNotNull { id ->
+    val repo = workspace?.repo(id) ?: return@mapNotNull null
+    val checkout = readOnlyCheckouts.firstOrNull { it.repoId == id }
+    ReadOnlySource(repo, checkout?.path ?: repo.path, checkout?.branch ?: "")
+}
+
+/**
+ * The folders the agent must not change: what it reads, and the Repo folder behind a checkout, which it can find from there.
+ * A Repo folder that holds one of the [writable] worktrees is left out, so that the Task can still do its work.
+ */
+fun List<ReadOnlySource>.protectedRoots(writable: List<String>): List<String> = flatMap { source ->
+    val behind = source.repo.path.takeIf { repo -> writable.none { File(it).toPath().startsWith(File(repo).toPath()) } }
+    listOfNotNull(source.path, behind)
+}.distinct()
 
 data class Registry(
     val version: Int = CURRENT_VERSION,

@@ -78,7 +78,7 @@ object UiState {
                 "ideDatabase" to t.ideDatabase,
                 "databaseHint" to t.databaseHint,
                 "designDir" to t.designDir,
-                "readOnlyRepos" to t.readOnlyRepoIds.mapNotNull { id -> ws?.repo(id)?.let { linkedMapOf("repoId" to it.id, "name" to it.name, "path" to it.path) } },
+                "readOnlyRepos" to t.readOnlySources(ws).map { linkedMapOf("repoId" to it.repo.id, "name" to it.repo.name, "path" to it.path, "branch" to it.branch) },
                 "unsentComments" to unsentComments(t),
                 "repos" to t.worktrees.map { wt ->
                     val live = liveOf(t, wt)

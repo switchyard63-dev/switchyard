@@ -421,9 +421,10 @@ class BridgeHandler(
         @Suppress("UNCHECKED_CAST")
         val bases = (p["baseBranches"] as? Map<String, Any?>)?.mapValues { it.value.toString() } ?: emptyMap()
         val ids = (p["repoIds"] as? List<*>)?.map { it.toString() } ?: emptyList()
+        val readBranches = (p["readOnlyBranches"] as? Map<String, Any?>)?.mapValues { it.value.toString() } ?: emptyMap()
         return ws to NewTaskRequest(p.s("ticket"), p.sOrNull("title") ?: "", ids, p.sOrNull("primaryRepoId") ?: ids.firstOrNull().orEmpty(), bases, Agents.normalize(p.sOrNull("agent")),
             (p["readOnlyRepoIds"] as? List<*>)?.map { it.toString() }?.filter { it !in ids }.orEmpty(),
-            p["ideDatabase"] == true, p.sOrNull("databaseHint").orEmpty(), p.sOrNull("designDir").orEmpty())
+            p["ideDatabase"] == true, p.sOrNull("databaseHint").orEmpty(), p.sOrNull("designDir").orEmpty(), readBranches)
     }
 
     private fun planTask(p: Map<String, Any?>): Any? {
@@ -503,11 +504,7 @@ class BridgeHandler(
         terminal.close(taskId)
         app.chat.stop(taskId)
         val ws = app.registry().workspace(task.workspaceId)
-        for (wt in task.worktrees) {
-            val repo = ws?.repo(wt.repoId) ?: continue
-            if (!wt.merged) app.worktrees.removeWorktree(repo.path, wt.worktreePath)
-            if (!wt.merged) app.worktrees.deleteBranch(repo.path, task.branch)
-        }
+        app.worktrees.discard(ws, task)
         app.review.clearTask(taskId)
         app.update { r -> r.copy(tasks = r.tasks.filterNot { it.id == taskId }) }
         state()
@@ -625,6 +622,8 @@ class BridgeHandler(
     private fun finishedByReview(task: SwitchTask) {
         terminal.close(task.id)
         app.chat.stop(task.id)
+        // Again, now that the agent is gone: Windows cannot delete a folder that a process still holds open.
+        app.worktrees.removeReadOnlyCheckouts(task)
         app.review.clearTask(task.id)
     }
 

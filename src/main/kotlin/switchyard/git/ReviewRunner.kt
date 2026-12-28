@@ -84,6 +84,7 @@ class ReviewRunner(private val service: WorktreeService) {
             val repo = workspace.repo(wt.repoId) ?: continue
             service.removeWorktree(repo.path, wt.worktreePath)
         }
+        service.removeReadOnlyCheckouts(task)
         return task.copy(status = TaskStatus.DONE, doneAt = System.currentTimeMillis())
     }
 }
