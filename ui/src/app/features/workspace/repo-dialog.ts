@@ -21,6 +21,12 @@ interface NewRepo {
   projectName: string;
   parent: string;
 }
+/** With the separator the parent already uses. */
+function joinPath(parent: string, name: string): string {
+  const separator = parent.includes('\\') ? '\\' : '/';
+  return parent.replace(/[\\/]+$/, '') + separator + name;
+}
+
 const isMode =
   (mode: NewRepo['mode']): LogicFn<NewRepo, boolean> =>
   ({ value }) =>
@@ -73,7 +79,7 @@ export class RepoDialog {
   protected readonly target = computed(() => {
     const parent = this.repo.parent().value().trim();
     const name = this.repo.projectName().value().trim();
-    return parent && name ? parent.replace(/[\\/]+$/, '') + (parent.includes('\\') ? '\\' : '/') + name : '';
+    return parent && name ? joinPath(parent, name) : '';
   });
   protected readonly goLabel = computed(() => {
     if (this.repo().submitting()) return 'Working…';
@@ -89,6 +95,15 @@ export class RepoDialog {
     if (picked) folder().value.set(picked.path);
   }
 
+  /** Says why the folder cannot be added, or asks to prepare it first. */
+  private cannotAddYet(info: FolderInfoDto): SendResult {
+    if (info.kind === 'missing') return { message: 'That folder does not exist.', field: this.repo.path };
+    if (info.kind === 'ready')
+      return { message: `That folder is already in this workspace as ${info.added}.`, field: this.repo.path };
+    this.repo.includeFiles().value.set(info.files > 0);
+    this.pending.set(info);
+  }
+
   protected readonly add = async (): Promise<SendResult> => {
     const { mode, path, name, projectName, parent } = this.repo().value();
     const workspaceId = this.app.workspace()!.id;
@@ -100,14 +115,7 @@ export class RepoDialog {
       }
       if (!this.pending()) {
         const info = await this.bridge.call('inspectFolder', { workspaceId, path: path.trim() });
-        if (info.kind === 'missing') return { message: 'That folder does not exist.', field: this.repo.path };
-        if (info.kind === 'ready' && info.added)
-          return { message: `That folder is already in this workspace as ${info.added}.`, field: this.repo.path };
-        if (info.kind !== 'ready') {
-          this.repo.includeFiles().value.set(info.files > 0);
-          this.pending.set(info);
-          return;
-        }
+        if (info.kind !== 'ready' || info.added) return this.cannotAddYet(info);
       }
       const found = this.pending();
       const includeFiles = !!found && found.files > 0 && this.repo.includeFiles().value();

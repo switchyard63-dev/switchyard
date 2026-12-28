@@ -1,13 +1,7 @@
 @if (progress(); as shown) {
   <div class="pg-top">
     <h2>
-      {{
-        shown.current >= 0
-          ? 'Step ' + (shown.current + 1) + ' of ' + shown.total
-          : shown.done === shown.total
-            ? 'All ' + shown.total + ' steps done'
-            : shown.total + ' steps'
-      }}
+      {{ heading(shown) }}
     </h2>
     <span class="mu">{{ shown.done }} done</span>
   </div>
@@ -45,9 +39,7 @@
         [class.lnk]="step.path"
         [attr.aria-current]="step.state === 'in_progress' ? 'step' : null"
       >
-        <span class="pg-dot" aria-hidden="true">{{
-          step.state === 'completed' ? '✓' : step.state === 'in_progress' ? '●' : $index + 1
-        }}</span>
+        <span class="pg-dot" aria-hidden="true">{{ mark(step.state, $index) }}</span>
         @if (step.state === 'completed') {
           <span class="sr-only">Done:</span>
         }

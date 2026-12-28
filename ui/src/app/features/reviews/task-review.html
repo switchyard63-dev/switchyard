@@ -38,7 +38,7 @@
         Check merge status
       </button>
       <button type="submit" class="pri" [disabled]="actions.busy() || !canPush()">
-        {{ actions.busy() ? 'Working…' : canCheck() ? 'Push again' : 'Push for review' }}
+        {{ pushLabel() }}
       </button>
     </div>
   </form>

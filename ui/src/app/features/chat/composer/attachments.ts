@@ -9,6 +9,9 @@ const MAX_TEXT_SIZE = 200 * 1024;
 const TEXT_NAME =
   /\.(txt|md|json|ya?ml|xml|csv|log|ts|tsx|js|jsx|mjs|cs|csproj|sln|kt|kts|java|py|rb|go|rs|c|h|cpp|hpp|css|scss|html|sql|sh|ps1|bat|toml|ini|env|gradle|properties)$/i;
 
+const isText = (file: File) =>
+  !file.type.startsWith('image/') && (file.type.startsWith('text/') || TEXT_NAME.test(file.name));
+
 /** Reads files that were picked, dropped or pasted into the draft of a chat. */
 @Service()
 export class Attachments {
@@ -21,8 +24,7 @@ export class Attachments {
   /** A short text or code file goes into the message as a fenced block; any other file is attached and saved on disk for the agent. */
   add(chatId: string, files: readonly File[]): void {
     for (const file of files) {
-      const isText = !file.type.startsWith('image/') && (file.type.startsWith('text/') || TEXT_NAME.test(file.name));
-      if (isText && file.size <= MAX_TEXT_SIZE) {
+      if (isText(file) && file.size <= MAX_TEXT_SIZE) {
         this.read(file, 'readAsText', (text) => this.drafts.addPaste(chatId, 'File ' + file.name, text));
         continue;
       }
@@ -34,16 +36,20 @@ export class Attachments {
         this.notifications.error('At most 6 files per message.');
         break;
       }
-      const name = file.name || 'pasted-image.png';
-      const mime = file.type || 'application/octet-stream';
-      this.reading.set(chatId, this.readingFor(chatId) + 1);
-      this.read(
-        file,
-        'readAsDataURL',
-        (url) => this.drafts.addFile(chatId, { name, mime, url }),
-        () => this.reading.set(chatId, this.readingFor(chatId) - 1),
-      );
+      this.attach(chatId, file);
     }
+  }
+
+  private attach(chatId: string, file: File): void {
+    const name = file.name || 'pasted-image.png';
+    const mime = file.type || 'application/octet-stream';
+    this.reading.set(chatId, this.readingFor(chatId) + 1);
+    this.read(
+      file,
+      'readAsDataURL',
+      (url) => this.drafts.addFile(chatId, { name, mime, url }),
+      () => this.reading.set(chatId, this.readingFor(chatId) - 1),
+    );
   }
 
   private readingFor(chatId: string): number {

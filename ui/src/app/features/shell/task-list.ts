@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { AppStore } from '../../core/state/app-store';
+import { TaskRepoDto } from '../../core/models/task';
 import { Clock } from '../../core/state/clock';
 import { DraggableTask } from '../../core/state/tasks/draggable-task';
 import { Navigation } from '../../core/state/layout/navigation';
@@ -23,4 +24,10 @@ export class TaskList {
   protected readonly statuses = inject(TaskStatuses);
   protected readonly navigation = inject(Navigation);
   protected readonly now = inject(Clock).forAges(() => this.app.tasks().length > 0);
+
+  protected changesIn({ merged, changed }: TaskRepoDto): string {
+    if (merged) return 'merged';
+    if (!changed) return 'clean';
+    return changed + (changed === 1 ? ' file' : ' files');
+  }
 }

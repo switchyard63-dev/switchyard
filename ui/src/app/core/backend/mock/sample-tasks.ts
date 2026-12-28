@@ -1,6 +1,9 @@
 import { RepoDto } from '../../models/workspace';
 import { Status, TaskDto, TaskRepoDto } from '../../models/task';
 
+/** How long ago a sample task was made, when not ten minutes. */
+const AGE_OF: Partial<Record<string, number>> = { t2: 3600000, t3: 86400000 * 3 };
+
 export function sampleTasks(repos: RepoDto[]): TaskDto[] {
   return [
     task(repos, ['t1', 'TB-101', 'Add login'], ['WORKING', 'Working'], [3, 1, 0]),
@@ -29,7 +32,7 @@ function task(repos: RepoDto[], [id, ticket, title]: Identity, standing: Standin
     ...agentOf(id),
     ...extrasOf(id),
     source: 'HOOKS',
-    createdAt: Date.now() - (id === 't3' ? 86400000 * 3 : id === 't2' ? 3600000 : 600000),
+    createdAt: Date.now() - (AGE_OF[id] ?? 600000),
     doneAt: id === 't3' ? Date.now() - 86400000 * 2 : 0,
     portOffset: 100,
     repos: repos.map((repo, i) => taskRepo(repo, slug, status, { isPrimary: i === 0, changed: changed[i] ?? 0 })),

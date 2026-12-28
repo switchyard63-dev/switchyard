@@ -1,4 +1,4 @@
-import { Injector, Signal, computed, resource } from '@angular/core';
+import { Injector, ResourceRef, Signal, computed, resource } from '@angular/core';
 
 export interface TaskResource<Value> {
   /** What was read last, or the empty value until something has been. */
@@ -45,6 +45,10 @@ export function taskResource<Value>({ id, empty, load, injector }: TaskResourceO
   function refresh(): void {
     if (!reading.reload()) again = true;
   }
+  return asTaskResource(reading, empty, refresh);
+}
+
+function asTaskResource<Value>(reading: ResourceRef<Value | undefined>, empty: Value, refresh: () => void) {
   return {
     value: computed(() => (reading.hasValue() ? reading.value() : empty)),
     failed: computed(() => reading.status() === 'error'),

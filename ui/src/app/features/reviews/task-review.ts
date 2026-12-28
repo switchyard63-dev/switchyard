@@ -48,6 +48,10 @@ export class TaskReview {
   protected readonly state = computed(() => taskState(this.task()));
   protected readonly canCheck = computed(() => anyPushed(this.task()));
   protected readonly canPush = computed(() => !allMerged(this.task()));
+  protected readonly pushLabel = computed(() => {
+    if (this.actions.busy()) return 'Working…';
+    return this.canCheck() ? 'Push again' : 'Push for review';
+  });
 
   private readonly refreshes = inject(Requests).repeating();
   private readonly taskId = computed(() => this.task().id);

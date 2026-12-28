@@ -18,11 +18,17 @@ function inspectFolder(store: MockStore, payload: RequestOf<'inspectFolder'>): F
   const kind = folderKind(path);
   return {
     kind,
-    branch: kind === 'ready' ? 'main' : kind === 'empty' ? 'main' : '',
-    files: kind === 'ready' || kind === 'missing' ? 0 : /bare/i.test(path) ? 0 : 12,
+    branch: kind === 'ready' || kind === 'empty' ? 'main' : '',
+    files: fileCount(kind, path),
     hasGitignore: /ignored/i.test(path),
     added,
   };
+}
+
+/** A path containing "bare" has nothing in it to commit. */
+function fileCount(kind: FolderInfoDto['kind'], path: string): number {
+  if (kind === 'ready' || kind === 'missing') return 0;
+  return /bare/i.test(path) ? 0 : 12;
 }
 
 function folderKind(path: string): FolderInfoDto['kind'] {

@@ -65,6 +65,11 @@ export class Documents {
     }
   }
 
+  protected icon(kind: TaskDocument['kind']): string {
+    if (kind === 'image') return '🖼';
+    return kind === 'pdf' ? '📕' : '📝';
+  }
+
   protected open(entry: TaskDocument, mode: 'ide' | 'system' | 'folder') {
     if (entry.source === 'agent')
       this.requests.tell('fileOpen', { taskId: this.task().id, repoId: entry.repoId, path: entry.path, mode });

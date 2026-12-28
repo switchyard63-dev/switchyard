@@ -29,13 +29,7 @@
               @for (repo of task.repos; track repo.repoId) {
                 <li class="kid">
                   <span class="k" [class.hot]="repo.changed > 0"></span><span class="nm">{{ repo.name }}</span>
-                  <span class="ct">{{
-                    repo.merged
-                      ? 'merged'
-                      : repo.changed
-                        ? repo.changed + (repo.changed === 1 ? ' file' : ' files')
-                        : 'clean'
-                  }}</span>
+                  <span class="ct">{{ changesIn(repo) }}</span>
                 </li>
               }
             </ul>

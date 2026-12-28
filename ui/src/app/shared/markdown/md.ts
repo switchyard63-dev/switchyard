@@ -19,39 +19,44 @@ export type Block =
   | { kind: 'quote'; content: Inline[] }
   | { kind: 'hr' };
 
-const LIST = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+const LIST = /^(?<indent>\s*)(?<marker>[-*+]|\d+[.)])\s+(?<rest>.*)$/;
+const CHECKBOX = /^\[(?<tick>[ xX])\]\s+(?<task>.*)$/;
+const HEADING = /^(?<hashes>#{1,6})\s+(?<title>.*)$/;
+const HORIZONTAL_RULE = /^\s*(?<bullet>[-*_])(?:\s*\k<bullet>){2,}\s*$/;
+const NAMED_LINK = /^\[(?<name>[^\]]+)\]\((?<address>https?:\/\/[^\s)]+)\)$/;
+const BARE_LINK = /^https?:\/\/\S+$/;
+const SEPARATOR_ROW = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+/** A table that starts and goes on to its dashes on one line. */
+const FLAT_TABLE = /^\s*\|.*\|\s*\|\s*\|?-{2}/;
+const FLAT_SEPARATOR = /\|\s*\|\s*:?-{3}/;
 const TOKENS =
   /(`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|\[[^\]]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>)\]]+|(?<![\w*])\*[^*\s][^*]*\*(?![\w*])|(?<![\w_])_[^_\s][^_]*_(?![\w_]))/;
 const cache = new Map<string, Block[]>();
 
-export function inline(text: string): Inline[] {
-  const out: Inline[] = [];
-  for (const part of text.split(TOKENS)) {
-    if (!part) continue;
-    const [link, name = '', address] = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part) ?? [];
-    if (part.length > 2 && part.startsWith('`') && part.endsWith('`'))
-      out.push({ kind: 'code', text: part.slice(1, -1) });
-    else if (
-      part.length > 4 &&
-      ((part.startsWith('**') && part.endsWith('**')) || (part.startsWith('__') && part.endsWith('__')))
-    )
-      out.push({ kind: 'b', text: part.slice(2, -2) });
-    else if (part.length > 4 && part.startsWith('~~') && part.endsWith('~~'))
-      out.push({ kind: 's', text: part.slice(2, -2) });
-    else if (link) out.push({ kind: 'a', text: name, href: address });
-    else if (/^https?:\/\/\S+$/.test(part)) {
-      const url = part.replace(/[.,;:!?]+$/, '');
-      out.push({ kind: 'a', text: url, href: url });
-      if (url.length < part.length) out.push({ kind: 'text', text: part.slice(url.length) });
-    } else if (
-      part.length > 2 &&
-      ((part.startsWith('*') && part.endsWith('*')) || (part.startsWith('_') && part.endsWith('_')))
-    )
-      out.push({ kind: 'i', text: part.slice(1, -1) });
-    else out.push({ kind: 'text', text: part });
-  }
-  return out;
+/** Whether there is something between the mark at the start and the same one at the end. */
+const isWrapped = (part: string, mark: string) =>
+  part.length > 2 * mark.length && part.startsWith(mark) && part.endsWith(mark);
+
+/** A link written as its address. Punctuation after it belongs to the sentence. */
+function bareLink(part: string): Inline[] {
+  const url = part.replace(/[.,;:!?]+$/, '');
+  const link: Inline = { kind: 'a', text: url, href: url };
+  return url.length < part.length ? [link, { kind: 'text', text: part.slice(url.length) }] : [link];
 }
+
+/** One stretch between the places where TOKENS splits the text. */
+function readToken(part: string): Inline[] {
+  if (isWrapped(part, '`')) return [{ kind: 'code', text: part.slice(1, -1) }];
+  if (isWrapped(part, '**') || isWrapped(part, '__')) return [{ kind: 'b', text: part.slice(2, -2) }];
+  if (isWrapped(part, '~~')) return [{ kind: 's', text: part.slice(2, -2) }];
+  const { name = '', address } = NAMED_LINK.exec(part)?.groups ?? {};
+  if (address) return [{ kind: 'a', text: name, href: address }];
+  if (BARE_LINK.test(part)) return bareLink(part);
+  if (isWrapped(part, '*') || isWrapped(part, '_')) return [{ kind: 'i', text: part.slice(1, -1) }];
+  return [{ kind: 'text', text: part }];
+}
+
+export const inline = (text: string): Inline[] => text.split(TOKENS).filter(Boolean).flatMap(readToken);
 
 const cells = (line: string) =>
   line
@@ -62,7 +67,7 @@ const cells = (line: string) =>
     .map((cell) => cell.trim());
 /** One dash in a cell is enough, but it is also how people write "none", so then the row must have pipes and match the heading cell for cell. */
 const isSeparatorRow = (line: string, head: string) =>
-  /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(line) &&
+  SEPARATOR_ROW.test(line) &&
   (cells(line).every((cell) => cell.includes('--')) ||
     (line.includes('|') && cells(line).length === cells(head).length));
 
@@ -71,7 +76,7 @@ function unflatten(text: string): string {
   return text
     .split('\n')
     .map((line) => {
-      if (!/^\s*\|.*\|\s*\|\s*\|?-{2}/.test(line) && !/\|\s*\|\s*:?-{3}/.test(line)) return line;
+      if (!FLAT_TABLE.test(line) && !FLAT_SEPARATOR.test(line)) return line;
       return line.replace(/\|\s*\|(?=\s*[^\s|])/g, '|\n|');
     })
     .join('\n');
@@ -79,76 +84,128 @@ function unflatten(text: string): string {
 
 /** One line of a list, or null when it is something else. */
 function listItem(line: string): Item | null {
-  const [found, indent = '', marker = '', rest = ''] = LIST.exec(line) ?? [];
-  if (found === undefined) return null;
-  const [box, tick, task = ''] = /^\[([ xX])\]\s+(.*)$/.exec(rest) ?? [];
+  const found = LIST.exec(line)?.groups;
+  if (!found) return null;
+  const { indent = '', marker = '', rest = '' } = found;
+  const { tick, task = '' } = CHECKBOX.exec(rest)?.groups ?? {};
   return {
-    content: inline(box ? task : rest),
+    content: inline(tick ? task : rest),
     depth: Math.min(4, Math.floor(indent.replace(/\t/g, '  ').length / 2)),
     mark: /\d/.test(marker) ? marker : '•',
-    checked: box ? tick !== ' ' : null,
+    checked: tick ? tick !== ' ' : null,
   };
 }
 
-const alignOf = (cell: string) =>
-  cell.startsWith(':') && cell.endsWith(':') ? 'center' : cell.endsWith(':') ? 'right' : 'left';
+function alignOf(cell: string): 'left' | 'center' | 'right' {
+  if (!cell.endsWith(':')) return 'left';
+  return cell.startsWith(':') ? 'center' : 'right';
+}
 
 const isFence = (line: string) => line.trimStart().startsWith('```');
 const isRow = (line: string) => line.trimStart().startsWith('|');
 
+/** A block, and the number of the first line after it. */
+interface Read {
+  block: Block;
+  end: number;
+}
+/** Reads the block that starts at line `at`, or gives null when another kind starts there. */
+type BlockReader = (lines: readonly string[], at: number) => Read | null;
+
+/** The lines from `start` on, for as long as they fit. */
+function linesWhile(lines: readonly string[], start: number, fits: (line: string) => boolean): string[] {
+  let end = start;
+  while (end < lines.length && fits(lines[end]!)) end++;
+  return lines.slice(start, end);
+}
+
+const readFence: BlockReader = (lines, at) => {
+  const line = lines[at]!;
+  if (!isFence(line)) return null;
+  const code = linesWhile(lines, at + 1, (following) => !isFence(following));
+  const block: Block = { kind: 'code', text: code.join('\n'), lang: line.trim().slice(3).trim() };
+  return { block, end: at + code.length + 2 };
+};
+
+const readHeading: BlockReader = (lines, at) => {
+  const found = HEADING.exec(lines[at]!)?.groups;
+  if (!found) return null;
+  const { hashes = '', title = '' } = found;
+  return { block: { kind: 'h', level: hashes.length, content: inline(title.replace(/\s+#+\s*$/, '')) }, end: at + 1 };
+};
+
+const readRule: BlockReader = (lines, at) =>
+  HORIZONTAL_RULE.test(lines[at]!) ? { block: { kind: 'hr' }, end: at + 1 } : null;
+
+const readTable: BlockReader = (lines, at) => {
+  const head = lines[at]!;
+  const separator = lines[at + 1];
+  if (!isRow(head) || separator === undefined || !isSeparatorRow(separator, head)) return null;
+  const rows = linesWhile(lines, at + 2, isRow);
+  const block: Block = {
+    kind: 'table',
+    head: cells(head).map(inline),
+    rows: rows.map((row) => cells(row).map(inline)),
+    align: cells(separator).map(alignOf),
+  };
+  return { block, end: at + 2 + rows.length };
+};
+
+const readQuote: BlockReader = (lines, at) => {
+  const quoted = linesWhile(lines, at, (line) => line.startsWith('>'));
+  if (!quoted.length) return null;
+  const text = quoted.map((quote) => quote.replace(/^>\s?/, '')).join(' ');
+  return { block: { kind: 'quote', content: inline(text) }, end: at + quoted.length };
+};
+
+const readList: BlockReader = (lines, at) => {
+  const listed = linesWhile(lines, at, (line) => LIST.test(line));
+  if (!listed.length) return null;
+  return { block: { kind: 'list', items: listed.flatMap((line) => listItem(line) ?? []) }, end: at + listed.length };
+};
+
+/** Tried in this order: a line of dashes is a rule before it is a list. */
+const BLOCK_READERS = [readFence, readHeading, readRule, readTable, readQuote, readList];
+
+function readBlock(lines: readonly string[], at: number): Read | null {
+  for (const reader of BLOCK_READERS) {
+    const read = reader(lines, at);
+    if (read) return read;
+  }
+  return null;
+}
+
+/** Lines that start no other block are joined into paragraphs, which a blank line ends. */
+function readBlocks(lines: readonly string[]): Block[] {
+  const blocks: Block[] = [];
+  let paragraph: string[] = [];
+  const endParagraph = () => {
+    if (paragraph.length) blocks.push({ kind: 'p', content: inline(paragraph.join(' ')) });
+    paragraph = [];
+  };
+  let at = 0;
+  while (at < lines.length) {
+    const read = readBlock(lines, at);
+    if (read) {
+      endParagraph();
+      blocks.push(read.block);
+      at = read.end;
+      continue;
+    }
+    const line = lines[at]!;
+    if (line.trim() === '') endParagraph();
+    else paragraph.push(line);
+    at++;
+  }
+  endParagraph();
+  return blocks;
+}
+
 export function parseMd(raw: string): Block[] {
   const hit = cache.get(raw);
   if (hit) return hit;
-  const out: Block[] = [];
-  const lines = unflatten(raw).split('\n');
-  let paragraph: string[] = [];
-  let at = 0;
-  const flush = () => {
-    if (paragraph.length) out.push({ kind: 'p', content: inline(paragraph.join(' ')) });
-    paragraph = [];
-  };
-  const add = (block: Block) => {
-    flush();
-    out.push(block);
-  };
-  /** The lines from here on, for as long as they fit. */
-  const take = (fits: (line: string) => boolean): string[] => {
-    const taken: string[] = [];
-    for (let line = lines[at]; line !== undefined && fits(line); line = lines[++at]) taken.push(line);
-    return taken;
-  };
-  for (let line = lines[at]; line !== undefined; line = lines[at]) {
-    const next = lines[at + 1];
-    const [heading, hashes = '', title = ''] = /^(#{1,6})\s+(.*)$/.exec(line) ?? [];
-    if (isFence(line)) {
-      at++;
-      const code = take((following) => !isFence(following));
-      at++;
-      add({ kind: 'code', text: code.join('\n'), lang: line.trim().slice(3).trim() });
-    } else if (heading) {
-      at++;
-      add({ kind: 'h', level: hashes.length, content: inline(title.replace(/\s+#+\s*$/, '')) });
-    } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
-      at++;
-      add({ kind: 'hr' });
-    } else if (isRow(line) && next !== undefined && isSeparatorRow(next, line)) {
-      at += 2;
-      const rows = take(isRow).map((row) => cells(row).map(inline));
-      add({ kind: 'table', head: cells(line).map(inline), rows, align: cells(next).map(alignOf) });
-    } else if (line.startsWith('>')) {
-      const quoted = take((following) => following.startsWith('>')).map((quote) => quote.replace(/^>\s?/, ''));
-      add({ kind: 'quote', content: inline(quoted.join(' ')) });
-    } else if (LIST.test(line)) {
-      const items = take((following) => LIST.test(following)).flatMap((entry) => listItem(entry) ?? []);
-      add({ kind: 'list', items });
-    } else {
-      at++;
-      if (line.trim() === '') flush();
-      else paragraph.push(line);
-    }
-  }
-  flush();
+  const blocks = readBlocks(unflatten(raw).split('\n'));
   if (cache.size > 500) cache.clear();
-  cache.set(raw, out);
-  return out;
+  cache.set(raw, blocks);
+  return blocks;
 }

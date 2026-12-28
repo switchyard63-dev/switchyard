@@ -5,6 +5,11 @@ import { DurationPipe } from '../../../shared/format/duration';
 import { ChatStore } from '../../../core/state/chat/chat-store';
 import { TaskDto } from '../../../core/models/task';
 
+function stateOf(status: string): 'failed' | 'done' | 'running' {
+  if (status === 'failed') return 'failed';
+  return status === 'completed' ? 'done' : 'running';
+}
+
 @Component({
   selector: 'sy-subagents',
   imports: [NgTemplateOutlet, DurationPipe],
@@ -24,7 +29,7 @@ export class Subagents {
       .filter((item) => item.kind === 'tool' && item.subagent)
       .map((item) => {
         const kids = items.filter((call) => call.parentId === item.id);
-        const state = item.status === 'failed' ? 'failed' : item.status === 'completed' ? 'done' : 'running';
+        const state = stateOf(item.status);
         const end = item.doneAt ?? (state === 'running' ? this.now() : (item.startedAt ?? 0));
         return { item, kids, state, ms: Math.max(0, end - (item.startedAt ?? end)) };
       });

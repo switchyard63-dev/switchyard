@@ -44,6 +44,12 @@ export function isBeingTimed(plan: Plan): boolean {
   return plan.some((step) => step.status === 'in_progress' && step.startedAt);
 }
 
+/** How long a step took, or has taken so far. Null when nobody timed it. */
+function timeSpent({ status, startedAt, doneAt }: Plan[number], now: number): number | null {
+  if (status === 'completed' && startedAt && doneAt) return doneAt - startedAt;
+  return status === 'in_progress' && startedAt ? now - startedAt : null;
+}
+
 /** How far the agent is with its own plan. */
 export function planProgress(plan: Plan, now: number, paused: boolean): Progress {
   const times = plan
@@ -55,12 +61,7 @@ export function planProgress(plan: Plan, now: number, paused: boolean): Progress
   const steps = plan.map((step) => ({
     text: step.content,
     state: step.status,
-    ms:
-      step.status === 'completed' && step.startedAt && step.doneAt
-        ? step.doneAt - step.startedAt
-        : step.status === 'in_progress' && step.startedAt
-          ? now - step.startedAt
-          : null,
+    ms: timeSpent(step, now),
     path: '',
     line: 0,
   }));

@@ -4,6 +4,8 @@ import { DraftStore } from '../../../core/state/chat/draft-store';
 import { Requests } from '../../../core/state/requests';
 import { messageParts } from './message-parts';
 
+const IMAGE_NAME = /\.(png|jpe?g|gif|webp|svg|bmp)$/i;
+
 /** What the user sent: the text, its attachments, and long pastes folded away. */
 @Component({
   selector: 'sy-user-message',
@@ -33,7 +35,7 @@ export class UserMessage implements OnChanges {
   }
 
   protected icon(name: string): string {
-    return /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(name) ? '🖼' : '📄';
+    return IMAGE_NAME.test(name) ? '🖼' : '📄';
   }
   protected isOpen(block: string): boolean {
     return this.opened().has(this.messageId() + block);

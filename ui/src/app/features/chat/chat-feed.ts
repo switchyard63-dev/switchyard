@@ -108,6 +108,11 @@ export class ChatFeed {
     this.stoppedAt.delete(this.chatId());
   }
 
+  protected planMark(status: string): string {
+    if (status === 'completed') return '✓';
+    return status === 'in_progress' ? '…' : '';
+  }
+
   protected scrolled(feed: HTMLElement): void {
     if (feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80) this.follow();
     else this.stoppedAt.set(this.chatId(), feed.scrollTop);

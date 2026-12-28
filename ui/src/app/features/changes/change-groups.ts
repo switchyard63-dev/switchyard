@@ -89,70 +89,150 @@ export function totals(files: ChangedFileDto[]): Totals {
 export type FileKind = 'Code' | 'Tests' | 'Documentation' | 'Config and dependencies';
 const KIND_ORDER: FileKind[] = ['Code', 'Tests', 'Documentation', 'Config and dependencies'];
 
+const TEST_FOLDER = /(?:^|\/)(?:tests?|__tests__|e2e|specs?)\//;
+/** login.spec.ts, login_test.go */
+const TEST_SUFFIX = /(?:^|[._-])(?:spec|test|tests)\.[a-z0-9]+$/;
+/** OrderTests.cs. Judged with its capitals, so that latest.ts is not one. */
+const TEST_CLASS = /[a-z0-9]Tests?\.[A-Za-z0-9]+$/;
+const PYTHON_TEST = /^test_.*\.py$/;
+const DOCUMENT_NAME = /\.(md|mdx|rst|txt|adoc)$/;
+const DOCUMENT_FOLDER = /(?:^|\/)docs?\//;
+const DOCUMENT_TITLE = /^(readme|changelog|license)/;
+const CONFIG_EXTENSION = /\.(json|ya?ml|toml|ini|lock|csproj|sln|props|targets|config|editorconfig|gradle|properties)$/;
+const DOT_FILE = /(^|\/)\.[a-z]/;
+const LOCK_FILE = /lock\.(yaml|json)$/;
+const DOCKER_FILE = /^dockerfile/;
+
+/** A path with forward slashes, its file name, and the same two in lower case. */
+interface PathParts {
+  lowerPath: string;
+  name: string;
+  originalName: string;
+}
+
+const isTestFile = ({ lowerPath, name, originalName }: PathParts) =>
+  TEST_FOLDER.test(lowerPath) || TEST_SUFFIX.test(name) || TEST_CLASS.test(originalName) || PYTHON_TEST.test(name);
+const isDocumentation = ({ lowerPath, name }: PathParts) =>
+  DOCUMENT_NAME.test(name) || DOCUMENT_FOLDER.test(lowerPath) || DOCUMENT_TITLE.test(name);
+const isConfiguration = ({ lowerPath, name }: PathParts) =>
+  CONFIG_EXTENSION.test(name) || DOT_FILE.test(lowerPath) || LOCK_FILE.test(name) || DOCKER_FILE.test(name);
+
 /** Whether a file is production code, a test, documentation or configuration, judged from its path. */
 export function kindOf(path: string): FileKind {
-  const lowerPath = path.replace(/\\/g, '/').toLowerCase(),
-    name = fileName(lowerPath),
-    originalName = fileName(path.replace(/\\/g, '/'));
-  if (/(^|\/)(tests?|__tests__|e2e|specs?)\//.test(lowerPath)) return 'Tests';
-  if (
-    /(^|[._-])(spec|test|tests)\.[a-z0-9]+$/.test(name) ||
-    /[a-z0-9]Tests?\.[A-Za-z0-9]+$/.test(originalName) ||
-    /^test_.*\.py$/.test(name)
-  )
-    return 'Tests';
-  if (
-    /\.(md|mdx|rst|txt|adoc)$/.test(name) ||
-    /(^|\/)docs?\//.test(lowerPath) ||
-    /^(readme|changelog|license)/.test(name)
-  )
-    return 'Documentation';
-  if (
-    /\.(json|ya?ml|toml|ini|lock|csproj|sln|props|targets|config|editorconfig|gradle|properties)$/.test(name) ||
-    /(^|\/)\.[a-z]/.test(lowerPath) ||
-    /lock\.(yaml|json)$/.test(name) ||
-    /^dockerfile/.test(name)
-  )
-    return 'Config and dependencies';
-  return 'Code';
+  const slashed = path.replace(/\\/g, '/');
+  const lowerPath = slashed.toLowerCase();
+  const parts: PathParts = { lowerPath, name: fileName(lowerPath), originalName: fileName(slashed) };
+  if (isTestFile(parts)) return 'Tests';
+  if (isDocumentation(parts)) return 'Documentation';
+  return isConfiguration(parts) ? 'Config and dependencies' : 'Code';
 }
 
 const sortFiles = (a: ChangedFileDto, b: ChangedFileDto) => a.path.localeCompare(b.path);
 
-/** Groups for the Change, Type and Kind views. Empty groups are left out. */
-export function groupFiles(files: ChangedFileDto[], view: 'status' | 'type' | 'kind'): Group[] {
-  const out: Group[] = [];
-  const add = (group: Omit<Group, 'totals'>) => out.push({ ...group, totals: totals(group.files) });
-  if (view === 'status') {
-    for (const status of STATUS_ORDER) {
-      const list = files.filter((file) => file.kind === status).sort(sortFiles);
-      if (list.length) add({ key: status, label: statusName(status), kind: status, files: list });
-    }
-    const other = files.filter((file) => !STATUS_ORDER.includes(file.kind)).sort(sortFiles);
-    if (other.length) add({ key: '?', label: 'Other', files: other });
-  } else if (view === 'type') {
-    const byExtension = new Map<string, ChangedFileDto[]>();
-    for (const file of files) {
-      const extension = extensionOf(file.path) || 'other';
-      byExtension.set(extension, [...(byExtension.get(extension) ?? []), file]);
-    }
-    [...byExtension.entries()]
-      .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
-      .forEach(([extension, list]) =>
-        add({
-          key: extension,
-          label: EXTENSION_NAME[extension] ?? (extension === 'other' ? 'No extension' : extension.toUpperCase()),
-          tag: extension === 'other' ? '' : '.' + extension,
-          files: list.sort(sortFiles),
-        }),
-      );
-  } else {
-    for (const kind of KIND_ORDER) {
-      const list = files.filter((file) => kindOf(file.path) === kind).sort(sortFiles);
-      if (list.length) add({ key: kind, label: kind, files: list });
-    }
+type NewGroup = Omit<Group, 'totals'>;
+
+const hasFiles = (group: NewGroup) => group.files.length > 0;
+
+function byStatus(files: ChangedFileDto[]): NewGroup[] {
+  const known = STATUS_ORDER.map((status) => ({
+    key: status,
+    label: statusName(status),
+    kind: status,
+    files: files.filter((file) => file.kind === status).sort(sortFiles),
+  }));
+  const other = files.filter((file) => !STATUS_ORDER.includes(file.kind)).sort(sortFiles);
+  return [...known, { key: '?', label: 'Other', files: other }].filter(hasFiles);
+}
+
+function typeGroup(extension: string, files: ChangedFileDto[]): NewGroup {
+  const none = extension === 'other';
+  return {
+    key: extension,
+    label: EXTENSION_NAME[extension] ?? (none ? 'No extension' : extension.toUpperCase()),
+    tag: none ? '' : '.' + extension,
+    files: files.sort(sortFiles),
+  };
+}
+
+/** The largest type first. */
+function byType(files: ChangedFileDto[]): NewGroup[] {
+  const byExtension = new Map<string, ChangedFileDto[]>();
+  for (const file of files) {
+    const extension = extensionOf(file.path) || 'other';
+    byExtension.set(extension, [...(byExtension.get(extension) ?? []), file]);
   }
-  return out;
+  return [...byExtension.entries()]
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    .map(([extension, list]) => typeGroup(extension, list));
+}
+
+function byKind(files: ChangedFileDto[]): NewGroup[] {
+  return KIND_ORDER.map((kind) => ({
+    key: kind,
+    label: kind,
+    files: files.filter((file) => kindOf(file.path) === kind).sort(sortFiles),
+  })).filter(hasFiles);
+}
+
+const GROUPERS = { status: byStatus, type: byType, kind: byKind };
+
+/** Groups for the Change, Type and Kind views. Empty groups are left out. */
+export function groupFiles(files: ChangedFileDto[], view: keyof typeof GROUPERS): Group[] {
+  return GROUPERS[view](files).map((group) => ({ ...group, totals: totals(group.files) }));
+}
+
+/** The folders as the paths name them, before single ones are joined. */
+interface RawFolder {
+  folders: Map<string, RawFolder>;
+  files: ChangedFileDto[];
+}
+
+function rawTree(files: ChangedFileDto[]): RawFolder {
+  const root: RawFolder = { folders: new Map(), files: [] };
+  for (const file of files) {
+    let folder = root;
+    for (const part of file.path.split('/').slice(0, -1)) {
+      const known: RawFolder = folder.folders.get(part) ?? { folders: new Map(), files: [] };
+      folder.folders.set(part, known);
+      folder = known;
+    }
+    folder.files.push(file);
+  }
+  return root;
+}
+
+const filesInside = (folder: RawFolder): ChangedFileDto[] => [
+  ...folder.files,
+  ...[...folder.folders.values()].flatMap(filesInside),
+];
+
+/** Follows a folder down for as long as it holds one folder and nothing else. */
+function joinSingleFolders(key: string, label: string, node: RawFolder) {
+  const [only, more] = node.folders;
+  if (!only || more || node.files.length) return { key, label, node };
+  const [name, inner] = only;
+  return joinSingleFolders(key + '/' + name, label + '/' + name, inner);
+}
+
+function folderNode(path: string, name: string, raw: RawFolder): FolderNode {
+  const { key, label, node } = joinSingleFolders(path, name, raw);
+  // Read before the folders inside sort their files.
+  const inside = filesInside(node);
+  return {
+    key,
+    label,
+    folders: folderNodes(node, key + '/'),
+    files: node.files.sort(sortFiles),
+    all: inside,
+    totals: totals(inside),
+    counts: statusCounts(inside),
+  };
+}
+
+function folderNodes(folder: RawFolder, prefix: string): FolderNode[] {
+  return [...folder.folders.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([name, raw]) => folderNode(prefix + name, name, raw));
 }
 
 /**
@@ -160,48 +240,8 @@ export function groupFiles(files: ChangedFileDto[], view: 'status' | 'type' | 'k
  * ("src/app/orders"), so the tree is not a staircase of single-entry levels.
  */
 export function buildTree(files: ChangedFileDto[]): Folder {
-  interface RawFolder {
-    folders: Map<string, RawFolder>;
-    files: ChangedFileDto[];
-  }
-  const root: RawFolder = { folders: new Map(), files: [] };
-  for (const file of files) {
-    const parts = file.path.split('/');
-    parts.pop();
-    let folder = root;
-    for (const part of parts) {
-      const known: RawFolder = folder.folders.get(part) ?? { folders: new Map(), files: [] };
-      folder.folders.set(part, known);
-      folder = known;
-    }
-    folder.files.push(file);
-  }
-  const all = (folder: RawFolder): ChangedFileDto[] => [...folder.files, ...[...folder.folders.values()].flatMap(all)];
-  const toFolderNodes = (folder: RawFolder, prefix: string): FolderNode[] =>
-    [...folder.folders.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([name, raw]) => {
-        let label = name,
-          node = raw,
-          key = prefix + name;
-        for (let [only, more] = node.folders; only && !more && !node.files.length; [only, more] = node.folders) {
-          const [folder, inner] = only;
-          label += '/' + folder;
-          key += '/' + folder;
-          node = inner;
-        }
-        const inside = all(node);
-        return {
-          key,
-          label,
-          folders: toFolderNodes(node, key + '/'),
-          files: node.files.sort(sortFiles),
-          all: inside,
-          totals: totals(inside),
-          counts: statusCounts(inside),
-        };
-      });
-  return { folders: toFolderNodes(root, ''), files: root.files.sort(sortFiles) };
+  const root = rawTree(files);
+  return { folders: folderNodes(root, ''), files: root.files.sort(sortFiles) };
 }
 
 /** Every group or folder key for a repo in a view, so "Collapse all" knows what to close. */

@@ -26,6 +26,10 @@ function attachmentNames(raw: string): string[] {
   return [...new Set([...live, ...saved])];
 }
 
+/** A heading with the number of lines, then the text in a fence. */
+const PASTED_BLOCK =
+  /(?:^|\n)(?<name>Pasted text|File [^\n]+?) \((?<lines>\d+) lines\):\n(?<fence>```|~~~~)\n(?<body>[\s\S]*?)\n\k<fence>(?=\n|$)/g;
+
 /** Takes a sent message apart again: Switchyard appends attachments and pasted text to what was typed. */
 export function messageParts(raw: string): MessageParts {
   const blocks: PastedBlock[] = [];
@@ -36,13 +40,10 @@ export function messageParts(raw: string): MessageParts {
     .split('\n')
     .filter((line) => !PIN_LINE.test(line))
     .join('\n')
-    .replace(
-      /(?:^|\n)(Pasted text|File [^\n]+?) \((\d+) lines\):\n(```|~~~~)\n([\s\S]*?)\n\3(?=\n|$)/g,
-      (_match, name: string, lines: string, _fence: string, body: string) => {
-        blocks.push({ key: '#' + blocks.length, name, lines: +lines, body });
-        return '';
-      },
-    )
+    .replace(PASTED_BLOCK, (_match, name: string, lines: string, _fence: string, body: string) => {
+      blocks.push({ key: '#' + blocks.length, name, lines: +lines, body });
+      return '';
+    })
     .trim();
   return { text, blocks, attachments: attachmentNames(raw) };
 }

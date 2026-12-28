@@ -68,9 +68,7 @@
           <div class="plan">
             @for (entry of item.entries; track $index) {
               <div class="pl-row" [class.done]="entry.status === 'completed'">
-                <span class="box">{{
-                  entry.status === 'completed' ? '✓' : entry.status === 'in_progress' ? '…' : ''
-                }}</span>{{ entry.content }}
+                <span class="box">{{ planMark(entry.status) }}</span>{{ entry.content }}
               </div>
             }
           </div>

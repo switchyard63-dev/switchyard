@@ -94,9 +94,11 @@ export interface ChatDto {
   }[];
 }
 
+const INTERRUPTION = /^\s*\[Request interrupted[^\]]*\]\s*$/i;
+
 /** The line the plugin, or the agent itself, puts in a transcript when the user stops a reply. */
 export function isInterruption(text: string): boolean {
-  return /^\s*\[Request interrupted[^\]]*\]\s*$/i.test(text);
+  return INTERRUPTION.test(text);
 }
 /** The agent is in the middle of a turn, so a new message has to wait. */
 export function isBusy(state: ChatState | undefined): boolean {

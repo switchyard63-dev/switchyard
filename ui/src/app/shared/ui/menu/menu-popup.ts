@@ -33,7 +33,8 @@ export class MenuPopup {
     const below = this.side() === 'below';
     // These buttons sit at the right of what they belong to, so there is more room on their left.
     const wanted = below ? at.right - width : at.left - width;
-    const left = wanted >= MARGIN ? wanted : below ? at.left : at.right;
+    const otherSide = below ? at.left : at.right;
+    const left = wanted >= MARGIN ? wanted : otherSide;
     const top = below ? at.bottom + 4 : at.top - 5;
     this.box.style.left = Math.max(MARGIN, Math.min(left, innerWidth - width - MARGIN)) + 'px';
     this.box.style.top = Math.max(MARGIN, Math.min(top, innerHeight - height - MARGIN)) + 'px';

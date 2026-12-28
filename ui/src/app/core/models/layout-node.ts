@@ -47,7 +47,10 @@ export function mapLeaf(node: LayoutNode, target: string, replace: (pane: Layout
 }
 
 export function swapLeaves(node: LayoutNode, first: string, second: string): LayoutNode {
-  if (node.t === 'leaf') return node.id === first ? leaf(second) : node.id === second ? leaf(first) : node;
+  if (node.t === 'leaf') {
+    if (node.id === first) return leaf(second);
+    return node.id === second ? leaf(first) : node;
+  }
   return { ...node, a: swapLeaves(node.a, first, second), b: swapLeaves(node.b, first, second) };
 }
 
