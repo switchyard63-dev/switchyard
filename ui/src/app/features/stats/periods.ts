@@ -14,7 +14,7 @@ const SHOWN: Record<Period, number> = { day: 30, week: 12, month: 12, year: 5 };
 /** "last 30 days" */
 export const rangeText = (period: Period): string => `last ${SHOWN[period]} ${period}s`;
 
-const two = (n: number) => String(n).padStart(2, '0');
+const two = (value: number) => String(value).padStart(2, '0');
 
 /** A local date as the plugin writes it: 2026-12-27. */
 export function dayKey(date: Date): string {
@@ -77,7 +77,9 @@ function bucket(date: Date, period: Period): Bucket {
 /** The days, weeks, months or years up to today, oldest first. */
 export function bucketsUpTo(today: string, period: Period): Bucket[] {
   const last = startOf(dayOf(today), period);
-  return Array.from({ length: SHOWN[period] }, (_, i) => bucket(step(last, period, i + 1 - SHOWN[period]), period));
+  return Array.from({ length: SHOWN[period] }, (_, index) =>
+    bucket(step(last, period, index + 1 - SHOWN[period]), period),
+  );
 }
 
 /** Adds the figures of single days up into the buckets they fall in. Days before the first one are left out. */
@@ -86,7 +88,7 @@ export function addUp(
   buckets: Bucket[],
   period: Period,
 ): number[] {
-  const totals = new Map(buckets.map((b) => [b.key, 0]));
+  const totals = new Map(buckets.map((bucket) => [bucket.key, 0]));
   for (const [day, value] of days) {
     const key = dayKey(startOf(dayOf(day), period));
     const total = totals.get(key);

@@ -13,9 +13,9 @@ import { ChatItemDto, DiffDto } from '../../../core/models/chat';
 
 const tool = (title: string, over: Partial<ChatItemDto> = {}) => aChatItem({ id: title, kind: 'tool', title, ...over });
 const diff = (path: string, isNew = false): DiffDto => ({ path, isNew, line: 1, added: 1, removed: 0, lines: [] });
-const step = (it: ChatItemDto) => {
-  const s = describeStep(it);
-  return [s.k, s.verb, s.target];
+const step = (call: ChatItemDto) => {
+  const described = describeStep(call);
+  return [described.kind, described.verb, described.target];
 };
 function runOf(...items: ChatItemDto[]): Run {
   const run = groupRows(items, 1)[0]!.run;
@@ -92,15 +92,15 @@ describe('groupRows', () => {
 
   it('folds tool calls and the thoughts between them, and lets a message end the run', () => {
     const rows = groupRows([say('m1'), tool('ls'), think('th'), tool('npm test'), say('m2')]);
-    expect(rows.map((r) => r.key)).toEqual(['m1', 'run-ls', 'm2']);
+    expect(rows.map((row) => row.key)).toEqual(['m1', 'run-ls', 'm2']);
     expect(rows[1]!.run?.parts).toHaveLength(3);
     expect(rows[1]!.run?.steps).toHaveLength(2);
-    expect(rows.map((r) => r.last)).toEqual([false, false, true]);
+    expect(rows.map((row) => row.last)).toEqual([false, false, true]);
   });
 
   it('leaves a stretch with too few tool calls as plain rows', () => {
     const rows = groupRows([think('th'), tool('ls'), say('m1')]);
-    expect(rows.map((r) => r.it?.id)).toEqual(['th', 'ls', 'm1']);
+    expect(rows.map((row) => row.item?.id)).toEqual(['th', 'ls', 'm1']);
   });
 
   it('gives no rows for an empty chat', () => expect(groupRows([])).toEqual([]));
@@ -125,9 +125,9 @@ describe('summarising a run', () => {
     expect(
       counts(runOf(tool('npm test'), aChatItem({ kind: 'thought' }), tool('Read a.ts'), tool('Read b.ts'))),
     ).toEqual([
-      { k: 'read', n: 2 },
-      { k: 'run', n: 1 },
-      { k: 'think', n: 1 },
+      { kind: 'read', count: 2 },
+      { kind: 'run', count: 1 },
+      { kind: 'think', count: 1 },
     ]);
   });
 

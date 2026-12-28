@@ -17,7 +17,7 @@ describe('Tool calls that change a file', () => {
     added: lines,
     removed: 0,
     isNew: false,
-    lines: Array.from({ length: lines }, (_, i) => ({ t: '+', text: `line ${i + 1}` })),
+    lines: Array.from({ length: lines }, (_, index) => ({ t: '+', text: `line ${index + 1}` })),
     ...over,
   });
   let bridge: FakeBridge;

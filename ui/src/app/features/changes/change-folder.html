@@ -1,15 +1,15 @@
-@let f = folder();
+@let node = folder();
 <div class="chv-node">
-  <sy-group-button [key]="key()" [totals]="f.totals">
-    <b>{{ f.label }}/</b>&ngsp;<sy-change-counts [short]="true" [counts]="f.counts" />
+  <sy-group-button [key]="key()" [totals]="node.totals">
+    <b>{{ node.label }}/</b>&ngsp;<sy-change-counts [short]="true" [counts]="node.counts" />
   </sy-group-button>
   @if (!closed.has(key())) {
     <div class="chv-kids">
-      @for (d of f.dirs; track d.key) {
-        <sy-change-folder [folder]="d" [repoId]="repoId()" (opened)="opened.emit($event)" />
+      @for (child of node.folders; track child.key) {
+        <sy-change-folder [folder]="child" [repoId]="repoId()" (opened)="opened.emit($event)" />
       }
-      @if (f.files.length) {
-        <sy-changed-files [files]="f.files" (opened)="opened.emit($event)" />
+      @if (node.files.length) {
+        <sy-changed-files [files]="node.files" (opened)="opened.emit($event)" />
       }
     </div>
   }

@@ -41,7 +41,7 @@ export class Models implements OnChanges {
   protected readonly order = signal<ModelOrder>('agent');
   /** The offered models, kept the same while a push brings the same ones, so that they are not looked up again as the agent works. */
   private readonly offered = computed<readonly ModelOption[]>(() => this.usage()?.models ?? [], {
-    equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    equal: (first, second) => JSON.stringify(first) === JSON.stringify(second),
   });
   private readonly facts = computed(() => modelFacts(this.offered(), this.catalog()));
   protected readonly models = computed(() => sortModels(this.facts(), this.order()));

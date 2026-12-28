@@ -27,12 +27,12 @@
     <button class="pri" (click)="send($event)">Send to agent</button>
   </div>
 }
-@for (l of lines(); track $index) {
+@for (line of lines(); track $index) {
   <!-- White space shows here, so Prettier must not add any around the text. -->
   <!-- display: inline -->
-  <div class="dl" [class.add]="l.t === '+'" [class.del]="l.t === '-'"
-    ><span class="sg">{{ l.t }}</span
-    >{{ l.text }}</div
+  <div class="dl" [class.add]="line.t === '+'" [class.del]="line.t === '-'"
+    ><span class="sg">{{ line.t }}</span
+    >{{ line.text }}</div
   >
 }
 @if (hidden() > 0) {

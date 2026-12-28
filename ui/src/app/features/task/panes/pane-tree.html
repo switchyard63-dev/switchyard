@@ -13,8 +13,8 @@
       >
         <span class="grip">⋮⋮</span><span class="pt">{{ task()?.ticket }}</span
         ><span class="sp"></span>
-        @if (task(); as t) {
-          <sy-pane-menu [task]="t" />
+        @if (task(); as shownTask) {
+          <sy-pane-menu [task]="shownTask" />
         }
         <button
           class="ghost"
@@ -27,36 +27,36 @@
         </button>
       </div>
     }
-    @if (task(); as t) {
-      <sy-task [task]="t" [compact]="multi()" />
+    @if (task(); as shownTask) {
+      <sy-task [task]="shownTask" [compact]="multi()" />
     }
-    @if (hint(); as z) {
-      <sy-drop-preview [style]="style(z)" />
+    @if (hint(); as zone) {
+      <sy-drop-preview [style]="style(zone)" />
     }
   </div>
-} @else if (split(); as s) {
-  <div class="tsplit" [class.col]="s.dir === 'v'" #host>
+} @else if (split(); as branch) {
+  <div class="tsplit" [class.col]="branch.dir === 'v'" #host>
     <div class="tchild" [style.flex]="ratio() + ' 1 0px'">
-      <sy-node [node]="s.a" [path]="path() + 'a'" [multi]="multi()" />
+      <sy-node [node]="branch.a" [path]="path() + 'a'" [multi]="multi()" />
     </div>
     <div
       class="tdiv"
-      [class.col]="s.dir === 'v'"
+      [class.col]="branch.dir === 'v'"
       [sySeparator]="percent()"
       [min]="least"
       [max]="most"
       [step]="5"
       unit="%"
-      [line]="s.dir === 'h' ? 'vertical' : 'horizontal'"
+      [line]="branch.dir === 'h' ? 'vertical' : 'horizontal'"
       [attr.aria-label]="dividerLabel()"
       (moved)="layout.setRatio(path(), $event / 100)"
       (pointerdown)="down($event)"
-      (pointermove)="move($event, s.dir, host)"
+      (pointermove)="move($event, branch.dir, host)"
       (pointerup)="up()"
       (pointercancel)="up()"
     ></div>
     <div class="tchild" [style.flex]="1 - ratio() + ' 1 0px'">
-      <sy-node [node]="s.b" [path]="path() + 'b'" [multi]="multi()" />
+      <sy-node [node]="branch.b" [path]="path() + 'b'" [multi]="multi()" />
     </div>
   </div>
 }

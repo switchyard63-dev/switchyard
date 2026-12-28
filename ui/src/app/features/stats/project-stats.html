@@ -1,31 +1,35 @@
-@let t = totals();
+@let sums = totals();
 <sy-page heading="Stats · {{ app.workspace()?.name ?? 'Project' }}">
-  <sy-chip>{{ t.tasks }} {{ t.tasks === 1 ? 'task' : 'tasks' }}</sy-chip>
+  <sy-chip>{{ sums.tasks }} {{ sums.tasks === 1 ? 'task' : 'tasks' }}</sy-chip>
 
   <ul class="tiles" aria-label="Totals">
     <li>
-      <b>{{ t.tasks }}</b>&ngsp;<span>tasks · {{ t.done }} done · {{ t.tasks - t.done }} active</span>
+      <b>{{ sums.tasks }}</b>&ngsp;<span>tasks · {{ sums.done }} done · {{ sums.tasks - sums.done }} active</span>
     </li>
     <li>
-      <b>{{ t.working | duration }}</b>&ngsp;<span>agent working time</span>
+      <b>{{ sums.working | duration }}</b>&ngsp;<span>agent working time</span>
     </li>
     <li>
-      <b>{{ t.tokens ? (t.tokens | tokens) : '–' }}</b>&ngsp;<span
+      <b>{{ sums.tokens ? (sums.tokens | tokens) : '–' }}</b>&ngsp;<span
         >tokens{{
-          t.tokens ? ' · ' + (t.tokensIn | tokens) + ' in, ' + (t.tokensOut | tokens) + ' out' : ' (none reported)'
+          sums.tokens
+            ? ' · ' + (sums.tokensIn | tokens) + ' in, ' + (sums.tokensOut | tokens) + ' out'
+            : ' (none reported)'
         }}</span
       >
     </li>
     <li>
-      <b>{{ t.cost !== null ? (t.cost | money) : '–' }}</b>&ngsp;<span
-        >cost{{ t.cost !== null ? '' : ' (none reported)' }}</span
+      <b>{{ sums.cost !== null ? (sums.cost | money) : '–' }}</b>&ngsp;<span
+        >cost{{ sums.cost !== null ? '' : ' (none reported)' }}</span
       >
     </li>
     <li>
-      <b>{{ t.cycle !== null ? (t.cycle | duration) : '–' }}</b>&ngsp;<span>average time from start to done</span>
+      <b>{{ sums.cycle !== null ? (sums.cycle | duration) : '–' }}</b>&ngsp;<span>average time from start to done</span>
     </li>
     <li>
-      <b>{{ t.turns }}</b>&ngsp;<span>turns · {{ t.toolCalls }} tool calls · {{ t.subagents }} sub-agents</span>
+      <b>{{ sums.turns }}</b>&ngsp;<span
+        >turns · {{ sums.toolCalls }} tool calls · {{ sums.subagents }} sub-agents</span
+      >
     </li>
   </ul>
 

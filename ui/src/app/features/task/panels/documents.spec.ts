@@ -86,7 +86,7 @@ describe('Documents', () => {
     let arrive: (url: string) => void = () => {};
     bridge
       .answer('attachments', [{ ...sent, name: 'shot.png', kind: 'image' }])
-      .answer('attachmentData', () => new Promise<string>((r) => (arrive = r)));
+      .answer('attachmentData', () => new Promise<string>((resolve) => (arrive = resolve)));
     await show();
     expect(queryByRole(page, 'img')).toBeNull();
     arrive('data:image/png;base64,AAAA');
@@ -110,7 +110,10 @@ describe('Documents', () => {
     await show();
     expect(vi.getTimerCount()).toBe(0);
     const push = async (...items: Partial<ChatItemDto>[]) => {
-      bridge.send('chat', { taskId: 't7', chat: aChat({ state: 'WORKING', items: items.map((i) => aChatItem(i)) }) });
+      bridge.send('chat', {
+        taskId: 't7',
+        chat: aChat({ state: 'WORKING', items: items.map((item) => aChatItem(item)) }),
+      });
       await settle(fixture);
     };
     const asked = { id: 'u1', kind: 'user' } as const;

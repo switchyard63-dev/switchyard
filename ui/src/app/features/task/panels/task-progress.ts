@@ -37,7 +37,7 @@ export type Plan = ChatDto['items'][number]['entries'];
 
 /** The steps of the agent's own plan. Empty when it has not written one. */
 export function planOf(chat: ChatDto | undefined): Plan {
-  return chat?.items.find((i) => i.kind === 'plan')?.entries ?? [];
+  return chat?.items.find((item) => item.kind === 'plan')?.entries ?? [];
 }
 
 export function isBeingTimed(plan: Plan): boolean {
@@ -47,17 +47,19 @@ export function isBeingTimed(plan: Plan): boolean {
 /** How far the agent is with its own plan. */
 export function planProgress(plan: Plan, now: number, paused: boolean): Progress {
   const times = plan
-    .flatMap((s) => (s.status === 'completed' && s.startedAt && s.doneAt ? [s.doneAt - s.startedAt] : []))
+    .flatMap((step) =>
+      step.status === 'completed' && step.startedAt && step.doneAt ? [step.doneAt - step.startedAt] : [],
+    )
     .filter((ms) => ms >= SHORTEST_STEP)
     .slice(-STEPS_TIMED);
-  const steps = plan.map((s) => ({
-    text: s.content,
-    state: s.status,
+  const steps = plan.map((step) => ({
+    text: step.content,
+    state: step.status,
     ms:
-      s.status === 'completed' && s.startedAt && s.doneAt
-        ? s.doneAt - s.startedAt
-        : s.status === 'in_progress' && s.startedAt
-          ? now - s.startedAt
+      step.status === 'completed' && step.startedAt && step.doneAt
+        ? step.doneAt - step.startedAt
+        : step.status === 'in_progress' && step.startedAt
+          ? now - step.startedAt
           : null,
     path: '',
     line: 0,
@@ -68,7 +70,9 @@ export function planProgress(plan: Plan, now: number, paused: boolean): Progress
 /** How far the ticket files or the checklist in the worktree say the work is. */
 export function fileProgress({ steps, source, kind }: FileProgressDto): Progress {
   return {
-    ...count(steps.map((s) => ({ text: s.content, state: s.status, ms: null, path: s.path, line: s.line }))),
+    ...count(
+      steps.map((step) => ({ text: step.content, state: step.status, ms: null, path: step.path, line: step.line })),
+    ),
     timeLeft: null,
     timedSteps: 0,
     paused: false,
@@ -77,21 +81,21 @@ export function fileProgress({ steps, source, kind }: FileProgressDto): Progress
 }
 
 function count(steps: ProgressStep[]): Pick<Progress, 'steps' | 'total' | 'done' | 'current' | 'percent'> {
-  const done = steps.filter((s) => s.state === 'completed').length;
+  const done = steps.filter((step) => step.state === 'completed').length;
   return {
     steps,
     total: steps.length,
     done,
-    current: steps.findIndex((s) => s.state === 'in_progress'),
+    current: steps.findIndex((step) => step.state === 'in_progress'),
     percent: Math.round((done / steps.length) * 100),
   };
 }
 
 function timeLeft(steps: readonly ProgressStep[], times: readonly number[]): number | null {
   if (!times.length) return null;
-  const average = times.reduce((a, b) => a + b, 0) / times.length;
-  const current = steps.find((s) => s.state === 'in_progress');
-  const waiting = steps.filter((s) => s.state !== 'completed' && s.state !== 'in_progress').length;
+  const average = times.reduce((total, time) => total + time, 0) / times.length;
+  const current = steps.find((step) => step.state === 'in_progress');
+  const waiting = steps.filter((step) => step.state !== 'completed' && step.state !== 'in_progress').length;
   // A step that runs over its time is taken to be nearly done, never done.
   return waiting * average + (current ? Math.max(average * 0.15, average - (current.ms ?? 0)) : 0);
 }

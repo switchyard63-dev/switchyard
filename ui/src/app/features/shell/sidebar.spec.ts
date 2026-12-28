@@ -32,7 +32,7 @@ describe('Sidebar', () => {
       .answer('chatGet', aChat())
       .answer('setActiveWorkspace', null)
       .answer('ghostClose', ({ id }) => {
-        bridge.send('state', { ...state, ghosts: state.ghosts.filter((g) => g.id !== id) });
+        bridge.send('state', { ...state, ghosts: state.ghosts.filter((ghost) => ghost.id !== id) });
         return null;
       });
     TestBed.configureTestingModule({ providers: runningApp(bridge) });

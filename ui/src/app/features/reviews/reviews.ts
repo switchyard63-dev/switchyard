@@ -24,7 +24,7 @@ export class Reviews {
   protected readonly tasks = computed(() =>
     this.app
       .tasks()
-      .filter((t) => t.repos.length && t.status !== 'DONE')
+      .filter((task) => task.repos.length && task.status !== 'DONE')
       .sort((a, b) => Number(b.id === this.layout.focused()) - Number(a.id === this.layout.focused())),
   );
 }

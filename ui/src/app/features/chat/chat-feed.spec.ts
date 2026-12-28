@@ -40,7 +40,7 @@ describe('The conversation', () => {
     const log = getByRole(page, 'log', { name: 'Conversation' });
     expect(log.getAttribute('aria-live')).toBe('off');
     const messages = getAllByRole(log, 'article');
-    expect(messages.map((m) => m.getAttribute('aria-label'))).toEqual(['You', 'Claude Code']);
+    expect(messages.map((message) => message.getAttribute('aria-label'))).toEqual(['You', 'Claude Code']);
     expect(messages[0]!.textContent?.trim()).toBe('Add a button');
     expect(getByRole(messages[1]!, 'heading', { level: 2, name: 'Plan' })).toBeTruthy();
     expect(getByRole(messages[1]!, 'listitem').textContent).toContain('one');

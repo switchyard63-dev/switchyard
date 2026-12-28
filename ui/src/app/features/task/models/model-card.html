@@ -1,5 +1,5 @@
-@let m = facts().model;
-@let s = facts().specs;
+@let model = facts().model;
+@let specs = facts().specs;
 <button
   class="mo"
   [attr.aria-current]="inUse() ? 'true' : null"
@@ -7,55 +7,59 @@
   (click)="picked.emit()"
 >
   <span class="name"
-    >{{ m.name }}
+    >{{ model.name }}
     @if (inUse()) {
       <i class="cur">in use</i>
     }
   </span>
-  @if (m.description) {
-    <span class="text">{{ m.description }}</span>
+  @if (model.description) {
+    <span class="text">{{ model.description }}</span>
   }
-  @if (context(); as c) {
-    <span class="track"><i [style.width.%]="c.percent"></i></span><span class="text">Context: {{ c.text }}</span>
+  @if (context(); as size) {
+    <span class="track"><i [style.width.%]="size.percent"></i></span><span class="text">Context: {{ size.text }}</span>
   }
-  @if (s) {
+  @if (specs) {
     <span class="facts">
-      @if (s.context) {
-        <i title="Context window">{{ s.context | tokens }} ctx</i>
+      @if (specs.context) {
+        <i title="Context window">{{ specs.context | tokens }} ctx</i>
       }
-      @if (s.output) {
-        <i title="Maximum output">{{ s.output | tokens }} out</i>
+      @if (specs.output) {
+        <i title="Maximum output">{{ specs.output | tokens }} out</i>
       }
-      @if (s.costIn !== undefined) {
-        <i title="Price per million tokens, input / output">{{ '$' + s.costIn }} / {{ '$' + (s.costOut ?? '?') }}</i>
+      @if (specs.costIn !== undefined) {
+        <i title="Price per million tokens, input / output"
+          >{{ '$' + specs.costIn }} / {{ '$' + (specs.costOut ?? '?') }}</i
+        >
       }
-      @if (s.reasoning) {
+      @if (specs.reasoning) {
         <i>reasoning</i>
       }
-      @if (s.tools) {
+      @if (specs.tools) {
         <i>tools</i>
       }
-      @if (s.attachments) {
+      @if (specs.attachments) {
         <i>images</i>
       }
-      @if (s.released) {
-        <i>{{ s.released }}</i>
+      @if (specs.released) {
+        <i>{{ specs.released }}</i>
       }
     </span>
   }
   @if (facts().ranks.length) {
     <span class="facts ranks">
-      @for (r of facts().ranks; track r.board) {
-        <i [title]="r.tip"
-          ><em>{{ r.label }}</em
-          >&ngsp;<span class="rank"><span class="hash">#</span>{{ r.row.rank }}</span
-          >&ngsp;<b>{{ r.row.rating | number: '1.0-0' }}</b
-          >&ngsp;<u [class.hi]="r.score >= 90" [class.mid]="r.score >= 70 && r.score < 90">{{ r.score }}</u></i
+      @for (rank of facts().ranks; track rank.board) {
+        <i [title]="rank.tip"
+          ><em>{{ rank.label }}</em
+          >&ngsp;<span class="rank"><span class="hash">#</span>{{ rank.row.rank }}</span
+          >&ngsp;<b>{{ rank.row.rating | number: '1.0-0' }}</b
+          >&ngsp;<u [class.hi]="rank.score >= 90" [class.mid]="rank.score >= 70 && rank.score < 90">{{
+            rank.score
+          }}</u></i
         >
       }
     </span>
   }
-  @if (looked() && !s && !facts().ranks.length) {
+  @if (looked() && !specs && !facts().ranks.length) {
     <span class="text">No online specs or rankings found for this model yet.</span>
   }
 </button>

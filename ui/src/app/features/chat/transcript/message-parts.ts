@@ -18,9 +18,9 @@ const PIN_LINE = /^📎 (.+)$/;
 
 /** Names of attachments in a message: the 📎 lines of a live message, or the saved paths an agent echoes back when a session is resumed. */
 function attachmentNames(raw: string): string[] {
-  const live = raw.split('\n').flatMap((l) => PIN_LINE.exec(l)?.[1] ?? []);
-  const saved = (SAVED_FILES.exec(raw)?.[1] ?? '').split('\n').flatMap((l) => {
-    const path = /^- (.+)$/.exec(l)?.[1];
+  const live = raw.split('\n').flatMap((line) => PIN_LINE.exec(line)?.[1] ?? []);
+  const saved = (SAVED_FILES.exec(raw)?.[1] ?? '').split('\n').flatMap((line) => {
+    const path = /^- (.+)$/.exec(line)?.[1];
     return path ? [path.split(/[\\/]/).pop()!.replace(/^\d+-/, '')] : [];
   });
   return [...new Set([...live, ...saved])];
@@ -34,7 +34,7 @@ export function messageParts(raw: string): MessageParts {
     .replace(/^Please look at the attached (?:image|file)s?\.$/, '')
     .trim()
     .split('\n')
-    .filter((l) => !PIN_LINE.test(l))
+    .filter((line) => !PIN_LINE.test(line))
     .join('\n')
     .replace(
       /(?:^|\n)(Pasted text|File [^\n]+?) \((\d+) lines\):\n(```|~~~~)\n([\s\S]*?)\n\3(?=\n|$)/g,

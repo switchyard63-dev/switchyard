@@ -9,13 +9,13 @@
     </tr>
   </thead>
   <tbody>
-    @for (g of groups(); track g.name) {
+    @for (group of groups(); track group.name) {
       <tr>
-        <th scope="row">{{ g.name }}</th>
-        <td>{{ g.tasks }}</td>
-        <td>{{ g.working ? (g.working | duration) : '–' }}</td>
-        <td>{{ g.tokens ? (g.tokens | tokens) : '–' }}</td>
-        <td>{{ g.cost !== null ? (g.cost | money) : '–' }}</td>
+        <th scope="row">{{ group.name }}</th>
+        <td>{{ group.tasks }}</td>
+        <td>{{ group.working ? (group.working | duration) : '–' }}</td>
+        <td>{{ group.tokens ? (group.tokens | tokens) : '–' }}</td>
+        <td>{{ group.cost !== null ? (group.cost | money) : '–' }}</td>
       </tr>
     }
   </tbody>

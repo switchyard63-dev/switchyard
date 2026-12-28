@@ -25,14 +25,14 @@
     />
   </div>
   <ul [attr.aria-label]="'Models of ' + task().agentLabel">
-    @for (m of models(); track m.model.id) {
+    @for (modelFact of models(); track modelFact.model.id) {
       <li>
         <sy-model-card
-          [facts]="m"
-          [inUse]="m.model.id === usage()?.modelId ? usage() : null"
+          [facts]="modelFact"
+          [inUse]="modelFact.model.id === usage()?.modelId ? usage() : null"
           [disabled]="!canPick()"
           [looked]="!!catalog()"
-          (picked)="pick(m.model)"
+          (picked)="pick(modelFact.model)"
         />
       </li>
     }
@@ -57,15 +57,15 @@
 <div class="mo-note source">
   @if (modelCatalog.loading()) {
     Loading specs from models.dev…
-  } @else if (catalog(); as c) {
-    @if (c.error) {
-      {{ c.error }}{{ c.models.length ? ' (showing the saved copy)' : '' }}
+  } @else if (catalog(); as loaded) {
+    @if (loaded.error) {
+      {{ loaded.error }}{{ loaded.models.length ? ' (showing the saved copy)' : '' }}
     } @else {
       Specs and prices are from models.dev, per million tokens. Ranks are from the Arena leaderboard{{
-        c.arena.date ? ' (' + c.arena.date + ')' : ''
+        loaded.arena.date ? ' (' + loaded.arena.date + ')' : ''
       }}: human votes on blind comparisons, a measure of preference and not of how a model does on your repo.
-      @if (c.arena.error) {
-        <br />{{ c.arena.error }}
+      @if (loaded.arena.error) {
+        <br />{{ loaded.arena.error }}
       }
     }
   }

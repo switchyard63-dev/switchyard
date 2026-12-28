@@ -44,9 +44,13 @@ describe('the specs of a model', () => {
 
 describe('the ranks of a model', () => {
   it('are the best of its variants on each board, scored by how many models it beats', () => {
-    const board = [ranked('Swift 5', 3), ranked('Swift 5 (high)', 2), ...[1, 4, 5].map((n) => ranked('Other ' + n, n))];
+    const board = [
+      ranked('Swift 5', 3),
+      ranked('Swift 5 (high)', 2),
+      ...[1, 4, 5].map((rank) => ranked('Other ' + rank, rank)),
+    ];
     const { ranks } = modelFacts([offered('swift-5')], catalog([], board, [ranked('Else', 1)]))[0]!;
-    expect(ranks.map((r) => [r.board, r.row.rank, r.score])).toEqual([['overall', 2, 75]]);
+    expect(ranks.map((rank) => [rank.board, rank.row.rank, rank.score])).toEqual([['overall', 2, 75]]);
     expect(ranks[0]?.tip).toMatch(/^Swift 5 \(high\): rank 2 of 5 on the Arena overall board/);
   });
 
@@ -77,6 +81,6 @@ describe('sorting', () => {
     ['cheap', ['bravo', 'alpha', 'delta', 'charlie']],
     ['ctx', ['delta', 'alpha', 'bravo', 'charlie']],
   ])('by %s puts models without the figure last, in their own order', (order, ids) =>
-    expect(sortModels(models, order).map((m) => m.model.id)).toEqual(ids),
+    expect(sortModels(models, order).map((facts) => facts.model.id)).toEqual(ids),
   );
 });

@@ -51,9 +51,9 @@ function whenQuiet(task: TaskDto, chat: ChatDto | undefined, asks: boolean): str
 /** Figures come from the chat that is open, and otherwise from what the plugin recorded earlier. */
 export function cardFacts(task: TaskDto, chat: ChatDto | undefined, past: TaskUsageDto | undefined): CardFacts {
   const newestFirst = [...(chat?.items ?? [])].reverse();
-  const steps = newestFirst.filter((i) => i.kind === 'tool' && !i.subagent);
-  const running = steps.find((i) => i.status === 'in_progress' || i.status === 'pending');
-  const plan = newestFirst.find((i) => i.kind === 'plan')?.entries ?? [];
+  const steps = newestFirst.filter((item) => item.kind === 'tool' && !item.subagent);
+  const running = steps.find((item) => item.status === 'in_progress' || item.status === 'pending');
+  const plan = newestFirst.find((item) => item.kind === 'plan')?.entries ?? [];
   const usage = chat?.usage ?? null;
   const asks = chat ? chat.state === 'WAITING' : task.status === 'WAITING';
   return {
@@ -62,9 +62,9 @@ export function cardFacts(task: TaskDto, chat: ChatDto | undefined, past: TaskUs
     quiet: whenQuiet(task, chat, asks),
     asks,
     model: usage?.model ?? past?.model ?? '',
-    reply: plain(newestFirst.find((i) => i.kind === 'agent' && i.text.trim())?.text ?? ''),
-    plan: { done: plan.filter((e) => e.status === 'completed').length, total: plan.length },
-    recent: steps.filter((i) => i !== running).slice(0, RECENT_STEPS),
+    reply: plain(newestFirst.find((item) => item.kind === 'agent' && item.text.trim())?.text ?? ''),
+    plan: { done: plan.filter((entry) => entry.status === 'completed').length, total: plan.length },
+    recent: steps.filter((item) => item !== running).slice(0, RECENT_STEPS),
     turns: chat?.stats?.turns.length ?? past?.turns ?? 0,
     tokens: usage?.totalTokens ?? past?.totalTokens ?? 0,
     cost: usage?.cost ?? past?.cost ?? null,
@@ -73,8 +73,8 @@ export function cardFacts(task: TaskDto, chat: ChatDto | undefined, past: TaskUs
 }
 
 const RANK: Partial<Record<TaskDto['status'], number>> = { WAITING: 1, WORKING: 2, ERROR: 3 };
-const rank = (c: CardFacts) => (c.asks ? 0 : (RANK[c.task.status] ?? 4));
+const rank = (card: CardFacts) => (card.asks ? 0 : (RANK[card.task.status] ?? 4));
 
 /** Those that need the person first, then by how much is going on, then the newest. */
-export const byUrgency = (a: CardFacts, b: CardFacts): number =>
-  rank(a) - rank(b) || b.task.createdAt - a.task.createdAt;
+export const byUrgency = (first: CardFacts, second: CardFacts): number =>
+  rank(first) - rank(second) || second.task.createdAt - first.task.createdAt;

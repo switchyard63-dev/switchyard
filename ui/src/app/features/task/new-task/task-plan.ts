@@ -37,8 +37,8 @@ export function taskPlan(request: Signal<RequestOf<'planTask'>>) {
       if (abortSignal.aborted) return NOTHING;
       try {
         return { plan: await bridge.call('planTask', request()), problem: '' };
-      } catch (e) {
-        return { plan: null, problem: (e as Error).message };
+      } catch (error) {
+        return { plan: null, problem: (error as Error).message };
       }
     },
   });

@@ -12,7 +12,7 @@ import { GroupButton } from './group-button';
 import { Empty } from '../../shared/ui/empty';
 
 const NO_GROUPS: Group[] = [];
-const NO_FOLDERS: Folder = { dirs: [], files: [] };
+const NO_FOLDERS: Folder = { folders: [], files: [] };
 
 /**
  * The files a task has changed, laid out one of five ways. Whatever the layout, every file stays under its own repo.
@@ -42,19 +42,19 @@ export class Changes {
   protected readonly repos = computed(() => {
     const view = this.view();
     return this.changes()
-      .map((c) => {
-        const files = filterFiles(c.files, this.query());
+      .map((change) => {
+        const files = filterFiles(change.files, this.query());
         return {
-          repoId: c.repoId,
+          repoId: change.repoId,
           files,
           totals: totals(files),
           groups: view === 'list' || view === 'tree' ? NO_GROUPS : groupFiles(files, view),
           tree: view === 'tree' ? buildTree(files) : NO_FOLDERS,
         };
       })
-      .filter((r) => r.files.length);
+      .filter((repo) => repo.files.length);
   });
-  private readonly shown = computed(() => this.repos().flatMap((r) => r.files));
+  private readonly shown = computed(() => this.repos().flatMap((repo) => repo.files));
   protected readonly all = computed(() => totals(this.shown()));
   protected readonly counts = computed(() => statusCounts(this.shown()));
 

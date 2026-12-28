@@ -22,7 +22,7 @@ export class ReposPanel {
 
   /** IDs of the repos that have standing instructions. */
   protected readonly instructed = computed(
-    () => new Set(this.app.workspace()?.repos.flatMap((r) => (r.instructions.trim() ? [r.id] : []))),
+    () => new Set(this.app.workspace()?.repos.flatMap((repo) => (repo.instructions.trim() ? [repo.id] : []))),
   );
 
   protected openFolder(repoId: string, which: 'worktree' | 'repo'): void {

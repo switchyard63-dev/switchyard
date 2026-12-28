@@ -39,10 +39,10 @@ describe('Writing to the agent', () => {
     await settle(fixture);
   }
   async function enter(over: KeyboardEventInit = {}): Promise<boolean> {
-    const e = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, ...over });
-    box().dispatchEvent(e);
+    const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, ...over });
+    box().dispatchEvent(event);
     await settle(fixture);
-    return e.defaultPrevented;
+    return event.defaultPrevented;
   }
   function attach(...files: File[]): void {
     const picker = page.querySelector<HTMLInputElement>('input[type=file]')!;
@@ -52,8 +52,8 @@ describe('Writing to the agent', () => {
   const pdf = (name = 'plan.pdf') => new File(['pdf'], name, { type: 'application/pdf' });
   const queued = () =>
     queryByRole(page, 'list', { name: 'Queued messages' })
-      ? getAllByRole(getByRole(page, 'list', { name: 'Queued messages' }), 'listitem').map((m) =>
-          m.querySelector('.qt')!.textContent?.trim(),
+      ? getAllByRole(getByRole(page, 'list', { name: 'Queued messages' }), 'listitem').map((item) =>
+          item.querySelector('.qt')!.textContent?.trim(),
         )
       : [];
   describe('while it is ready', () => {

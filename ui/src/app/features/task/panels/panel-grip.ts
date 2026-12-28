@@ -26,14 +26,14 @@ export class PanelGrip {
   /** A width saved in a larger window can be over what this one allows, and the value may not be above its own maximum. */
   protected readonly most = computed(() => Math.max(this.widest(), this.width()));
 
-  protected grab(e: PointerEvent): void {
-    (e.target as HTMLElement).setPointerCapture(e.pointerId); // the browser lets go by itself when the button is released
-    this.from = { x: e.clientX, width: this.width() };
-    e.preventDefault();
+  protected grab(event: PointerEvent): void {
+    (event.target as HTMLElement).setPointerCapture(event.pointerId); // the browser lets go by itself when the button is released
+    this.from = { x: event.clientX, width: this.width() };
+    event.preventDefault();
   }
 
-  protected move(e: PointerEvent): void {
-    if (this.from) this.set(this.from.width + this.from.x - e.clientX);
+  protected move(event: PointerEvent): void {
+    if (this.from) this.set(this.from.width + this.from.x - event.clientX);
   }
 
   protected letGo(): void {

@@ -45,18 +45,19 @@ describe('Slash commands', () => {
     await settle(fixture);
   }
   async function press(key: string): Promise<boolean> {
-    const e = new KeyboardEvent('keydown', { key, cancelable: true });
-    box().dispatchEvent(e);
+    const event = new KeyboardEvent('keydown', { key, cancelable: true });
+    box().dispatchEvent(event);
     await settle(fixture);
-    return e.defaultPrevented;
+    return event.defaultPrevented;
   }
-  const offered = () => queryAllByRole(page, 'option').map((o) => /^\/\S+/.exec(o.textContent?.trim() ?? '')?.[0]);
+  const offered = () =>
+    queryAllByRole(page, 'option').map((option) => /^\/\S+/.exec(option.textContent?.trim() ?? '')?.[0]);
   /** The command a screen reader is told is the active one. */
   const active = () => {
     const id = box().getAttribute('aria-activedescendant');
     return id && /^\/\S+/.exec(document.getElementById(id)?.textContent?.trim() ?? '')?.[0];
   };
-  const sent = () => bridge.callsTo('chatSend').map((m) => m.text);
+  const sent = () => bridge.callsTo('chatSend').map((message) => message.text);
 
   it('are in a named list that belongs to the message box while it is open', async () => {
     await show();

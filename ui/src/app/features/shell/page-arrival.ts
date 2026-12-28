@@ -56,7 +56,7 @@ export class PageArrival {
       () => {
         const page = this.host.nativeElement;
         const panes = [...page.querySelectorAll<HTMLElement>('[data-pane]')];
-        const pane = panes.find((p) => p.dataset['pane'] === this.navigation.task());
+        const pane = panes.find((pane) => pane.dataset['pane'] === this.navigation.task());
         if (wanted()) (pane ?? page).querySelector<HTMLElement>('h1')?.focus();
       },
       { injector: this.injector },

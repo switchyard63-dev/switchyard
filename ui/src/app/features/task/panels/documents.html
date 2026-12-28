@@ -1,34 +1,36 @@
 <div class="rn-top">
   <h2>Documents</h2>
-  <span class="mu">{{ docs().length }} {{ docs().length === 1 ? 'file' : 'files' }}</span>
+  <span class="mu">{{ documents().length }} {{ documents().length === 1 ? 'file' : 'files' }}</span>
 </div>
-@for (d of docs(); track d.source + (d.repoId ?? '') + d.file) {
+@for (entry of documents(); track entry.source + (entry.repoId ?? '') + entry.file) {
   <div class="doc">
-    @if (d.kind === 'image' && thumbs()[d.file]) {
+    @if (entry.kind === 'image' && thumbs()[entry.file]) {
       <button
         class="dth"
         title="Open in an editor tab of the IDE"
-        [attr.aria-label]="'Open ' + d.name + ' in the IDE'"
-        (click)="open(d, 'ide')"
+        [attr.aria-label]="'Open ' + entry.name + ' in the IDE'"
+        (click)="open(entry, 'ide')"
       >
-        <img [src]="thumbs()[d.file]" [alt]="d.name" />
+        <img [src]="thumbs()[entry.file]" [alt]="entry.name" />
       </button>
     } @else {
-      <span class="dic" aria-hidden="true">{{ d.kind === 'image' ? '🖼' : d.kind === 'pdf' ? '📕' : '📝' }}</span>
+      <span class="dic" aria-hidden="true">{{
+        entry.kind === 'image' ? '🖼' : entry.kind === 'pdf' ? '📕' : '📝'
+      }}</span>
     }
     <div class="dmeta">
-      <b [title]="d.path">{{ d.name }}</b><span class="mu"
-        ><em class="src" [class.ag]="d.source === 'agent'">{{ d.source === 'agent' ? 'Agent' : 'You' }}</em
-        >{{ d.source === 'agent' && d.repoName ? d.repoName + ' · ' : ' ' }}{{ d.createdAt | relativeTime: now() }} ·
-        {{ d.size | fileSize }}</span
+      <b [title]="entry.path">{{ entry.name }}</b><span class="mu"
+        ><em class="src" [class.ag]="entry.source === 'agent'">{{ entry.source === 'agent' ? 'Agent' : 'You' }}</em
+        >{{ entry.source === 'agent' && entry.repoName ? entry.repoName + ' · ' : ' '
+        }}{{ entry.createdAt | relativeTime: now() }} · {{ entry.size | fileSize }}</span
       >
     </div>
     <div class="dact">
-      <button class="ghost" title="Open in an editor tab of the IDE" (click)="open(d, 'ide')">IDE</button>
-      <button class="ghost" title="Open with the app your system uses for this file" (click)="open(d, 'system')">
+      <button class="ghost" title="Open in an editor tab of the IDE" (click)="open(entry, 'ide')">IDE</button>
+      <button class="ghost" title="Open with the app your system uses for this file" (click)="open(entry, 'system')">
         Open
       </button>
-      <button class="ghost" title="Show the file in its folder" (click)="open(d, 'folder')">Folder</button>
+      <button class="ghost" title="Show the file in its folder" (click)="open(entry, 'folder')">Folder</button>
     </div>
   </div>
 } @empty {

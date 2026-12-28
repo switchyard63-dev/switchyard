@@ -52,16 +52,18 @@ export class SideThread {
   protected readonly choosing = computed(() => this.draft().threadMenu === this.messageId());
   protected readonly about = computed(() => 'Side thread about: ' + firstWords(this.message().text));
   protected readonly answering = computed(() => ['WORKING', 'STARTING'].includes(this.thread()?.state ?? ''));
-  private readonly answers = computed(() => (this.thread()?.items ?? []).filter((i) => i.kind === 'agent'));
+  private readonly answers = computed(() => (this.thread()?.items ?? []).filter((item) => item.kind === 'agent'));
   protected readonly hasAnswer = computed(() => this.answers().length > 0);
   protected readonly questionCount = computed(
-    () => (this.thread()?.items ?? []).filter((i) => i.kind === 'user').length,
+    () => (this.thread()?.items ?? []).filter((item) => item.kind === 'user').length,
   );
   protected readonly lastAnswer = computed(() => firstWords(this.answers().at(-1)?.text ?? '…'));
   /** The answers of this thread that are in the main chat. */
   protected readonly pinned = computed(
     () =>
-      new Set((this.pins.pins()[this.chatId()] ?? []).filter((p) => p.anchorId === this.messageId()).map((p) => p.id)),
+      new Set(
+        (this.pins.pins()[this.chatId()] ?? []).filter((pin) => pin.anchorId === this.messageId()).map((pin) => pin.id),
+      ),
   );
 
   private readonly box = viewChild<ElementRef<HTMLInputElement>>('box');
@@ -71,7 +73,7 @@ export class SideThread {
 
   /** Shows the thread and puts the cursor in its input. */
   open(): void {
-    this.drafts.change(this.chatId(), (d) => ({ threads: new Set(d.threads).add(this.messageId()) }));
+    this.drafts.change(this.chatId(), (draft) => ({ threads: new Set(draft.threads).add(this.messageId()) }));
     this.focusOnceDrawn(this.box);
   }
 
@@ -87,7 +89,7 @@ export class SideThread {
   }
 
   protected type(text: string, chatId = this.chatId(), messageId = this.messageId()): void {
-    this.drafts.change(chatId, (d) => ({ questions: { ...d.questions, [messageId]: text } }));
+    this.drafts.change(chatId, (draft) => ({ questions: { ...draft.questions, [messageId]: text } }));
   }
 
   protected async ask(): Promise<void> {
@@ -131,24 +133,24 @@ export class SideThread {
     this.requests.tell('openLink', { url });
   }
 
-  private pin(answerId: string, a: string): void {
+  private pin(answerId: string, answer: string): void {
     const items = this.thread()?.items ?? [];
     const before = items.slice(
       0,
-      items.findIndex((i) => i.id === answerId),
+      items.findIndex((item) => item.id === answerId),
     );
     this.pins.pin(this.chatId(), {
       id: this.pinId(answerId),
       anchorId: this.messageId(),
       anchorText: this.message().text,
-      question: before.filter((i) => i.kind === 'user').at(-1)?.text ?? '',
-      answer: a,
+      question: before.filter((item) => item.kind === 'user').at(-1)?.text ?? '',
+      answer,
     });
   }
 
   private shut(): void {
-    this.drafts.change(this.chatId(), (d) => ({
-      threads: new Set([...d.threads].filter((id) => id !== this.messageId())),
+    this.drafts.change(this.chatId(), (draft) => ({
+      threads: new Set([...draft.threads].filter((id) => id !== this.messageId())),
     }));
   }
 

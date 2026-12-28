@@ -16,7 +16,7 @@ describe('how a repo stands', () => {
 });
 
 describe('how a Task stands', () => {
-  const task = (...repos: Partial<TaskRepoDto>[]) => aTask({ repos: repos.map((r) => aTaskRepo(r)) });
+  const task = (...repos: Partial<TaskRepoDto>[]) => aTask({ repos: repos.map((repo) => aTaskRepo(repo)) });
 
   it('is in review from the first push until every repo has merged', () => {
     expect(taskState(task({ changed: 1 }, {}))).toBe('Not pushed');

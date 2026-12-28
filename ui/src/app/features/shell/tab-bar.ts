@@ -32,7 +32,9 @@ export class TabBar {
   protected readonly shown = shownTab();
   /** The one tab the Tab key stops at; the arrow keys reach the rest. */
   protected readonly stop = computed(() => this.shown() ?? BOARD_TAB);
-  protected readonly ids = computed(() => [BOARD_TAB, ...this.layout.openTasks().map((t) => taskTab(t.id))].join(' '));
+  protected readonly ids = computed(() =>
+    [BOARD_TAB, ...this.layout.openTasks().map((task) => taskTab(task.id))].join(' '),
+  );
 
   protected moves(at: number): MenuEntry[] {
     return [
@@ -49,7 +51,7 @@ export class TabBar {
 
   /** Closing removes the focused button, so focus moves to the tab that takes its place instead of being lost. */
   protected close(id: string): void {
-    const at = this.layout.openTasks().findIndex((t) => t.id === id);
+    const at = this.layout.openTasks().findIndex((task) => task.id === id);
     this.navigation.closeTab(id);
     afterNextRender(
       () => {

@@ -1,15 +1,15 @@
 <div role="listbox" aria-label="Commands" [id]="menuId()">
-  @for (c of commands(); track c.name) {
+  @for (command of commands(); track command.name) {
     <div
       role="option"
       class="cmd"
       [id]="optionId(menuId(), $index)"
       [attr.aria-selected]="$index === active()"
-      (mousedown)="picked.emit(c)"
+      (mousedown)="picked.emit(command)"
     >
-      <span class="mono">/{{ c.name }}</span
-      >&ngsp;<span class="mu">{{ c.hint ? c.hint + ' · ' : '' }}{{ c.description }}</span>
-      @if (c.own) {
+      <span class="mono">/{{ command.name }}</span
+      >&ngsp;<span class="mu">{{ command.hint ? command.hint + ' · ' : '' }}{{ command.description }}</span>
+      @if (command.own) {
         <i class="tag">Switchyard</i>
       }
     </div>

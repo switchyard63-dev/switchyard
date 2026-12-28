@@ -1,16 +1,16 @@
-@let t = task();
+@let reviewed = task();
 <article class="rvw" [attr.aria-current]="current() || null">
   <div class="rvw-h">
     <div>
-      <h2>{{ t.ticket }} {{ t.title }}</h2>
-      <div class="mu mono">{{ t.branch }}</div>
-      @if (total(); as x) {
+      <h2>{{ reviewed.ticket }} {{ reviewed.title }}</h2>
+      <div class="mu mono">{{ reviewed.branch }}</div>
+      @if (total(); as sums) {
         <div class="rvw-tot">
-          <b>{{ x.n }}</b> {{ x.n === 1 ? 'file' : 'files' }} changed in {{ x.repos }}
-          {{ x.repos === 1 ? 'repo' : 'repos' }}
-          <span class="ok">+{{ x.added }}</span
-          >&ngsp;<span class="bad">-{{ x.removed }}</span>
-          <sy-change-counts [counts]="x.counts" />
+          <b>{{ sums.count }}</b> {{ sums.count === 1 ? 'file' : 'files' }} changed in {{ sums.repos }}
+          {{ sums.repos === 1 ? 'repo' : 'repos' }}
+          <span class="ok">+{{ sums.added }}</span
+          >&ngsp;<span class="bad">-{{ sums.removed }}</span>
+          <sy-change-counts [counts]="sums.counts" />
         </div>
       }
     </div>
@@ -19,8 +19,8 @@
   @if (loaded.failed()) {
     <sy-not-loaded what="the changes" (retry)="loaded.refresh()" />
   }
-  @for (r of repos(); track r.repo.repoId) {
-    <sy-repo-review class="rvw-r" [task]="t" [repo]="r.repo" [changes]="r.changes" />
+  @for (entry of repos(); track entry.repo.repoId) {
+    <sy-repo-review class="rvw-r" [task]="reviewed" [repo]="entry.repo" [changes]="entry.changes" />
   }
   <!-- A push commits and sends the work away, so Enter in the message is not enough. -->
   <form class="rvw-f2" [syForm]="review" [send]="push" [enterSends]="false">
@@ -34,7 +34,7 @@
         only)</label
       >
       <span class="sp"></span>
-      <button type="button" class="out" [disabled]="actions.busy() || !canCheck()" (click)="actions.check(t.id)">
+      <button type="button" class="out" [disabled]="actions.busy() || !canCheck()" (click)="actions.check(reviewed.id)">
         Check merge status
       </button>
       <button type="submit" class="pri" [disabled]="actions.busy() || !canPush()">

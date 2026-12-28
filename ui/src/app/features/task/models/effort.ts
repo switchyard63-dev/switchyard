@@ -28,7 +28,11 @@ export class Effort {
 
   protected readonly chat = computed(() => this.chats.of(this.task().id));
   protected readonly choices = computed(() =>
-    (this.chat()?.usage?.efforts ?? []).map((e) => ({ id: e.id, label: e.name, tip: e.description })),
+    (this.chat()?.usage?.efforts ?? []).map((effort) => ({
+      id: effort.id,
+      label: effort.name,
+      tip: effort.description,
+    })),
   );
   protected readonly answers = computed(() => ['READY', 'WORKING', 'WAITING'].includes(this.chat()?.state ?? ''));
 
@@ -49,7 +53,7 @@ export class Effort {
     const taskId = this.task().id;
     if (this.waiting?.pick.taskId === taskId) clearTimeout(this.waiting.timer);
     else this.sendNow();
-    const pick = { taskId, value, name: this.choices().find((c) => c.id === value)?.label ?? value };
+    const pick = { taskId, value, name: this.choices().find((choice) => choice.id === value)?.label ?? value };
     this.picked.set(pick);
     this.waiting = { pick, timer: setTimeout(() => this.sendNow(), SETTLED_MS) };
   }

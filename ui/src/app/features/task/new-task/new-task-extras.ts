@@ -19,7 +19,7 @@ export class NewTaskExtras {
   protected readonly noServer = computed(() => !this.app.state()?.hooks?.ideMcpUrl);
 
   protected async browse(): Promise<void> {
-    const r = await this.requests.run('pickFolder', {});
-    if (r) this.fields.designDir().value.set(r.path);
+    const picked = await this.requests.run('pickFolder', {});
+    if (picked) this.fields.designDir().value.set(picked.path);
   }
 }

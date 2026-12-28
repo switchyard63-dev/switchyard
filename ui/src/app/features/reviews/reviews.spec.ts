@@ -33,8 +33,8 @@ describe('Reviews', () => {
     await settle(fixture);
   });
 
-  async function push(s: AppState): Promise<void> {
-    bridge.send('state', s);
+  async function push(appState: AppState): Promise<void> {
+    bridge.send('state', appState);
     await settle(fixture);
   }
 
@@ -77,8 +77,8 @@ describe('Reviews', () => {
 
   it("asks for a new Task's changes when it appears", async () => {
     const opened = bridge.callsTo('getChanges').length;
-    const s = state();
-    await push({ ...s, tasks: [...s.tasks, aTask({ id: 't3', repos: [aTaskRepo()] })] });
+    const appState = state();
+    await push({ ...appState, tasks: [...appState.tasks, aTask({ id: 't3', repos: [aTaskRepo()] })] });
     expect(bridge.callsTo('getChanges').slice(opened)).toEqual([{ taskId: 't3' }]);
   });
 
@@ -96,9 +96,9 @@ describe('Reviews', () => {
       const all = getAllByRole(fixture.nativeElement as HTMLElement, 'button', { name });
       return all[task]!;
     };
-    const press = async (b: HTMLElement) => {
-      b.focus();
-      b.click();
+    const press = async (button: HTMLElement) => {
+      button.focus();
+      button.click();
       await settle(fixture);
     };
     const labels = () =>
@@ -110,8 +110,14 @@ describe('Reviews', () => {
       );
 
     beforeEach(async () => {
-      const s = state({ pushed: true });
-      await push({ ...s, tasks: s.tasks.map((t) => ({ ...t, repos: t.repos.map((r) => ({ ...r, pushed: true })) })) });
+      const appState = state({ pushed: true });
+      await push({
+        ...appState,
+        tasks: appState.tasks.map((task) => ({
+          ...task,
+          repos: task.repos.map((repo) => ({ ...repo, pushed: true })),
+        })),
+      });
       bridge.answer('reviewMarkMerged', null);
     });
 
@@ -144,7 +150,8 @@ describe('Reviews', () => {
 
   it('has a heading for each Task and for each of its repos', () => {
     const page = fixture.nativeElement as HTMLElement;
-    const names = (level: number) => getAllByRole(page, 'heading', { level }).map((h) => h.textContent?.trim());
+    const names = (level: number) =>
+      getAllByRole(page, 'heading', { level }).map((heading) => heading.textContent?.trim());
     expect(names(2)).toEqual(['TB-1 Add login', 'TB-1 Fix basket']);
     expect(names(3)).toEqual(['web', 'web']);
   });

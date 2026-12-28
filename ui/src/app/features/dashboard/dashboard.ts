@@ -23,24 +23,24 @@ export class Dashboard {
   private readonly usageStore = inject(UsageStore);
   protected readonly now = inject(Clock).forAges(() => this.active().length > 0);
 
-  private readonly active = computed(() => this.app.tasks().filter((t) => t.status !== 'DONE'));
+  private readonly active = computed(() => this.app.tasks().filter((task) => task.status !== 'DONE'));
   protected readonly cards = computed(() =>
     this.active()
-      .map((t) => cardFacts(t, this.chats.of(t.id), this.usageStore.byTask()[t.id]))
+      .map((task) => cardFacts(task, this.chats.of(task.id), this.usageStore.byTask()[task.id]))
       .sort(byUrgency),
   );
   protected readonly totals = computed(() => {
     const cards = this.cards();
-    const repos = cards.flatMap((c) => c.task.repos);
-    const count = (is: (c: (typeof cards)[number]) => boolean) => cards.filter(is).length;
+    const repos = cards.flatMap((card) => card.task.repos);
+    const count = (is: (card: (typeof cards)[number]) => boolean) => cards.filter(is).length;
     return {
-      working: count((c) => c.task.status === 'WORKING'),
-      asking: count((c) => c.asks),
-      ready: count((c) => !c.asks && c.task.status === 'WAITING'),
-      changed: repos.reduce((sum, r) => sum + r.changed, 0),
-      repos: new Set(repos.map((r) => r.repoId)).size,
-      tokens: cards.reduce((sum, c) => sum + c.tokens, 0),
-      cost: cards.reduce((sum, c) => sum + (c.cost ?? 0), 0),
+      working: count((card) => card.task.status === 'WORKING'),
+      asking: count((card) => card.asks),
+      ready: count((card) => !card.asks && card.task.status === 'WAITING'),
+      changed: repos.reduce((sum, repo) => sum + repo.changed, 0),
+      repos: new Set(repos.map((repo) => repo.repoId)).size,
+      tokens: cards.reduce((sum, card) => sum + card.tokens, 0),
+      cost: cards.reduce((sum, card) => sum + (card.cost ?? 0), 0),
     };
   });
 

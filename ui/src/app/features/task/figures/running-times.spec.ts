@@ -17,7 +17,7 @@ describe('Times of work still running', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] }));
   afterEach(() => vi.useRealTimers());
 
-  async function show<C>(component: Type<C>, chat: ChatDto): Promise<ComponentFixture<C>> {
+  async function show<Shown>(component: Type<Shown>, chat: ChatDto): Promise<ComponentFixture<Shown>> {
     bridge = new FakeBridge()
       .answer('chatGet', chat)
       .answer('getChanges', [])
@@ -36,7 +36,7 @@ describe('Times of work still running', () => {
     await settle(fixture);
   }
 
-  const page = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
+  const page = (fixture: ComponentFixture<unknown>) => fixture.nativeElement as HTMLElement;
 
   it('count up in the chat while the agent works, and need no clock once it is done', async () => {
     const chat = await show(Chat, aChat({ state: 'WORKING', turnStartedAt: Date.now() - 42_000 }));

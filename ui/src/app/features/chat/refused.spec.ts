@@ -8,8 +8,8 @@ import { Chat } from './chat';
 
 // What was typed or attached must survive a request that fails, in the chat it was written in.
 describe('When the plugin refuses it,', () => {
-  const a = aTask({ id: 'a' }),
-    b = aTask({ id: 'b' });
+  const first = aTask({ id: 'a' }),
+    second = aTask({ id: 'b' });
   const diff = { line: 1, added: 1, removed: 0, isNew: false, lines: [{ t: '+' as const, text: 'x' }] };
   const edit = aChatItem({
     id: 'e',
@@ -24,7 +24,7 @@ describe('When the plugin refuses it,', () => {
 
   beforeEach(async () => {
     const bridge = new FakeBridge()
-      .answer('getState', anAppState({ tasks: [a, b] }))
+      .answer('getState', anAppState({ tasks: [first, second] }))
       .answer('chatGet', aChat({ items: [edit] }))
       .answer(
         'chatSend',
@@ -36,10 +36,10 @@ describe('When the plugin refuses it,', () => {
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     fixture = TestBed.createComponent(Chat);
     page = fixture.nativeElement as HTMLElement;
-    await show(a);
+    await show(first);
   });
 
-  async function show(task: typeof a): Promise<void> {
+  async function show(task: typeof first): Promise<void> {
     fixture.componentRef.setInput('task', task);
     await settle(fixture);
   }
@@ -61,7 +61,7 @@ describe('When the plugin refuses it,', () => {
   const errors = () =>
     TestBed.inject(Notifications)
       .messages()
-      .map((m) => m.text);
+      .map((message) => message.text);
 
   describe('a message', () => {
     beforeEach(async () => {
@@ -86,11 +86,11 @@ describe('When the plugin refuses it,', () => {
     });
 
     it('goes back to its own chat, also when another one is shown by then', async () => {
-      await show(b);
+      await show(second);
       await refuse();
       expect(box().value).toBe('');
       expect(queryByText(page, 'plan.pdf')).toBeNull();
-      await show(a);
+      await show(first);
       expectAllBack();
     });
 
@@ -128,10 +128,10 @@ describe('When the plugin refuses it,', () => {
     });
 
     it('is open again on its file, with its text', async () => {
-      await show(b);
+      await show(second);
       await refuse();
       expect(comment()).toBeNull();
-      await show(a);
+      await show(first);
       expect(comment()!.value).toBe('Use a constant');
       expect(comment()!.getAttribute('aria-label')).toContain('src/form.ts');
     });

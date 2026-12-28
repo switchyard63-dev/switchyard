@@ -26,7 +26,7 @@ export class ToolCall {
   protected readonly empty = computed(() => !this.call().output && !this.call().diffs.length);
   /** Whether opening or shutting it changes what is shown. A short change is always shown whole. */
   protected readonly folds = computed(
-    () => this.isOpen() || !!this.call().output || this.call().diffs.some((d) => d.lines.length > FOLDED),
+    () => this.isOpen() || !!this.call().output || this.call().diffs.some((diff) => diff.lines.length > FOLDED),
   );
   protected readonly status = computed(() => statusName(this.call().status));
 

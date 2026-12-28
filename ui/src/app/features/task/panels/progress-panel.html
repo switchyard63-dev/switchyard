@@ -1,71 +1,72 @@
-@if (progress(); as p) {
+@if (progress(); as shown) {
   <div class="pg-top">
     <h2>
       {{
-        p.current >= 0
-          ? 'Step ' + (p.current + 1) + ' of ' + p.total
-          : p.done === p.total
-            ? 'All ' + p.total + ' steps done'
-            : p.total + ' steps'
+        shown.current >= 0
+          ? 'Step ' + (shown.current + 1) + ' of ' + shown.total
+          : shown.done === shown.total
+            ? 'All ' + shown.total + ' steps done'
+            : shown.total + ' steps'
       }}
     </h2>
-    <span class="mu">{{ p.done }} done</span>
+    <span class="mu">{{ shown.done }} done</span>
   </div>
   <div
     class="pg-bar"
     role="progressbar"
     aria-label="Steps done"
     aria-valuemin="0"
-    [attr.aria-valuemax]="p.total"
-    [attr.aria-valuenow]="p.done"
+    [attr.aria-valuemax]="shown.total"
+    [attr.aria-valuenow]="shown.done"
   >
-    <i [style.width.%]="p.percent"></i>
+    <i [style.width.%]="shown.percent"></i>
   </div>
-  @if (p.done < p.total) {
-    @if (p.timeLeft !== null) {
+  @if (shown.done < shown.total) {
+    @if (shown.timeLeft !== null) {
       <div class="pg-eta">
-        About {{ p.timeLeft | duration }} left
+        About {{ shown.timeLeft | duration }} left
         <span class="mu"
-          >· rough, from the {{ p.timedSteps }} finished {{ p.timedSteps === 1 ? 'step' : 'steps' }}</span
+          >· rough, from the {{ shown.timedSteps }} finished {{ shown.timedSteps === 1 ? 'step' : 'steps' }}</span
         >
       </div>
-    } @else if (!p.file) {
+    } @else if (!shown.file) {
       <div class="mu pg-eta">Time estimate appears after the first step finishes.</div>
     }
   }
-  @if (p.paused) {
+  @if (shown.paused) {
     <div class="mu">Paused while the agent waits for you.</div>
   }
   <ol class="pg-list" aria-label="Steps">
-    @for (s of p.steps; track $index) {
+    @for (step of shown.steps; track $index) {
       <li
         class="pg-step"
-        [class.cur]="s.state === 'in_progress'"
-        [class.dn]="s.state === 'completed'"
-        [class.lnk]="s.path"
-        [attr.aria-current]="s.state === 'in_progress' ? 'step' : null"
+        [class.cur]="step.state === 'in_progress'"
+        [class.dn]="step.state === 'completed'"
+        [class.lnk]="step.path"
+        [attr.aria-current]="step.state === 'in_progress' ? 'step' : null"
       >
         <span class="pg-dot" aria-hidden="true">{{
-          s.state === 'completed' ? '✓' : s.state === 'in_progress' ? '●' : $index + 1
+          step.state === 'completed' ? '✓' : step.state === 'in_progress' ? '●' : $index + 1
         }}</span>
-        @if (s.state === 'completed') {
+        @if (step.state === 'completed') {
           <span class="sr-only">Done:</span>
         }
-        @if (s.path) {
-          <button class="pg-tx cover" [title]="'Open ' + s.path" (click)="open(s)">{{ s.text }}</button>
+        @if (step.path) {
+          <button class="pg-tx cover" [title]="'Open ' + step.path" (click)="open(step)">{{ step.text }}</button>
         } @else {
-          <span class="pg-tx">{{ s.text }}</span>
+          <span class="pg-tx">{{ step.text }}</span>
         }
-        @if (s.ms !== null) {
-          <span class="mu pg-t">{{ s.ms | duration }}</span>
+        @if (step.ms !== null) {
+          <span class="mu pg-t">{{ step.ms | duration }}</span>
         }
       </li>
     }
   </ol>
-  @if (p.file; as f) {
+  @if (shown.file; as source) {
     <div class="mu from">
-      Read from {{ f.kind === 'tickets' ? 'the ticket files in' : 'the checklist in' }} <code>{{ f.source }}</code>,
-      because the agent has not sent a plan. Click a step to open it. It updates as the files change.
+      Read from {{ source.kind === 'tickets' ? 'the ticket files in' : 'the checklist in' }}
+      <code>{{ source.source }}</code>, because the agent has not sent a plan. Click a step to open it. It updates as
+      the files change.
     </div>
   } @else {
     <div class="mu from">

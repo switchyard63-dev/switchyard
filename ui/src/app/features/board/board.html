@@ -1,20 +1,20 @@
 <sy-page wide heading="{{ app.workspace()?.name ?? 'Switchyard' }}">
-  @for (r of app.workspace()?.repos ?? []; track r.id) {
-    <sy-chip>{{ r.name }} · {{ r.defaultBranch }}</sy-chip>
+  @for (repo of app.workspace()?.repos ?? []; track repo.id) {
+    <sy-chip>{{ repo.name }} · {{ repo.defaultBranch }}</sy-chip>
   }
 
   <div class="cols">
-    @for (g of groups.groups(); track g.name) {
+    @for (group of groups.groups(); track group.name) {
       <section class="col">
-        <h2>{{ g.name }} · {{ g.tasks.length }}</h2>
-        <ul [attr.aria-label]="g.name">
-          @for (t of g.tasks; track t.id) {
+        <h2>{{ group.name }} · {{ group.tasks.length }}</h2>
+        <ul [attr.aria-label]="group.name">
+          @for (task of group.tasks; track task.id) {
             <li class="kc">
-              <button class="t cover" (click)="navigation.openTask(t.id)">{{ t.ticket }} {{ t.title }}</button>
+              <button class="t cover" (click)="navigation.openTask(task.id)">{{ task.ticket }} {{ task.title }}</button>
               <div class="m">
-                <sy-chip>{{ t.branch }}</sy-chip>
-                @for (r of t.repos; track r.repoId) {
-                  <sy-chip>{{ r.name }}{{ r.changed ? ' +' + r.changed : '' }}</sy-chip>
+                <sy-chip>{{ task.branch }}</sy-chip>
+                @for (repo of task.repos; track repo.repoId) {
+                  <sy-chip>{{ repo.name }}{{ repo.changed ? ' +' + repo.changed : '' }}</sy-chip>
                 }
               </div>
             </li>

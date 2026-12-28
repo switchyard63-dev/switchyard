@@ -17,8 +17,8 @@ const OWN: SlashCommand[] = [
 
 /** What the agent offers, plus Switchyard's own commands for the ones it does not. The agent's version wins when both have a name. */
 export function allCommands(fromAgent: readonly SlashCommand[]): SlashCommand[] {
-  const taken = new Set(fromAgent.map((c) => c.name.toLowerCase()));
-  return [...fromAgent, ...OWN.filter((c) => !taken.has(c.name))];
+  const taken = new Set(fromAgent.map((command) => command.name.toLowerCase()));
+  return [...fromAgent, ...OWN.filter((command) => !taken.has(command.name))];
 }
 
 /** A "/word" being typed: where it is, and the word. */
@@ -42,9 +42,9 @@ export function slashWordAt(text: string, cursor: number): SlashWord | null {
 export function matchingCommands(commands: readonly SlashCommand[], text: string, at: SlashWord): SlashCommand[] {
   const alone = at.start === 0 && !text.slice(at.end).trim();
   const word = at.word.toLowerCase();
-  const rank = (c: SlashCommand) => (c.name.toLowerCase().startsWith(word) ? 0 : 1);
+  const rank = (command: SlashCommand) => (command.name.toLowerCase().startsWith(word) ? 0 : 1);
   return commands
-    .filter((c) => (alone || !c.own) && c.name.toLowerCase().includes(word))
+    .filter((command) => (alone || !command.own) && command.name.toLowerCase().includes(word))
     .sort((a, b) => rank(a) - rank(b));
 }
 

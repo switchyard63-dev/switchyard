@@ -23,9 +23,9 @@
     <sy-new-task-repos />
     <sy-new-task-extras />
 
-    @if (task.plan.plan(); as p) {
-      <pre class="nt-plan">branch {{ p.branch }}   (fixed once the task is created)
-@for (w of p.worktrees; track w.repoId) {{{ w.repoName }} → {{ w.path }}
+    @if (task.plan.plan(); as planned) {
+      <pre class="nt-plan">branch {{ planned.branch }}   (fixed once the task is created)
+@for (worktree of planned.worktrees; track worktree.repoId) {{{ worktree.repoName }} → {{ worktree.path }}
 }</pre>
     }
     @if (task.plan.problem(); as problem) {

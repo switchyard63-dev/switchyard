@@ -58,10 +58,10 @@ describe('InstructionsDialog', () => {
     await settle(fixture);
   }
   const refuseFor = (...ids: string[]) =>
-    bridge.answer('setRepoInstructions', (p) =>
-      ids.includes(String(p['repoId'])) ? Promise.reject(new Error('Disk is full')) : null,
+    bridge.answer('setRepoInstructions', (payload) =>
+      ids.includes(String(payload['repoId'])) ? Promise.reject(new Error('Disk is full')) : null,
     );
-  const sentTo = () => bridge.callsTo('setRepoInstructions').map((p) => p['repoId']);
+  const sentTo = () => bridge.callsTo('setRepoInstructions').map((payload) => payload['repoId']);
 
   it('saves every changed repo, says so and closes', async () => {
     await write('api', 'Be terse.');
@@ -123,7 +123,7 @@ describe('InstructionsDialog', () => {
 
   it('cannot be saved again or edited while saving', async () => {
     let finish: () => void = () => {};
-    bridge.answer('setRepoInstructions', () => new Promise<null>((r) => (finish = () => r(null))));
+    bridge.answer('setRepoInstructions', () => new Promise<null>((resolve) => (finish = () => resolve(null))));
     await write('api', 'Be terse.');
     await save();
     expect(saveButton().disabled).toBe(true);
@@ -153,7 +153,7 @@ describe('InstructionsDialog', () => {
   });
 
   const base = () => getByRole<HTMLSelectElement>(page, 'combobox', { name: 'Base branch' });
-  const offered = () => [...base().options].map((o) => o.text.trim());
+  const offered = () => [...base().options].map((option) => option.text.trim());
   async function choose(name: string, branch: string): Promise<void> {
     await pick(name);
     base().value = branch;

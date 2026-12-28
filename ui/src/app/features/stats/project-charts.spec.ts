@@ -25,8 +25,8 @@ describe('project charts', () => {
   it('count the Tasks started and finished in each period', () => {
     const chart = startedAndFinished(days, weeks, 'week');
     expect(chart.rowName).toBe('Week');
-    expect(chart.series.map((s) => s.name)).toEqual(['Started', 'Finished']);
-    expect(chart.rows.slice(-3).map((r) => r.values)).toEqual([
+    expect(chart.series.map((series) => series.name)).toEqual(['Started', 'Finished']);
+    expect(chart.rows.slice(-3).map((row) => row.values)).toEqual([
       [0, 0],
       [0, 4],
       [3, 1],
@@ -45,7 +45,7 @@ describe('project charts', () => {
 
   it('count the Tasks by status', () => {
     const chart = tasksByStatus([aTask(), aTask({ status: 'DONE' }), aTask()]);
-    expect(chart.rows.map((r) => [r.name, r.values[0]])).toEqual([
+    expect(chart.rows.map((row) => [row.name, row.values[0]])).toEqual([
       ['Idle', 2],
       ['Done', 1],
     ]);

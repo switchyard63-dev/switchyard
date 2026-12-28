@@ -55,9 +55,9 @@ export class TaskHeader {
   protected readonly designing = linkedSignal({ source: this.taskId, computation: () => false });
   protected readonly page = form(
     linkedSignal({ source: this.taskId, computation: () => ({ url: DESIGN_PAGE }) }),
-    (p) => {
-      filledIn(p.url, 'Enter the address of the page to open.');
-      webAddress(p.url);
+    (path) => {
+      filledIn(path.url, 'Enter the address of the page to open.');
+      webAddress(path.url);
     },
   );
   private readonly pageForm = viewChild(Form);
@@ -82,9 +82,9 @@ export class TaskHeader {
     try {
       await this.bridge.call('designOpen', { taskId, url: this.page.url().value().trim() });
       if (this.taskId() === taskId) this.designing.set(false);
-    } catch (e) {
-      if (this.taskId() === taskId) return this.failed(e, this.page.url);
-      this.notifications.error((e as Error).message);
+    } catch (error) {
+      if (this.taskId() === taskId) return this.failed(error, this.page.url);
+      this.notifications.error((error as Error).message);
     }
   };
 }

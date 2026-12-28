@@ -1,23 +1,23 @@
 <span class="mu">{{ task().agentLabel }}</span>
-@if (usage(); as u) {
+@if (usage(); as figures) {
   <span class="pks">
-    @if (u.models?.length) {
+    @if (figures.models?.length) {
       <sy-pick
-        [options]="u.models!"
-        [value]="u.modelId"
-        [fallback]="u.model ?? 'Model'"
+        [options]="figures.models!"
+        [value]="figures.modelId"
+        [fallback]="figures.model ?? 'Model'"
         [disabled]="busy()"
         label="Model"
         title="Switch model. Applies from your next message."
         (picked)="setModel($event)"
       />
-    } @else if (u.model) {
-      <span class="model" title="Model reported by the agent">{{ u.model }}</span>
+    } @else if (figures.model) {
+      <span class="model" title="Model reported by the agent">{{ figures.model }}</span>
     }
-    @if (u.efforts?.length) {
+    @if (figures.efforts?.length) {
       <sy-pick
-        [options]="u.efforts!"
-        [value]="u.effortId"
+        [options]="figures.efforts!"
+        [value]="figures.effortId"
         fallback="Effort"
         [disabled]="busy()"
         label="Effort"
@@ -30,20 +30,24 @@
     <span
       class="ctx"
       [class.hot]="percent()! >= 80"
-      [title]="'Context window: ' + (u.contextUsed! | tokens) + ' of ' + (u.contextSize! | tokens) + ' tokens used'"
-      ><i><b [style.width.%]="percent()"></b></i>{{ percent() }}% of {{ u.contextSize! | tokens }}</span
+      [title]="
+        'Context window: ' + (figures.contextUsed! | tokens) + ' of ' + (figures.contextSize! | tokens) + ' tokens used'
+      "
+      ><i><b [style.width.%]="percent()"></b></i>{{ percent() }}% of {{ figures.contextSize! | tokens }}</span
     >
-  } @else if (u.contextUsed) {
-    <span class="mu" title="Context tokens in use">{{ u.contextUsed | tokens }} ctx</span>
+  } @else if (figures.contextUsed) {
+    <span class="mu" title="Context tokens in use">{{ figures.contextUsed | tokens }} ctx</span>
   }
-  @if (u.totalTokens) {
+  @if (figures.totalTokens) {
     <span
       class="mu"
-      [title]="'This session: ' + (u.inputTokens ?? 0 | tokens) + ' in, ' + (u.outputTokens ?? 0 | tokens) + ' out'"
-      >{{ u.totalTokens | tokens }} tokens</span
+      [title]="
+        'This session: ' + (figures.inputTokens ?? 0 | tokens) + ' in, ' + (figures.outputTokens ?? 0 | tokens) + ' out'
+      "
+      >{{ figures.totalTokens | tokens }} tokens</span
     >
   }
-  @if (u.cost !== undefined) {
-    <span class="mu" title="Cost reported by the agent">{{ u.cost | money: u.currency }}</span>
+  @if (figures.cost !== undefined) {
+    <span class="mu" title="Cost reported by the agent">{{ figures.cost | money: figures.currency }}</span>
   }
 }

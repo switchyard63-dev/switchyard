@@ -18,9 +18,9 @@ export class Thought {
 
   protected readonly isOpen = computed(() => this.drafts.of(this.chatId()).open.has(this.thoughtId()));
   protected readonly shown = computed(() => {
-    const t = this.text();
-    if (this.isOpen()) return t;
-    return 'Thinking… ' + (t.length > PREVIEW ? t.slice(0, PREVIEW) + '…' : t);
+    const text = this.text();
+    if (this.isOpen()) return text;
+    return 'Thinking… ' + (text.length > PREVIEW ? text.slice(0, PREVIEW) + '…' : text);
   });
 
   protected toggle(): void {

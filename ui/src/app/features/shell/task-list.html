@@ -3,34 +3,38 @@
 } @else if (!app.workspace()!.repos.length) {
   <sy-empty>Add the front end, APIs and databases this Workspace covers.</sy-empty>
 }
-@for (g of groups.groups(); track g.name) {
-  @if (g.tasks.length) {
+@for (group of groups.groups(); track group.name) {
+  @if (group.tasks.length) {
     <section>
       <h2 class="sec">
-        {{ g.name }} <span class="n">{{ g.tasks.length }}</span>
+        {{ group.name }} <span class="n">{{ group.tasks.length }}</span>
       </h2>
-      <ul [attr.aria-label]="g.name">
-        @for (t of g.tasks; track t.id) {
-          <li class="trow" [class.unread]="t.status === 'WAITING'" [syDraggableTask]="t.id">
-            <span class="g"><sy-dot class="dot" [status]="statuses.dot(t)" /></span>
+      <ul [attr.aria-label]="group.name">
+        @for (task of group.tasks; track task.id) {
+          <li class="trow" [class.unread]="task.status === 'WAITING'" [syDraggableTask]="task.id">
+            <span class="g"><sy-dot class="dot" [status]="statuses.dot(task)" /></span>
             <button
               class="t cover"
-              [attr.aria-current]="navigation.task() === t.id ? 'page' : null"
-              (click)="navigation.openTask(t.id)"
+              [attr.aria-current]="navigation.task() === task.id ? 'page' : null"
+              (click)="navigation.openTask(task.id)"
             >
-              {{ t.ticket }} {{ t.title }}
+              {{ task.ticket }} {{ task.title }}
             </button>
-            <span class="tm">{{ t.createdAt | relativeTime: now() : 'short' }}</span>
+            <span class="tm">{{ task.createdAt | relativeTime: now() : 'short' }}</span>
             <span class="b"
-              ><span>{{ t.branch }}</span
-              ><sy-badge class="badge">{{ t.repos.length }} repos</sy-badge></span
+              ><span>{{ task.branch }}</span
+              ><sy-badge class="badge">{{ task.repos.length }} repos</sy-badge></span
             >
-            <ul class="kids" [attr.aria-label]="'Repos of ' + t.ticket">
-              @for (r of t.repos; track r.repoId) {
+            <ul class="kids" [attr.aria-label]="'Repos of ' + task.ticket">
+              @for (repo of task.repos; track repo.repoId) {
                 <li class="kid">
-                  <span class="k" [class.hot]="r.changed > 0"></span><span class="nm">{{ r.name }}</span>
+                  <span class="k" [class.hot]="repo.changed > 0"></span><span class="nm">{{ repo.name }}</span>
                   <span class="ct">{{
-                    r.merged ? 'merged' : r.changed ? r.changed + (r.changed === 1 ? ' file' : ' files') : 'clean'
+                    repo.merged
+                      ? 'merged'
+                      : repo.changed
+                        ? repo.changed + (repo.changed === 1 ? ' file' : ' files')
+                        : 'clean'
                   }}</span>
                 </li>
               }

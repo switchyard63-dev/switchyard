@@ -17,10 +17,10 @@ export class ReviewPanel {
   readonly removed = output<string>();
   readonly sent = output<void>();
 
-  protected readonly unsent = computed(() => this.comments().filter((c) => !c.sent).length);
+  protected readonly unsent = computed(() => this.comments().filter((comment) => !comment.sent).length);
 
-  protected place(c: CommentDto): string {
-    const repo = this.task().repos.find((r) => r.repoId === c.repoId);
-    return `${repo?.name ?? c.repoId}/${c.filePath}:${c.line}`;
+  protected place(comment: CommentDto): string {
+    const repo = this.task().repos.find((repo) => repo.repoId === comment.repoId);
+    return `${repo?.name ?? comment.repoId}/${comment.filePath}:${comment.line}`;
   }
 }

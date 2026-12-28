@@ -1,17 +1,22 @@
 @if (draft().pastes.length) {
   <ul class="pastes" aria-label="Pasted text">
-    @for (p of draft().pastes; track p.id) {
+    @for (paste of draft().pastes; track paste.id) {
       <li class="pst">
         <div class="ph">
-          <span aria-hidden="true">📋</span><b>{{ p.name }}</b
-          ><span class="mu">{{ p.lines }} lines · {{ size(p) }} chars</span><span class="sp"></span>
-          <button class="ghost" (click)="peek(p.id)">{{ draft().peek === p.id ? 'Hide' : 'View' }}</button>
-          <button class="ghost" title="Remove" [attr.aria-label]="'Remove ' + p.name" (click)="removePaste(p.id)">
+          <span aria-hidden="true">📋</span><b>{{ paste.name }}</b
+          ><span class="mu">{{ paste.lines }} lines · {{ size(paste) }} chars</span><span class="sp"></span>
+          <button class="ghost" (click)="peek(paste.id)">{{ draft().peek === paste.id ? 'Hide' : 'View' }}</button>
+          <button
+            class="ghost"
+            title="Remove"
+            [attr.aria-label]="'Remove ' + paste.name"
+            (click)="removePaste(paste.id)"
+          >
             ×
           </button>
         </div>
-        @if (draft().peek === p.id) {
-          <pre class="pbody" tabindex="0" role="region" [attr.aria-label]="p.name">{{ p.text }}</pre>
+        @if (draft().peek === paste.id) {
+          <pre class="pbody" tabindex="0" role="region" [attr.aria-label]="paste.name">{{ paste.text }}</pre>
         }
       </li>
     }
@@ -19,18 +24,18 @@
 }
 @if (draft().files.length) {
   <ul class="atts" aria-label="Attached files">
-    @for (f of draft().files; track f.id) {
+    @for (file of draft().files; track file.id) {
       <li class="att">
-        @if (f.mime.startsWith('image/')) {
-          <img [src]="f.url" [alt]="f.name" />
+        @if (file.mime.startsWith('image/')) {
+          <img [src]="file.url" [alt]="file.name" />
         } @else {
           <span class="fic" aria-hidden="true">📄</span>
         }
-        <span class="mu">{{ f.name }}</span><button
+        <span class="mu">{{ file.name }}</span><button
           class="ghost"
           title="Remove"
-          [attr.aria-label]="'Remove ' + f.name"
-          (click)="removeFile(f.id)"
+          [attr.aria-label]="'Remove ' + file.name"
+          (click)="removeFile(file.id)"
         >
           ×
         </button>

@@ -19,16 +19,16 @@
   @if (parts().text) {
     <div>{{ parts().text }}</div>
   }
-  @for (b of parts().blocks; track b.key) {
+  @for (block of parts().blocks; track block.key) {
     <div class="pst in">
       <div class="ph">
-        <span>📋</span><b>{{ b.name }}</b
-        ><span class="mu">{{ b.lines }} lines</span><span class="sp"></span>
+        <span>📋</span><b>{{ block.name }}</b
+        ><span class="mu">{{ block.lines }} lines</span><span class="sp"></span>
         <!-- display: inline -->
-        <button class="ghost" (click)="toggle(b.key)">{{ isOpen(b.key) ? 'Collapse' : 'Expand' }}</button>
+        <button class="ghost" (click)="toggle(block.key)">{{ isOpen(block.key) ? 'Collapse' : 'Expand' }}</button>
       </div>
-      @if (isOpen(b.key)) {
-        <pre class="pbody" tabindex="0" role="region" [attr.aria-label]="b.name">{{ b.body }}</pre>
+      @if (isOpen(block.key)) {
+        <pre class="pbody" tabindex="0" role="region" [attr.aria-label]="block.name">{{ block.body }}</pre>
       }
     </div>
   }

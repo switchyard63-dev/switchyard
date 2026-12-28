@@ -1,8 +1,8 @@
 import { aFile } from '../../../testing/fixtures';
 import {
   buildTree,
-  dirName,
-  extOf,
+  folderPath,
+  extensionOf,
   filterFiles,
   groupFiles,
   groupKeys,
@@ -13,17 +13,17 @@ import {
 import { isChangeView } from '../../core/models/change-view';
 import { ChangedFileDto } from '../../core/models/changes';
 
-const paths = (files: ChangedFileDto[]) => files.map((f) => f.path);
+const paths = (files: ChangedFileDto[]) => files.map((file) => file.path);
 
 describe('paths', () => {
   it('takes the extension from the file name only, in lower case', () => {
-    expect(extOf('src/a.spec.TS')).toBe('ts');
-    expect(extOf('my.folder/Makefile')).toBe('');
+    expect(extensionOf('src/a.spec.TS')).toBe('ts');
+    expect(extensionOf('my.folder/Makefile')).toBe('');
   });
 
   it('gives the folder with its slash, or nothing at the top level', () => {
-    expect(dirName('src/app/a.ts')).toBe('src/app/');
-    expect(dirName('a.ts')).toBe('');
+    expect(folderPath('src/app/a.ts')).toBe('src/app/');
+    expect(folderPath('a.ts')).toBe('');
   });
 });
 
@@ -52,7 +52,7 @@ describe('groupFiles', () => {
       [aFile('z.ts', { kind: 'D' }), aFile('b.ts'), aFile('a.ts'), aFile('n.ts', { kind: 'A' })],
       'status',
     );
-    expect(groups.map((g) => [g.label, paths(g.files)])).toEqual([
+    expect(groups.map((group) => [group.label, paths(group.files)])).toEqual([
       ['Added', ['n.ts']],
       ['Modified', ['a.ts', 'b.ts']],
       ['Deleted', ['z.ts']],
@@ -61,9 +61,9 @@ describe('groupFiles', () => {
 
   it('adds up the lines of each group', () => {
     const files = [aFile('a.ts', { added: 4, removed: 1 }), aFile('b.ts', { added: 2 }), aFile('a.md', { removed: 9 })];
-    expect(groupFiles(files, 'type').map((g) => g.totals)).toEqual([
-      { n: 2, added: 6, removed: 1 },
-      { n: 1, added: 0, removed: 9 },
+    expect(groupFiles(files, 'type').map((group) => group.totals)).toEqual([
+      { count: 2, added: 6, removed: 1 },
+      { count: 1, added: 0, removed: 9 },
     ]);
   });
 
@@ -75,7 +75,7 @@ describe('groupFiles', () => {
 
   it('groups by type with the largest group first and names the types', () => {
     const groups = groupFiles([aFile('Makefile'), aFile('a.zig'), aFile('b.ts'), aFile('a.ts')], 'type');
-    expect(groups.map((g) => [g.label, g.tag, paths(g.files)])).toEqual([
+    expect(groups.map((group) => [group.label, group.tag, paths(group.files)])).toEqual([
       ['TypeScript', '.ts', ['a.ts', 'b.ts']],
       ['No extension', '', ['Makefile']],
       ['ZIG', '.zig', ['a.zig']],
@@ -83,11 +83,9 @@ describe('groupFiles', () => {
   });
 
   it('groups by kind with code first', () => {
-    expect(groupFiles([aFile('README.md'), aFile('a.spec.ts'), aFile('a.ts')], 'kind').map((g) => g.label)).toEqual([
-      'Code',
-      'Tests',
-      'Documentation',
-    ]);
+    expect(
+      groupFiles([aFile('README.md'), aFile('a.spec.ts'), aFile('a.ts')], 'kind').map((group) => group.label),
+    ).toEqual(['Code', 'Tests', 'Documentation']);
   });
 
   it.each(['status', 'type', 'kind'] as const)('has no %s groups for no files', (view) =>
@@ -111,33 +109,33 @@ describe('buildTree', () => {
       aFile('top.ts'),
     ]);
     expect(paths(tree.files)).toEqual(['top.ts']);
-    expect(tree.dirs.map((d) => d.label)).toEqual(['docs', 'src/app/orders']);
-    const orders = tree.dirs[1]!;
+    expect(tree.folders.map((folder) => folder.label)).toEqual(['docs', 'src/app/orders']);
+    const orders = tree.folders[1]!;
     expect(orders.key).toBe('src/app/orders');
     expect(paths(orders.files)).toEqual(['src/app/orders/list.ts']);
-    expect(orders.dirs).toMatchObject([{ key: 'src/app/orders/edit', label: 'edit' }]);
+    expect(orders.folders).toMatchObject([{ key: 'src/app/orders/edit', label: 'edit' }]);
     expect(paths(orders.all).sort()).toEqual(['src/app/orders/edit/form.ts', 'src/app/orders/list.ts']);
   });
 
   it('keeps folders of the same name apart by key', () => {
-    const root = buildTree([aFile('x/a/same/1.ts'), aFile('x/b/same/2.ts')]).dirs[0]!;
-    expect(root.dirs.map((d) => d.key)).toEqual(['x/a/same', 'x/b/same']);
+    const root = buildTree([aFile('x/a/same/1.ts'), aFile('x/b/same/2.ts')]).folders[0]!;
+    expect(root.folders.map((folder) => folder.key)).toEqual(['x/a/same', 'x/b/same']);
   });
 
   it('adds up what is inside a folder at any depth', () => {
     const src = buildTree([
       aFile('src/a.ts', { added: 4 }),
       aFile('src/deep/b.ts', { kind: 'A', added: 2, removed: 1 }),
-    ]).dirs[0]!;
-    expect(src.totals).toEqual({ n: 2, added: 6, removed: 1 });
+    ]).folders[0]!;
+    expect(src.totals).toEqual({ count: 2, added: 6, removed: 1 });
     expect(src.counts).toEqual([
-      { k: 'A', n: 1 },
-      { k: 'M', n: 1 },
+      { status: 'A', count: 1 },
+      { status: 'M', count: 1 },
     ]);
-    expect(src.dirs[0]!.totals).toEqual({ n: 1, added: 2, removed: 1 });
+    expect(src.folders[0]!.totals).toEqual({ count: 1, added: 2, removed: 1 });
   });
 
-  it('is empty for no files', () => expect(buildTree([])).toEqual({ dirs: [], files: [] }));
+  it('is empty for no files', () => expect(buildTree([])).toEqual({ folders: [], files: [] }));
 });
 
 describe('groupKeys', () => {
@@ -157,11 +155,11 @@ describe('filtering and counting', () => {
   });
 
   it('adds up lines, and counts changes without zeros', () => {
-    expect(totals(files)).toEqual({ n: 2, added: 6, removed: 1 });
-    expect(totals([])).toEqual({ n: 0, added: 0, removed: 0 });
+    expect(totals(files)).toEqual({ count: 2, added: 6, removed: 1 });
+    expect(totals([])).toEqual({ count: 0, added: 0, removed: 0 });
     expect(statusCounts(files)).toEqual([
-      { k: 'M', n: 1 },
-      { k: 'R', n: 1 },
+      { status: 'M', count: 1 },
+      { status: 'R', count: 1 },
     ]);
   });
 

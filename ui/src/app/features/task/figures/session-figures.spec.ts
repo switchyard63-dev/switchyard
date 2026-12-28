@@ -4,8 +4,8 @@ import { contextParts } from './context-parts';
 import { overTime, timePerTurn, timeSpent, tokensPerTurn, toolFigures } from './session-figures';
 
 const MINUTE = 60_000;
-const turn = (n: number, over: Partial<TurnStat> = {}): TurnStat => ({
-  n,
+const turn = (number: number, over: Partial<TurnStat> = {}): TurnStat => ({
+  n: number,
   startedAt: 0,
   endedAt: 0,
   waitedMs: 0,
@@ -17,7 +17,7 @@ const turn = (n: number, over: Partial<TurnStat> = {}): TurnStat => ({
   ...over,
 });
 const values = (chart: { rows: readonly { values: readonly (number | null)[] }[] } | null) =>
-  chart?.rows.map((r) => r.values);
+  chart?.rows.map((row) => row.values);
 
 describe('time spent', () => {
   const stats = (over: Partial<StatsDto>): StatsDto => ({
@@ -47,7 +47,7 @@ describe('figures over time', () => {
   it('leaves out readings that were not taken, and tokens before the first report', () => {
     expect(values(overTime(samples, 'context', null))).toEqual([[100], [300]]);
     expect(values(overTime(samples, 'tokens', null))).toEqual([[50], [80]]);
-    expect(overTime(samples, 'cost', null)?.rows.map((r) => r.at)).toEqual([2000, 3000]);
+    expect(overTime(samples, 'cost', null)?.rows.map((row) => row.at)).toEqual([2000, 3000]);
     expect(overTime(samples.slice(0, 1), 'context', null)).toBeNull();
   });
 
@@ -61,20 +61,20 @@ describe('figures over time', () => {
 describe('figures per turn', () => {
   it('are tokens in and out where the agent reports them', () => {
     const chart = tokensPerTurn([turn(1, { inputTokens: 5, outputTokens: 2, totalTokens: 7 })]);
-    expect(chart?.series.map((s) => s.name)).toEqual(['In', 'Out']);
+    expect(chart?.series.map((series) => series.name)).toEqual(['In', 'Out']);
     expect(values(chart)).toEqual([[5, 2]]);
   });
 
   it('are the growth of the context otherwise, never less than none', () => {
-    const chart = tokensPerTurn([100, 250, 40].map((ctxUsed, i) => turn(i + 1, { ctxUsed })));
-    expect(chart?.series.map((s) => s.name)).toEqual(['Added']);
+    const chart = tokensPerTurn([100, 250, 40].map((ctxUsed, index) => turn(index + 1, { ctxUsed })));
+    expect(chart?.series.map((series) => series.name)).toEqual(['Added']);
     expect(values(chart)).toEqual([[100], [150], [0]]);
     expect(tokensPerTurn([turn(1)])).toBeNull();
     expect(tokensPerTurn([])).toBeNull();
   });
 
   it('cover the last 30 turns, and the first of those still grows from the one before', () => {
-    const turns = Array.from({ length: 31 }, (_, i) => turn(i + 1, { ctxUsed: (i + 1) * 10 }));
+    const turns = Array.from({ length: 31 }, (_, index) => turn(index + 1, { ctxUsed: (index + 1) * 10 }));
     const chart = tokensPerTurn(turns);
     expect(chart?.rows).toHaveLength(30);
     expect(chart?.rows[0]).toEqual({ name: 'Turn 2', values: [10] });
@@ -110,7 +110,7 @@ describe('tools', () => {
       { kind: 'edit', count: 1, percent: 50 },
       { kind: 'other', count: 1, percent: 50 },
     ]);
-    expect(figures.slowest.map((t) => [t.id, t.ms])).toEqual([
+    expect(figures.slowest.map((timing) => [timing.id, timing.ms])).toEqual([
       ['b', 4000],
       ['c', 2000],
     ]);
@@ -123,7 +123,7 @@ describe('what the context is made of', () => {
 
   it('is estimated from the conversation, with the rest of the reported total as one part', () => {
     const { chart, note } = contextParts(items, 100);
-    expect(chart?.rows.map((r) => [r.name, r.values[0]])).toEqual([
+    expect(chart?.rows.map((row) => [row.name, row.values[0]])).toEqual([
       ['Your messages', 10],
       ['Agent replies', 20],
       ['System prompt, tools, files (not itemised)', 70],

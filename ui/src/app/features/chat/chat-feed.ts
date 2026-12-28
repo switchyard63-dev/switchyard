@@ -29,9 +29,10 @@ import { UserMessage } from './transcript/user-message';
 import { Spinner } from '../../shared/ui/status/spinner';
 
 /** Empty thoughts, empty messages and tool calls with nothing to show would only add blank gaps. */
-function isWorthShowing(it: ChatItemDto): boolean {
-  if (it.kind === 'thought' || it.kind === 'agent') return it.text.trim().length > 0;
-  if (it.kind === 'tool') return !!(it.title || it.toolKind || it.diffs.length || it.output || it.permission);
+function isWorthShowing(item: ChatItemDto): boolean {
+  if (item.kind === 'thought' || item.kind === 'agent') return item.text.trim().length > 0;
+  if (item.kind === 'tool')
+    return !!(item.title || item.toolKind || item.diffs.length || item.output || item.permission);
   return true;
 }
 
@@ -66,7 +67,7 @@ export class ChatFeed {
   protected readonly rows = computed<Row[]>(() => {
     const items = (this.chat()?.items ?? []).filter(isWorthShowing);
     return this.toolView() === 'classic'
-      ? items.map((it, i) => ({ key: it.id, it, last: i === items.length - 1 }))
+      ? items.map((item, index) => ({ key: item.id, item, last: index === items.length - 1 }))
       : groupRows(items);
   });
   protected readonly canBranch = computed(() => {
@@ -78,7 +79,7 @@ export class ChatFeed {
     Object.fromEntries(
       Object.entries(this.chat()?.sides ?? {}).map(([id, side]) => [
         id,
-        side.items.filter((i) => i.kind === 'user').length,
+        side.items.filter((item) => item.kind === 'user').length,
       ]),
     ),
   );

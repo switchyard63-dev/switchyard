@@ -8,8 +8,8 @@ import { Notifications } from '../../core/state/notifications';
 import { TaskView } from './task-view';
 
 describe('Discarding a Task', () => {
-  const a = aTask({ id: 't1', ticket: 'TB-1', title: 'Add login' });
-  const b = aTask({ id: 't2', ticket: 'TB-2', title: 'Order export' });
+  const first = aTask({ id: 't1', ticket: 'TB-1', title: 'Add login' });
+  const second = aTask({ id: 't2', ticket: 'TB-2', title: 'Order export' });
   let bridge: FakeBridge;
   let fixture: ComponentFixture<TaskView>;
   let page: HTMLElement;
@@ -19,7 +19,11 @@ describe('Discarding a Task', () => {
     bridge = new FakeBridge()
       .answer(
         'getState',
-        anAppState({ activeWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'Shop', repos: [] }], tasks: [a, b] }),
+        anAppState({
+          activeWorkspaceId: 'w1',
+          workspaces: [{ id: 'w1', name: 'Shop', repos: [] }],
+          tasks: [first, second],
+        }),
       )
       .answer('getChanges', [])
       .answer('getComments', [])
@@ -29,18 +33,18 @@ describe('Discarding a Task', () => {
       .answer('chatOpen', null);
     TestBed.configureTestingModule({ providers: runningApp(bridge) });
     navigation = TestBed.inject(Navigation);
-    navigation.openTask(a.id);
+    navigation.openTask(first.id);
     fixture = TestBed.createComponent(TaskView);
     page = fixture.nativeElement as HTMLElement;
     // Focus only moves inside a page, so the component has to be in one.
     document.body.append(page);
-    await select(a);
+    await select(first);
     getByRole(page, 'tab', { name: 'Repos' }).click();
     await settle(fixture);
   });
   afterEach(() => page.remove());
 
-  async function select(task: typeof a): Promise<void> {
+  async function select(task: typeof first): Promise<void> {
     fixture.componentRef.setInput('task', task);
     await settle(fixture);
   }
@@ -63,7 +67,7 @@ describe('Discarding a Task', () => {
     await press('Discard task');
     await press('Cancel');
     expect(dialog()).toBeNull();
-    await select(b);
+    await select(second);
     await press('Discard task');
     expect(getByRole(page, 'dialog', { name: 'Discard TB-2 Order export?' })).toBeTruthy();
     expect(bridge.callsTo('discardTask')).toEqual([]);
@@ -71,17 +75,17 @@ describe('Discarding a Task', () => {
 
   it('closes when the selected Task changes, and does not come back', async () => {
     await press('Discard task');
-    await select(b);
+    await select(second);
     expect(dialog()).toBeNull();
     expect(getByRole(page, 'button', { name: 'Discard task' })).toBeTruthy();
-    await select(a);
+    await select(first);
     expect(dialog()).toBeNull();
     expect(bridge.callsTo('discardTask')).toEqual([]);
   });
 
   it('stays open when the same Task only gets fresh state', async () => {
     await press('Discard task');
-    await select({ ...a, statusLabel: 'Working' });
+    await select({ ...first, statusLabel: 'Working' });
     expect(dialog()).not.toBeNull();
   });
 
@@ -128,8 +132,8 @@ describe('Discarding a Task', () => {
     bridge.answer('discardTask', () => new Promise<null>((done) => (finish = () => done(null))));
     await press('Discard task');
     await press('Discard');
-    navigation.openTask(b.id);
-    await select(b);
+    navigation.openTask(second.id);
+    await select(second);
     expect(getByRole<HTMLButtonElement>(page, 'button', { name: 'Discard task' }).disabled).toBe(false);
     finish();
     await settle(fixture);

@@ -15,7 +15,7 @@ describe('periods', () => {
 
   it('has each day once when the clocks change', () => {
     for (const today of ['2026-04-10', '2026-11-10'])
-      expect(new Set(bucketsUpTo(today, 'day').map((b) => b.key)).size).toBe(30);
+      expect(new Set(bucketsUpTo(today, 'day').map((bucket) => bucket.key)).size).toBe(30);
   });
 
   it('starts a week on Monday, so Sunday belongs to the week before', () => {
@@ -42,7 +42,7 @@ describe('periods', () => {
         ],
         buckets,
         'day',
-      ).reduce((a, b) => a + b),
+      ).reduce((first, second) => first + second),
     ).toBe(7);
   });
 

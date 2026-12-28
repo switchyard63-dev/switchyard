@@ -15,11 +15,12 @@
     (input)="query.set(filter.value)"
   />
 </div>
-@if (all().n) {
+@if (all().count) {
   <div class="chv-top">
     <div class="chv-sum">
       <span class="chv-tot"
-        ><b>{{ all().n }}</b> {{ all().n === 1 ? 'file' : 'files' }} changed <span class="ok">+{{ all().added }}</span
+        ><b>{{ all().count }}</b> {{ all().count === 1 ? 'file' : 'files' }} changed
+        <span class="ok">+{{ all().added }}</span
         >&ngsp;<span class="bad">-{{ all().removed }}</span></span
       >
       <sy-change-counts class="chv-st" [counts]="counts()" />
@@ -38,52 +39,52 @@
 } @else {
   <sy-empty>{{ query().trim() ? 'No changed files match.' : 'No changes yet.' }}</sy-empty>
 }
-@for (r of repos(); track r.repoId) {
+@for (repo of repos(); track repo.repoId) {
   <div class="chv-repo" [class.bare]="bare()">
     @if (!bare()) {
       <h2>
-        <sy-group-button look="repo" [key]="'repo|' + r.repoId" [totals]="r.totals">
-          <b>{{ repoName()(r.repoId) }}</b>&ngsp;<span
-            >{{ r.files.length }} {{ r.files.length === 1 ? 'file' : 'files' }}</span
+        <sy-group-button look="repo" [key]="'repo|' + repo.repoId" [totals]="repo.totals">
+          <b>{{ repoName()(repo.repoId) }}</b>&ngsp;<span
+            >{{ repo.files.length }} {{ repo.files.length === 1 ? 'file' : 'files' }}</span
           >
         </sy-group-button>
       </h2>
     }
-    @if (bare() || !closed.has('repo|' + r.repoId)) {
+    @if (bare() || !closed.has('repo|' + repo.repoId)) {
       @switch (view()) {
         @case ('list') {
-          <sy-changed-files path="full" [files]="r.files" (opened)="opened(r.repoId, $event)" />
+          <sy-changed-files path="full" [files]="repo.files" (opened)="opened(repo.repoId, $event)" />
         }
         @case ('tree') {
           <div class="chv-tree">
-            @for (d of r.tree.dirs; track d.key) {
-              <sy-change-folder [folder]="d" [repoId]="r.repoId" (opened)="opened(r.repoId, $event)" />
+            @for (folder of repo.tree.folders; track folder.key) {
+              <sy-change-folder [folder]="folder" [repoId]="repo.repoId" (opened)="opened(repo.repoId, $event)" />
             }
-            @if (r.tree.files.length) {
-              <sy-changed-files [files]="r.tree.files" (opened)="opened(r.repoId, $event)" />
+            @if (repo.tree.files.length) {
+              <sy-changed-files [files]="repo.tree.files" (opened)="opened(repo.repoId, $event)" />
             }
           </div>
         }
         @default {
-          @for (g of r.groups; track g.key) {
-            @let key = r.repoId + '|' + g.key;
+          @for (group of repo.groups; track group.key) {
+            @let key = repo.repoId + '|' + group.key;
             <div class="chv-g">
-              <sy-group-button [key]="key" [totals]="g.totals">
-                @if (g.kind) {
-                  <span [class]="'L ' + g.kind" aria-hidden="true">●</span>
+              <sy-group-button [key]="key" [totals]="group.totals">
+                @if (group.kind) {
+                  <span [class]="'L ' + group.kind" aria-hidden="true">●</span>
                 }
-                <b>{{ g.label }}</b>&ngsp;
-                @if (g.tag) {
-                  <span class="chv-tag">{{ g.tag }}</span>&ngsp;
+                <b>{{ group.label }}</b>&ngsp;
+                @if (group.tag) {
+                  <span class="chv-tag">{{ group.tag }}</span>&ngsp;
                 }
-                <span class="n">{{ g.files.length }}</span>
+                <span class="n">{{ group.files.length }}</span>
               </sy-group-button>
               @if (!closed.has(key)) {
                 <sy-changed-files
                   class="indented"
                   path="beside"
-                  [files]="g.files"
-                  (opened)="opened(r.repoId, $event)"
+                  [files]="group.files"
+                  (opened)="opened(repo.repoId, $event)"
                 />
               }
             </div>

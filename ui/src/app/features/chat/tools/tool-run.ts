@@ -34,17 +34,17 @@ export class ToolRun {
   });
 
   protected readonly chips = computed(() =>
-    counts(this.run()).map(({ k, n }) => ({ k, n, icon: ICON[k], label: LABEL[k] })),
+    counts(this.run()).map(({ kind, count }) => ({ kind, count, icon: ICON[kind], label: LABEL[kind] })),
   );
   /** The kind of step whose chip is open, or ''. */
   protected readonly picked = computed(() => this.draft().chips[this.run().key] ?? '');
   /** The steps and thoughts to list: in the Chips view only those of the open chip. */
   protected readonly listed = computed(() =>
-    this.view() === 'chips' ? this.run().parts.filter((p) => kindOf(p) === this.picked()) : this.run().parts,
+    this.view() === 'chips' ? this.run().parts.filter((part) => kindOf(part) === this.picked()) : this.run().parts,
   );
   /** Questions behind a chip that is shut are shown all the same, or they could be missed. */
   protected readonly questions = computed(() =>
-    this.run().steps.filter((s) => s.it.permission && s.k !== this.picked()),
+    this.run().steps.filter((step) => step.call.permission && step.kind !== this.picked()),
   );
   protected readonly current = computed(() => (this.active() ? this.run().steps.at(-1) : undefined));
 

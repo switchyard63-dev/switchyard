@@ -58,12 +58,12 @@ export class NewTaskForm {
       database: false,
       dataSource: '',
     }),
-    (p) => {
-      filledIn(p.ticket, 'Enter a ticket id or a short name.');
-      validate(p.repos, ({ value }) => {
-        const edited = value().filter((r) => r.use === 'edit');
+    (path) => {
+      filledIn(path.ticket, 'Enter a ticket id or a short name.');
+      validate(path.repos, ({ value }) => {
+        const edited = value().filter((repo) => repo.use === 'edit');
         if (!edited.length) return { kind: 'none', message: 'Choose Edit for at least one repo.' };
-        const empty = edited.find((r) => this.emptyOf(r.id));
+        const empty = edited.find((repo) => this.emptyOf(repo.id));
         return empty && { kind: 'empty', message: `${empty.name} needs a first commit before a task can edit it.` };
       });
     },
@@ -82,7 +82,7 @@ export class NewTaskForm {
   readonly unsaved = computed(() => {
     const { ticket, title, repos, designDir, database, dataSource } = this.fields().value();
     const typed = [ticket, title, designDir, dataSource].some((text) => text.trim());
-    return typed || database || repos.some((r) => r.use !== 'off');
+    return typed || database || repos.some((repo) => repo.use !== 'off');
   });
 
   readonly request = computed((): RequestOf<'planTask'> => {
@@ -98,9 +98,9 @@ export class NewTaskForm {
       designDir,
       ideDatabase: database,
       databaseHint: dataSource,
-      baseBranches: Object.fromEntries(repos.filter((r) => r.base).map((r) => [r.id, r.base])),
+      baseBranches: Object.fromEntries(repos.filter((repo) => repo.base).map((repo) => [repo.id, repo.base])),
       readOnlyBranches: Object.fromEntries(
-        repos.filter((r) => r.use === 'read' && r.readFrom).map((r) => [r.id, r.readFrom]),
+        repos.filter((repo) => repo.use === 'read' && repo.readFrom).map((repo) => [repo.id, repo.readFrom]),
       ),
     };
   });
@@ -118,7 +118,7 @@ export class NewTaskForm {
   }
 
   defaultBranch(repoId: string): string {
-    return this.app.workspace()?.repos.find((r) => r.id === repoId)?.defaultBranch ?? '';
+    return this.app.workspace()?.repos.find((repo) => repo.id === repoId)?.defaultBranch ?? '';
   }
 
   /** Every branch a read-only repo can be read from. */
@@ -128,7 +128,7 @@ export class NewTaskForm {
 
   /** The branches to choose from besides the default one. */
   otherBranches(repoId: string): string[] {
-    return this.allBranches(repoId).filter((b) => b !== this.defaultBranch(repoId));
+    return this.allBranches(repoId).filter((branch) => branch !== this.defaultBranch(repoId));
   }
 
   branchLabel(repoId: string, branch: string): string {
@@ -164,13 +164,13 @@ export class NewTaskForm {
     try {
       await this.bridge.call('makeFirstCommit', { workspaceId: this.app.workspace()!.id, repoId, includeFiles });
       [...this.fields.repos]
-        .find((r) => r.id().value() === repoId)
+        .find((repo) => repo.id().value() === repoId)
         ?.base()
         .value.set('');
       this.readBranches(repoId);
       this.plan.refresh();
-    } catch (e) {
-      const failure = this.failed(e);
+    } catch (error) {
+      const failure = this.failed(error);
       if (failure) this.commitFailure.set({ repoId, message: failure.message });
     } finally {
       this.fixing.set('');
@@ -190,5 +190,5 @@ export class NewTaskForm {
 }
 
 function idsOf(repos: readonly RepoChoice[], use: RepoUse): string[] {
-  return repos.filter((r) => r.use === use).map((r) => r.id);
+  return repos.filter((repo) => repo.use === use).map((repo) => repo.id);
 }

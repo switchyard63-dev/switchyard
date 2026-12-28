@@ -117,7 +117,9 @@ describe('The side panel', () => {
 
     it('never shows the files of the Task that was here before', async () => {
       const held: ((reply: unknown) => void)[] = [];
-      bridge.answer('fileProgress', ({ taskId }) => (taskId === 't1' ? new Promise((r) => held.push(r)) : null));
+      bridge.answer('fileProgress', ({ taskId }) =>
+        taskId === 't1' ? new Promise((resolve) => held.push(resolve)) : null,
+      );
       fixture = TestBed.createComponent(TaskView);
       page = fixture.nativeElement as HTMLElement;
       fixture.componentRef.setInput('task', task);
@@ -257,7 +259,7 @@ describe('The side panel', () => {
       readOnlyRepos: [{ repoId: 'r9', name: 'legacy', path: '/legacy', branch: '' }],
     });
     await openTab('Repos');
-    const headings = getAllByRole(getByRole(page, 'tabpanel'), 'heading').map((h) => h.textContent);
+    const headings = getAllByRole(getByRole(page, 'tabpanel'), 'heading').map((heading) => heading.textContent);
     expect(headings).toEqual(['web', 'legacy', 'Design folder', 'Database', 'Task']);
     expect(getByText(page, 'shop-dev')).toBeTruthy();
     await press('Instructions ●');
@@ -270,7 +272,7 @@ describe('The side panel', () => {
       await show({ ...task, readOnlyRepos: [{ repoId: 'r9', name: 'legacy', path: '/legacy', branch }] });
       await openTab('Repos');
       const section = getByRole(page, 'heading', { name: 'legacy' }).closest('section')!;
-      const texts = (role: string) => queryAllByRole(section, role).map((e) => e.textContent.trim());
+      const texts = (role: string) => queryAllByRole(section, role).map((element) => element.textContent.trim());
       return { terms: texts('term'), definitions: texts('definition'), text: section.textContent };
     }
 

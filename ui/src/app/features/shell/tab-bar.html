@@ -13,14 +13,14 @@
       Board
     </button>
   </div>
-  @for (t of layout.openTasks(); track t.id) {
-    @let id = taskTab(t.id);
+  @for (task of layout.openTasks(); track task.id) {
+    @let id = taskTab(task.id);
     <div
       class="tab"
-      [attr.data-tab]="t.id"
-      [class.over]="drag.overTab() === t.id && drag.taskId() !== t.id"
-      (auxclick)="$event.button === 1 && navigation.closeTab(t.id)"
-      [syDraggableTask]="t.id"
+      [attr.data-tab]="task.id"
+      [class.over]="drag.overTab() === task.id && drag.taskId() !== task.id"
+      (auxclick)="$event.button === 1 && navigation.closeTab(task.id)"
+      [syDraggableTask]="task.id"
     >
       <button
         class="cover"
@@ -29,25 +29,25 @@
         [attr.aria-selected]="shown() === id"
         [attr.aria-controls]="shown() === id ? pageId() : null"
         [tabindex]="stop() === id ? 0 : -1"
-        (click)="navigation.openTask(t.id)"
-        (keydown.delete)="close(t.id)"
+        (click)="navigation.openTask(task.id)"
+        (keydown.delete)="close(task.id)"
       >
-        <sy-dot [status]="statuses.dot(t)" /><span class="tl">{{ t.ticket }}</span>
+        <sy-dot [status]="statuses.dot(task)" /><span class="tl">{{ task.ticket }}</span>
       </button>
       @if (shown() === id && layout.openTasks().length > 1) {
         <sy-menu-button
           #menu
           small
-          [label]="'Move ' + t.ticket"
+          [label]="'Move ' + task.ticket"
           [entries]="moves($index)"
-          (picked)="move(t.id, $event, menu)"
+          (picked)="move(task.id, $event, menu)"
         />
       }
       <button
         class="x"
         title="Close tab (the task keeps running)"
-        [attr.aria-label]="'Close ' + t.ticket"
-        (click)="close(t.id)"
+        [attr.aria-label]="'Close ' + task.ticket"
+        (click)="close(task.id)"
       >
         ×
       </button>

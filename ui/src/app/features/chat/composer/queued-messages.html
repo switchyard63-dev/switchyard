@@ -1,14 +1,19 @@
 @if (queued().length) {
   <ul class="queue" aria-label="Queued messages">
-    @for (m of queued(); track m.id) {
+    @for (message of queued(); track message.id) {
       <li class="qm">
-        <span class="qn">{{ $first ? 'Next' : 'Queued' }}</span><span class="qt" [title]="m.text">{{
-          m.text || files(m)
+        <span class="qn">{{ $first ? 'Next' : 'Queued' }}</span><span class="qt" [title]="message.text">{{
+          message.text || files(message)
         }}</span>
-        <button class="ghost" title="Stop the agent's current turn and send this next" (click)="sendNow(m.id)">
+        <button class="ghost" title="Stop the agent's current turn and send this next" (click)="sendNow(message.id)">
           Send now
         </button>
-        <button class="ghost" title="Remove from the queue" aria-label="Remove from the queue" (click)="remove(m.id)">
+        <button
+          class="ghost"
+          title="Remove from the queue"
+          aria-label="Remove from the queue"
+          (click)="remove(message.id)"
+        >
           ×
         </button>
       </li>

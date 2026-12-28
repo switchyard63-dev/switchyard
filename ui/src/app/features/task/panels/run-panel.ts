@@ -14,14 +14,16 @@ export class RunPanel {
   readonly task = input.required<TaskDto>();
   private readonly settings = inject(RunSettings);
 
-  protected readonly running = computed(() => this.task().repos.filter((r) => r.running));
-  protected readonly stopped = computed(() => this.task().repos.filter((r) => !r.running && this.settings.canRun(r)));
+  protected readonly running = computed(() => this.task().repos.filter((repo) => repo.running));
+  protected readonly stopped = computed(() =>
+    this.task().repos.filter((repo) => !repo.running && this.settings.canRun(repo)),
+  );
 
   protected startAll(): void {
-    for (const r of this.stopped()) this.settings.startFromAfar(this.task().id, r.repoId);
+    for (const repo of this.stopped()) this.settings.startFromAfar(this.task().id, repo.repoId);
   }
 
   protected stopAll(): void {
-    for (const r of this.running()) this.settings.stop(this.task().id, r.repoId);
+    for (const repo of this.running()) this.settings.stop(this.task().id, repo.repoId);
   }
 }

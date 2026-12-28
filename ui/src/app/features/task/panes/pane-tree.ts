@@ -33,17 +33,17 @@ export class PaneTree implements OnChanges {
   readonly multi = input(false);
 
   protected readonly leafId = computed(() => {
-    const n = this.node();
-    return n.t === 'leaf' ? n.id : null;
+    const node = this.node();
+    return node.t === 'leaf' ? node.id : null;
   });
   protected readonly split = computed(() => {
-    const n = this.node();
-    return n.t === 'split' ? n : null;
+    const node = this.node();
+    return node.t === 'split' ? node : null;
   });
-  protected readonly task = computed(() => this.app.tasks().find((t) => t.id === this.leafId()) ?? null);
+  protected readonly task = computed(() => this.app.tasks().find((task) => task.id === this.leafId()) ?? null);
   protected readonly hint = computed(() => {
-    const h = this.drag.dropHint();
-    return h && h.leaf === this.leafId() ? h.zone : null;
+    const hint = this.drag.dropHint();
+    return hint && hint.leaf === this.leafId() ? hint.zone : null;
   });
   protected readonly style = previewStyle;
 
@@ -54,8 +54,8 @@ export class PaneTree implements OnChanges {
   protected readonly least = LEAST;
   protected readonly most = MOST;
   protected readonly dividerLabel = computed(() => {
-    const s = this.split();
-    return s && `Divider between ${this.tickets(s.a)} and ${this.tickets(s.b)}`;
+    const split = this.split();
+    return split && `Divider between ${this.tickets(split.a)} and ${this.tickets(split.b)}`;
   });
 
   /** One side can close while the divider is held. This component then shows the other side, and may be a split again later. */
@@ -63,15 +63,15 @@ export class PaneTree implements OnChanges {
     if (!this.split()) this.resize.set(null);
   }
 
-  protected down(e: PointerEvent) {
-    (e.target as HTMLElement).setPointerCapture(e.pointerId); // the browser lets go by itself when the button is released
+  protected down(event: PointerEvent) {
+    (event.target as HTMLElement).setPointerCapture(event.pointerId); // the browser lets go by itself when the button is released
     this.resize.set({ ratio: null });
   }
-  protected move(e: PointerEvent, dir: 'h' | 'v', host: HTMLElement) {
+  protected move(event: PointerEvent, direction: 'h' | 'v', host: HTMLElement) {
     if (!this.resize()) return;
-    const b = host.getBoundingClientRect();
-    const r = dir === 'h' ? (e.clientX - b.left) / b.width : (e.clientY - b.top) / b.height;
-    this.resize.set({ ratio: Math.min(MOST / 100, Math.max(LEAST / 100, r)) });
+    const box = host.getBoundingClientRect();
+    const share = direction === 'h' ? (event.clientX - box.left) / box.width : (event.clientY - box.top) / box.height;
+    this.resize.set({ ratio: Math.min(MOST / 100, Math.max(LEAST / 100, share)) });
   }
   protected up() {
     const ratio = this.resize()?.ratio;
@@ -82,7 +82,7 @@ export class PaneTree implements OnChanges {
   private tickets(node: LayoutNode): string {
     const tasks = this.app.tasks();
     return leaves(node)
-      .map((id) => tasks.find((t) => t.id === id)?.ticket ?? 'a task')
+      .map((id) => tasks.find((task) => task.id === id)?.ticket ?? 'a task')
       .join(', ');
   }
 }

@@ -19,15 +19,17 @@ export class WorkspaceDialog {
   private readonly failed = lateFailure();
   private readonly shell = viewChild.required(DialogShell);
 
-  protected readonly workspace = form(signal({ name: '' }), (p) => filledIn(p.name, 'Give the Workspace a name.'));
+  protected readonly workspace = form(signal({ name: '' }), (path) =>
+    filledIn(path.name, 'Give the Workspace a name.'),
+  );
   protected readonly unsaved = computed(() => !!this.workspace.name().value().trim());
 
   protected readonly create = async (): Promise<SendResult> => {
     try {
       await this.bridge.call('createWorkspace', this.workspace().value());
       this.shell().close();
-    } catch (e) {
-      return this.failed(e, this.workspace.name);
+    } catch (error) {
+      return this.failed(error, this.workspace.name);
     }
   };
 }

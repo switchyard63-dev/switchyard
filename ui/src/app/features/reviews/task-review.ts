@@ -42,7 +42,7 @@ export class TaskReview {
           ? before.value
           : { message, squash: before?.value.squash ?? false },
     }),
-    (p) => filledIn(p.message, 'Write a commit message.'),
+    (path) => filledIn(path.message, 'Write a commit message.'),
   );
 
   protected readonly state = computed(() => taskState(this.task()));
@@ -58,20 +58,23 @@ export class TaskReview {
   });
   private readonly changes = this.loaded.value;
   protected readonly repos = computed(() =>
-    this.task().repos.map((repo) => ({ repo, changes: this.changes().find((c) => c.repoId === repo.repoId) })),
+    this.task().repos.map((repo) => ({
+      repo,
+      changes: this.changes().find((change) => change.repoId === repo.repoId),
+    })),
   );
   /** Everything the Task has changed, across all of its repos. Null while nothing has changed. */
   protected readonly total = computed(() => {
-    const changed = this.changes().filter((c) => c.files.length);
-    const files = changed.flatMap((c) => c.files);
+    const changed = this.changes().filter((change) => change.files.length);
+    const files = changed.flatMap((change) => change.files);
     return files.length ? { ...totals(files), repos: changed.length, counts: statusCounts(files) } : null;
   });
 
   protected readonly push = async (): Promise<SendResult> => {
     try {
       await this.actions.push(this.taskId(), this.review().value());
-    } catch (e) {
-      return this.failed(e);
+    } catch (error) {
+      return this.failed(error);
     }
   };
 

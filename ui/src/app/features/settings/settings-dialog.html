@@ -69,9 +69,9 @@
     Copilot config file: <code>{{ hooks()?.configFile }}</code>
   </div>
   @if (files().length) {
-    @for (f of files(); track f.path) {
-      <div class="mu file">{{ f.path }}</div>
-      <pre>{{ f.content }}</pre>
+    @for (file of files(); track file.path) {
+      <div class="mu file">{{ file.path }}</div>
+      <pre>{{ file.content }}</pre>
     }
   }
   <div class="bar hooks">

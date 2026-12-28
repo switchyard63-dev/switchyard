@@ -29,7 +29,7 @@ export class PaneCommands {
     afterNextRender(
       () => {
         const panes = [...this.document.querySelectorAll<HTMLElement>('[data-pane]')];
-        const pane = panes.find((p) => p.dataset['pane'] === this.layout.focused());
+        const pane = panes.find((pane) => pane.dataset['pane'] === this.layout.focused());
         // Without panes there is the board, whose tab is then the chosen one.
         const next =
           pane?.querySelector<HTMLElement>('sy-pane-menu button') ??

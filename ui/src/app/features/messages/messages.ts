@@ -40,10 +40,10 @@ export class Messages {
   });
   private readonly unread = computed(() => {
     const before = this.readBefore(); // read even while there is nothing to filter, or the first announcement would count as read
-    return this.announcer.announcements().filter((a) => a.id > before);
+    return this.announcer.announcements().filter((announcement) => announcement.id > before);
   });
-  protected readonly polite = computed(() => this.unread().filter((a) => a.how === 'status'));
-  protected readonly urgent = computed(() => this.unread().filter((a) => a.how === 'alert'));
+  protected readonly polite = computed(() => this.unread().filter((announcement) => announcement.how === 'status'));
+  protected readonly urgent = computed(() => this.unread().filter((announcement) => announcement.how === 'alert'));
 
   constructor() {
     inject(AgentAnnouncements); // starts it: nothing else asks for it
@@ -64,14 +64,14 @@ export class Messages {
     });
   }
 
-  protected entered(e: FocusEvent, box: HTMLElement): void {
-    const from = e.relatedTarget;
+  protected entered(event: FocusEvent, box: HTMLElement): void {
+    const from = event.relatedTarget;
     if (from instanceof HTMLElement && !box.contains(from)) this.cameFrom = from;
   }
 
   /** The button that had focus goes away, so focus moves to the next message, or back to where it was. */
   protected dismiss(id: number, box: HTMLElement): void {
-    const at = [...box.querySelectorAll('button')].findIndex((b) => b === document.activeElement);
+    const at = [...box.querySelectorAll('button')].findIndex((button) => button === document.activeElement);
     this.notifications.dismiss(id);
     if (at < 0) return;
     afterNextRender(

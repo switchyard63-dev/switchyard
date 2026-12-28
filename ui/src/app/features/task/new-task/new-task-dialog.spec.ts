@@ -22,7 +22,7 @@ describe('The plan in New task', () => {
     box.value = text;
     box.dispatchEvent(new Event('input'));
   };
-  const planned = () => bridge.callsTo('planTask').map((p) => p.title);
+  const planned = () => bridge.callsTo('planTask').map((payload) => payload.title);
   const shown = () => /branch (\S+)/.exec(page.querySelector('pre')?.textContent ?? '')?.[1];
 
   beforeEach(async () => {

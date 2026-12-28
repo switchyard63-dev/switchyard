@@ -23,7 +23,7 @@ export class GhostList {
     afterRenderEffect(() => {
       const left = this.openers();
       const closing = this.closing;
-      if (!closing || this.ghosts.ghosts().some((g) => g.id === closing.id)) return;
+      if (!closing || this.ghosts.ghosts().some((ghost) => ghost.id === closing.id)) return;
       this.closing = null;
       if (document.activeElement !== document.body) return; // the person has moved on
       if (left.length) left[Math.min(closing.at, left.length - 1)]?.nativeElement.focus();
@@ -31,12 +31,12 @@ export class GhostList {
     });
   }
 
-  protected isShown(g: GhostDto): boolean {
-    return this.navigation.ghost()?.id === g.id;
+  protected isShown(ghost: GhostDto): boolean {
+    return this.navigation.ghost()?.id === ghost.id;
   }
 
   protected close(id: string): void {
-    this.closing = { id, at: this.ghosts.ghosts().findIndex((g) => g.id === id) };
+    this.closing = { id, at: this.ghosts.ghosts().findIndex((ghost) => ghost.id === id) };
     void this.navigation.closeGhost(id); // shows its own error
   }
 }

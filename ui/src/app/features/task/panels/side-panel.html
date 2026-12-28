@@ -5,8 +5,8 @@
       <div class="rt-l" ngTabList aria-label="Task details" [selectedTab]="tab()" (selectedTabChange)="show($event)">
         <button ngTab class="one" value="progress">
           Progress
-          @if (progress(); as p) {
-            <sy-badge>{{ p.done }}/{{ p.total }}</sy-badge>
+          @if (progress(); as summary) {
+            <sy-badge>{{ summary.done }}/{{ summary.total }}</sy-badge>
           }
         </button>
         <button ngTab class="two" value="changes">Changes</button>

@@ -1,25 +1,25 @@
-@let t = task();
+@let shownTask = task();
 <div class="hd" [class.compact]="compact()">
-  <sy-dot [status]="statuses.dot(t)" />
-  <h1 tabindex="-1">{{ t.ticket }} {{ t.title }}</h1>
-  <sy-badge>{{ t.agentLabel }}</sy-badge>
-  <span class="mu st">{{ statuses.label(t) }} · via {{ statuses.source(t) }}</span>
+  <sy-dot [status]="statuses.dot(shownTask)" />
+  <h1 tabindex="-1">{{ shownTask.ticket }} {{ shownTask.title }}</h1>
+  <sy-badge>{{ shownTask.agentLabel }}</sy-badge>
+  <span class="mu st">{{ statuses.label(shownTask) }} · via {{ statuses.source(shownTask) }}</span>
   <span class="sp"></span>
-  @if (t.status !== 'DONE') {
-    @if (runRepo(); as r) {
+  @if (shownTask.status !== 'DONE') {
+    @if (runRepo(); as run) {
       <button
         class="out"
         [title]="runHint()"
-        (click)="r.running ? runs.stop(t.id, r.repoId) : runs.startFromAfar(t.id, r.repoId)"
+        (click)="run.running ? runs.stop(shownTask.id, run.repoId) : runs.startFromAfar(shownTask.id, run.repoId)"
       >
-        {{ r.running ? 'Stop run' : 'Run' }}
+        {{ run.running ? 'Stop run' : 'Run' }}
       </button>
     } @else {
       <button class="ghost" title="Set a command that starts your app, then run it from here" (click)="runSetUp.emit()">
         Set up run
       </button>
     }
-    @if (t.inTerminal) {
+    @if (shownTask.inTerminal) {
       <button class="out" title="Close the terminal tab and continue in the chat" (click)="openInChat()">
         Back to chat
       </button>
@@ -44,7 +44,7 @@
   }
   @if (!compact()) {
     <!-- A pane that shares the page has this in the bar it is dragged by. -->
-    <sy-pane-menu [task]="t" />
+    <sy-pane-menu [task]="shownTask" />
   }
 </div>
 @if (designing()) {

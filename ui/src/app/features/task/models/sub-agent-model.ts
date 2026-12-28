@@ -23,12 +23,12 @@ export class SubAgentModel {
   protected readonly needsRestart = signal(false);
   protected readonly options = computed<ModelOption[]>(() => [
     { id: '', name: 'Same as the main model', description: null },
-    ...(this.chat()?.usage?.models ?? []).filter((o) => o.id !== 'default'),
+    ...(this.chat()?.usage?.models ?? []).filter((option) => option.id !== 'default'),
   ]);
 
   constructor() {
     // run() never rejects: a failure has been shown and arrives here as undefined.
-    void this.requests.run('getSettings', {}).then((s) => this.model.set(s?.subagentModel ?? ''));
+    void this.requests.run('getSettings', {}).then((settings) => this.model.set(settings?.subagentModel ?? ''));
   }
 
   protected async choose({ id, name }: ModelOption): Promise<void> {

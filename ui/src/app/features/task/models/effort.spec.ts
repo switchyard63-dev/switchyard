@@ -101,6 +101,6 @@ describe('Effort in the Models tab', () => {
     await wait(0);
     expect(radio('High').checked).toBe(true);
     await wait(1000);
-    expect(bridge.callsTo('chatSetEffort').map((c) => c.value)).toEqual(['medium', 'high']);
+    expect(bridge.callsTo('chatSetEffort').map((call) => call.value)).toEqual(['medium', 'high']);
   });
 });

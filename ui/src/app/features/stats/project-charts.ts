@@ -31,7 +31,7 @@ function perBucket(
 ): ChartData {
   const totals = series.map(({ id }) =>
     addUp(
-      days.map((d) => [d.day, d[id]] as const),
+      days.map((day) => [day.day, day[id]] as const),
       buckets,
       period,
     ),
@@ -39,7 +39,7 @@ function perBucket(
   return {
     rowName: PERIOD_NAME[period],
     series: series.map(({ name }) => ({ name })),
-    rows: buckets.map(({ name, short }, i) => ({ name, short, values: totals.map((t) => t[i] ?? 0) })),
+    rows: buckets.map(({ name, short }, index) => ({ name, short, values: totals.map((total) => total[index] ?? 0) })),
     format,
   };
 }
@@ -62,13 +62,13 @@ export function usageChart(
   period: Period,
   metric: UsageMetric,
 ): ChartData {
-  const { label, format } = METRICS.find((m) => m.id === metric)!;
+  const { label, format } = METRICS.find((option) => option.id === metric)!;
   return perBucket(days, buckets, period, [{ id: metric, name: label }], (value) => format(value));
 }
 
 /** The highest figure in it, in words. */
 export const peakOf = (chart: ChartData): string =>
-  'peak ' + chart.format(Math.max(0, ...chart.rows.flatMap((r) => r.values.map((v) => v ?? 0))));
+  'peak ' + chart.format(Math.max(0, ...chart.rows.flatMap((row) => row.values.map((value) => value ?? 0))));
 
 /** How many Tasks have each status. */
 export function tasksByStatus(tasks: readonly TaskDto[]): ChartData {

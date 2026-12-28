@@ -1,10 +1,10 @@
 <div class="sr-only" role="status" aria-atomic="false">
-  @for (a of polite(); track a.id) {
-    <div>{{ a.text }}</div>
+  @for (announcement of polite(); track announcement.id) {
+    <div>{{ announcement.text }}</div>
   }
 </div>
-@for (a of urgent(); track a.id) {
-  <div class="sr-only" role="alert">{{ a.text }}</div>
+@for (announcement of urgent(); track announcement.id) {
+  <div class="sr-only" role="alert">{{ announcement.text }}</div>
 }
 @if (notifications.messages().length) {
   <!-- As a popover it shows above an open dialog. -->

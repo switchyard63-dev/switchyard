@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
 import { ChangedFileDto } from '../../core/models/changes';
-import { baseName, dirName, statusName } from './change-groups';
+import { fileName, folderPath, statusName } from './change-groups';
 
 /** A list of changed files. Each opens its diff in the IDE. */
 @Component({
@@ -15,7 +15,7 @@ export class ChangedFiles {
   /** The path of the file. */
   readonly opened = output<string>();
 
-  protected readonly base = baseName;
-  protected readonly folder = dirName;
+  protected readonly fileName = fileName;
+  protected readonly folder = folderPath;
   protected readonly name = statusName;
 }

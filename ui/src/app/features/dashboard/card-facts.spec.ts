@@ -46,7 +46,7 @@ describe('what the Dashboard says about a Task', () => {
   it('has the last three steps, newest first, without the running one', () => {
     const items = ['a', 'b', 'c', 'd'].map((id) => tool(id, 'completed'));
     const facts = cardFacts(aTask(), aChat({ items: [...items, tool('e', 'pending')] }), undefined);
-    expect(facts.recent.map((i) => i.id)).toEqual(['d', 'c', 'b']);
+    expect(facts.recent.map((item) => item.id)).toEqual(['d', 'c', 'b']);
   });
 
   it('gives the last reply without Markdown, and cuts a long one', () => {
@@ -68,6 +68,6 @@ describe('what the Dashboard says about a Task', () => {
       cardFacts(aTask({ id: 'newer', createdAt: 5 }), undefined, undefined),
       cardFacts(aTask({ id: 'asks', status: 'WORKING' }), aChat({ state: 'WAITING' }), undefined),
     ];
-    expect(cards.sort(byUrgency).map((c) => c.task.id)).toEqual(['asks', 'working', 'newer', 'idle']);
+    expect(cards.sort(byUrgency).map((card) => card.task.id)).toEqual(['asks', 'working', 'newer', 'idle']);
   });
 });

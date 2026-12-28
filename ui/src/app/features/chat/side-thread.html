@@ -1,25 +1,25 @@
 @if (isOpen()) {
   <div class="inl" role="group" [attr.aria-label]="about()">
-    @for (m of thread()?.items ?? []; track m.id) {
-      @if (m.kind === 'notice') {
-        <div class="mu">{{ m.text }}</div>
+    @for (item of thread()?.items ?? []; track item.id) {
+      @if (item.kind === 'notice') {
+        <div class="mu">{{ item.text }}</div>
       } @else {
         <div class="rep">
-          <span class="who">{{ m.kind === 'user' ? 'You' : 'Agent' }}</span>
+          <span class="who">{{ item.kind === 'user' ? 'You' : 'Agent' }}</span>
           <div class="rbody">
-            @if (m.kind === 'agent') {
-              <sy-md [text]="m.text" (linkClicked)="openLink($event)" />
+            @if (item.kind === 'agent') {
+              <sy-md [text]="item.text" (linkClicked)="openLink($event)" />
             } @else {
-              {{ m.text }}
+              {{ item.text }}
             }
           </div>
-          @if (m.kind === 'agent') {
+          @if (item.kind === 'agent') {
             <button
               class="ghost pin"
-              (click)="togglePin(m)"
+              (click)="togglePin(item)"
               title="Add this question and answer to the main chat: it goes to the agent with your next message"
             >
-              {{ pinned().has(pinId(m.id)) ? 'In main ✓' : '↥ Pin to main' }}
+              {{ pinned().has(pinId(item.id)) ? 'In main ✓' : '↥ Pin to main' }}
             </button>
           }
         </div>

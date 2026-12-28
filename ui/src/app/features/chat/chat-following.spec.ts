@@ -8,8 +8,8 @@ import { Chat } from './chat';
 
 // One chat component is reused for every Task, so these tests switch the Task under it, as clicking another tab does.
 describe('Following a conversation', () => {
-  const a = aTask({ id: 'a' }),
-    b = aTask({ id: 'b' });
+  const first = aTask({ id: 'a' }),
+    second = aTask({ id: 'b' });
   const seen = 200;
   let bridge: FakeBridge;
   let fixture: ComponentFixture<Chat>;
@@ -22,14 +22,14 @@ describe('Following a conversation', () => {
   beforeEach(async () => {
     height = 1000;
     bridge = new FakeBridge()
-      .answer('getState', anAppState({ tasks: [a, b] }))
+      .answer('getState', anAppState({ tasks: [first, second] }))
       .answer('chatGet', aChat({ items: [aChatItem({ text: 'Hello' })] }))
       .answer('chatSend', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(() => height);
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => seen);
     fixture = TestBed.createComponent(Chat);
-    await show(a);
+    await show(first);
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -65,7 +65,7 @@ describe('Following a conversation', () => {
 
   it('is each chat for itself: scrolling up in one does not stop another', async () => {
     await scrollTo(100);
-    await show(b);
+    await show(second);
     expect(atBottom()).toBe(true);
     await grow('b', 'Hello there');
     expect(atBottom()).toBe(true);
@@ -73,8 +73,8 @@ describe('Following a conversation', () => {
 
   it('leaves the reader where they were when they come back to a chat', async () => {
     await scrollTo(100);
-    await show(b);
-    await show(a);
+    await show(second);
+    await show(first);
     expect(feed().scrollTop).toBe(100);
     await grow('a', 'Hello there');
     expect(feed().scrollTop).toBe(100);
@@ -94,7 +94,7 @@ describe('Following a conversation', () => {
   it('is not disturbed by another chat, or by the same Task arriving again', async () => {
     await scrollTo(100);
     await grow('b', 'Elsewhere');
-    await show({ ...a });
+    await show({ ...first });
     expect(feed().scrollTop).toBe(100);
   });
 });

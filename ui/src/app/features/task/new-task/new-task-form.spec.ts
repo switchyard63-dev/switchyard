@@ -51,11 +51,12 @@ describe('New task', () => {
   afterEach(() => page.remove());
 
   const field = (label: string) => getByLabelText<HTMLInputElement>(page, label);
-  const described = (el: Element) =>
-    document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent?.trim();
+  const described = (element: Element) =>
+    document.getElementById(element.getAttribute('aria-describedby') ?? '')?.textContent?.trim();
   const use = (repo: string, name: string) =>
     getByRole<HTMLInputElement>(getByRole(page, 'radiogroup', { name: 'Use of ' + repo }), 'radio', { name });
-  const start = (name: RegExp) => [...page.querySelectorAll('button')].filter((b) => name.test(b.textContent ?? ''));
+  const start = (name: RegExp) =>
+    [...page.querySelectorAll('button')].filter((button) => name.test(button.textContent ?? ''));
   async function write(label: string, text: string): Promise<void> {
     field(label).value = text;
     field(label).dispatchEvent(new Event('input'));
@@ -154,7 +155,11 @@ describe('New task', () => {
     await set('web', 'Edit');
     const base = getByRole<HTMLSelectElement>(page, 'combobox', { name: 'Base branch for web' });
     expect(base.selectedOptions[0]!.textContent).toBe('origin/' + aRepo().defaultBranch);
-    expect([...base.options].map((o) => o.textContent)).toEqual(['origin/develop', 'origin/main', 'origin/release/2']);
+    expect([...base.options].map((option) => option.textContent)).toEqual([
+      'origin/develop',
+      'origin/main',
+      'origin/release/2',
+    ]);
     base.value = 'release/2';
     base.dispatchEvent(new Event('input'));
     await settle(fixture);
@@ -178,7 +183,7 @@ describe('New task', () => {
     });
 
     it('is read from its current folder unless a branch is chosen', async () => {
-      expect([...read().options].map((o) => o.textContent?.trim())).toEqual([
+      expect([...read().options].map((option) => option.textContent?.trim())).toEqual([
         'Current folder',
         'origin/main',
         'origin/develop',
@@ -212,7 +217,7 @@ describe('New task', () => {
 
   describe('the base branch list', () => {
     const base = () => getByRole<HTMLSelectElement>(page, 'combobox', { name: 'Base branch for web' });
-    const offered = () => [...base().options].map((o) => o.textContent?.trim());
+    const offered = () => [...base().options].map((option) => option.textContent?.trim());
 
     it('labels origin/ only the branches that are on origin', async () => {
       bridge.answer('repoBranches', {

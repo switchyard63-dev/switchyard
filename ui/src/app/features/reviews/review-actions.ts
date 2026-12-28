@@ -63,15 +63,15 @@ export class ReviewActions {
   private show(taskId: string, notes: ReadonlyMap<string, RepoNote>): void {
     if (!notes.size) return;
     this.notes.update((all) => ({ ...all, ...Object.fromEntries(notes) }));
-    const repos = this.app.state()?.tasks.find((t) => t.id === taskId)?.repos;
-    const nameOf = (id: string) => repos?.find((r) => r.repoId === id)?.name ?? id;
+    const repos = this.app.state()?.tasks.find((task) => task.id === taskId)?.repos;
+    const nameOf = (id: string) => repos?.find((repo) => repo.repoId === id)?.name ?? id;
     this.announcer.say(
       [...notes].map(([id, note]) => `${nameOf(id)}: ${note.text}`).join(' '),
       [...notes.values()].some((note) => note.bad) ? 'alert' : 'status',
     );
   }
 
-  private async whileBusy<T>(work: Promise<T>): Promise<T> {
+  private async whileBusy<Result>(work: Promise<Result>): Promise<Result> {
     this.working.set(true);
     try {
       return await work;

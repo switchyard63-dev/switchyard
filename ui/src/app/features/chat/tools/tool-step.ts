@@ -8,7 +8,7 @@ import { StepDot } from '../../../shared/ui/status/step-dot';
 @Component({
   selector: 'sy-tool-step',
   imports: [StepDot, ToolCall],
-  host: { '[class]': "'stp k-' + step().k", '[class.fail]': 'failed()', '[class.tl]': 'timeline()' },
+  host: { '[class]': "'stp k-' + step().kind", '[class.fail]': 'failed()', '[class.tl]': 'timeline()' },
   templateUrl: './tool-step.html',
   styleUrl: './tool-step.css',
 })
@@ -23,13 +23,13 @@ export class ToolStep {
 
   /** A question is always shown, or it could be missed. */
   protected readonly isOpen = computed(
-    () => !!this.step().it.permission || this.drafts.of(this.chatId()).open.has(this.step().it.id),
+    () => !!this.step().call.permission || this.drafts.of(this.chatId()).open.has(this.step().call.id),
   );
-  protected readonly failed = computed(() => this.step().it.status === 'failed');
-  protected readonly icon = computed(() => ICON[this.step().k]);
-  protected readonly status = computed(() => statusName(this.step().it.status));
+  protected readonly failed = computed(() => this.step().call.status === 'failed');
+  protected readonly icon = computed(() => ICON[this.step().kind]);
+  protected readonly status = computed(() => statusName(this.step().call.status));
 
   protected toggle(): void {
-    this.drafts.toggle(this.chatId(), 'open', this.step().it.id);
+    this.drafts.toggle(this.chatId(), 'open', this.step().call.id);
   }
 }

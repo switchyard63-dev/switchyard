@@ -5,7 +5,7 @@ import { CommandName, EventName, Events, RequestOf, ReplyOf } from '../app/core/
 import { anAppState } from './fixtures';
 
 /** Replies are not checked against the command's own type, so that a test can answer with only the part it is about. */
-type Answer<K extends CommandName> = (payload: RequestOf<K>) => unknown;
+type Answer<Name extends CommandName> = (payload: RequestOf<Name>) => unknown;
 
 /**
  * Stands in for the plugin in tests: `{ provide: Bridge, useValue: new FakeBridge() }`.
@@ -19,7 +19,7 @@ export class FakeBridge extends Bridge {
   private readonly answers = new Map<CommandName, (payload: unknown) => unknown>([['getState', () => anAppState()]]);
 
   /** Answers every later request of this type. Give a function to answer by payload; it may return a promise the test settles when it likes. */
-  answer<K extends CommandName>(type: K, reply: Answer<K> | object | string | number | boolean | null): this {
+  answer<Name extends CommandName>(type: Name, reply: Answer<Name> | object | string | number | boolean | null): this {
     this.answers.set(type, typeof reply === 'function' ? (reply as (payload: unknown) => unknown) : () => reply);
     return this;
   }
@@ -30,12 +30,14 @@ export class FakeBridge extends Bridge {
   }
 
   /** The payloads of the requests of this type so far, oldest first. */
-  callsTo<K extends CommandName>(type: K): RequestOf<K>[] {
-    return this.requests.filter((r) => r.type === type).map((r) => r.payload as RequestOf<K>);
+  callsTo<Name extends CommandName>(type: Name): RequestOf<Name>[] {
+    return this.requests
+      .filter((request) => request.type === type)
+      .map((request) => request.payload as RequestOf<Name>);
   }
 
   /** Pushes an event from the plugin to the UI. */
-  send<E extends EventName>(event: E, payload: Events[E]): void {
+  send<Name extends EventName>(event: Name, payload: Events[Name]): void {
     this.emit(event, structuredClone(payload));
   }
 
@@ -43,13 +45,13 @@ export class FakeBridge extends Bridge {
     this.retries++;
   }
 
-  async call<K extends CommandName>(type: K, payload: RequestOf<K>): Promise<ReplyOf<K>> {
+  async call<Name extends CommandName>(type: Name, payload: RequestOf<Name>): Promise<ReplyOf<Name>> {
     this.requests.push({ type, payload: structuredClone(payload) });
     const answer = this.answers.get(type);
     if (!answer)
       throw new Error(`FakeBridge has no answer for "${type}". Add bridge.answer('${type}', ...) to the test.`);
     // The real bridge sends JSON, so the UI never shares an object with the plugin. Copying keeps tests honest about that.
-    return structuredClone(await answer(payload)) as ReplyOf<K>;
+    return structuredClone(await answer(payload)) as ReplyOf<Name>;
   }
 }
 

@@ -1,14 +1,14 @@
 <button class="stpb" [title]="step().raw" [attr.aria-expanded]="isOpen()" (click)="toggle()">
-  @if (step().it.status !== 'completed') {
-    <sy-step-dot class="ts" [status]="step().it.status" role="img" [attr.aria-label]="status()" />&ngsp;
+  @if (step().call.status !== 'completed') {
+    <sy-step-dot class="ts" [status]="step().call.status" role="img" [attr.aria-label]="status()" />&ngsp;
   }
   <span class="sic" aria-hidden="true">{{ icon() }}</span>
   <span class="sv">{{ step().verb }}</span>&ngsp;<span class="stg">{{ step().target }}</span>
-  @for (d of step().it.diffs; track d.path) {
-    <span class="ok">+{{ d.added }}</span
-    ><span class="bad">-{{ d.removed }}</span>
+  @for (diff of step().call.diffs; track diff.path) {
+    <span class="ok">+{{ diff.added }}</span
+    ><span class="bad">-{{ diff.removed }}</span>
   }
 </button>
 @if (isOpen()) {
-  <div class="stpd"><sy-tool-call [chatId]="chatId()" [agentLabel]="agentLabel()" [call]="step().it" /></div>
+  <div class="stpd"><sy-tool-call [chatId]="chatId()" [agentLabel]="agentLabel()" [call]="step().call" /></div>
 }

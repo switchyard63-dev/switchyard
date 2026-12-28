@@ -20,14 +20,14 @@ export class AttachmentList {
     return text.length > 9999 ? (text.length / 1000).toFixed(0) + 'k' : String(text.length);
   }
   protected peek(id: number): void {
-    this.drafts.change(this.chatId(), (d) => ({ peek: d.peek === id ? null : id }));
+    this.drafts.change(this.chatId(), (draft) => ({ peek: draft.peek === id ? null : id }));
   }
   protected removePaste(id: number): void {
-    this.drafts.change(this.chatId(), (d) => ({ pastes: d.pastes.filter((p) => p.id !== id) }));
+    this.drafts.change(this.chatId(), (draft) => ({ pastes: draft.pastes.filter((paste) => paste.id !== id) }));
     this.removed.emit();
   }
   protected removeFile(id: number): void {
-    this.drafts.change(this.chatId(), (d) => ({ files: d.files.filter((f) => f.id !== id) }));
+    this.drafts.change(this.chatId(), (draft) => ({ files: draft.files.filter((file) => file.id !== id) }));
     this.removed.emit();
   }
 }

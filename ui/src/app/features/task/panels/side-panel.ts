@@ -93,12 +93,12 @@ export class SidePanel {
     return files?.steps.length ? fileProgress(files) : null;
   });
 
-  protected readonly unsent = computed(() => this.comments.value().filter((c) => !c.sent).length);
-  protected readonly reposRunning = computed(() => this.task().repos.filter((r) => r.running).length);
+  protected readonly unsent = computed(() => this.comments.value().filter((comment) => !comment.sent).length);
+  protected readonly reposRunning = computed(() => this.task().repos.filter((repo) => repo.running).length);
   protected readonly agentsRunning = computed(
     () =>
       (this.chat()?.items ?? []).filter(
-        (i) => i.kind === 'tool' && i.subagent && i.status !== 'completed' && i.status !== 'failed',
+        (item) => item.kind === 'tool' && item.subagent && item.status !== 'completed' && item.status !== 'failed',
       ).length,
   );
 
@@ -124,7 +124,7 @@ export class SidePanel {
   }
 
   protected show(tab: string | undefined): void {
-    const known = SIDE_TABS.find((t) => t === tab);
+    const known = SIDE_TABS.find((candidate) => candidate === tab);
     if (!known || known === this.tab()) return;
     this.tab.set(known);
     // The person may have ticked something off in the files, which nothing tells of.
@@ -138,7 +138,8 @@ export class SidePanel {
     this.inFiles.refresh();
   }
 
-  protected readonly repoName = (id: string): string => this.task().repos.find((r) => r.repoId === id)?.name ?? id;
+  protected readonly repoName = (id: string): string =>
+    this.task().repos.find((repo) => repo.repoId === id)?.name ?? id;
 
   protected openDiff(repoId: string, path: string): void {
     this.requests.tell('openDiff', { taskId: this.taskId(), repoId, path });

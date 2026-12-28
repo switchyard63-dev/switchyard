@@ -37,18 +37,20 @@ const tidy = (name: string): string =>
 
 /** Keys a model can be matched by, from its id and its name. */
 function keysOf(id: string, name: string): string[] {
-  const keys = [tidy(id), tidy(name)].filter((k) => k.length > 2);
+  const keys = [tidy(id), tidy(name)].filter((key) => key.length > 2);
   // Claude reports "Sonnet 5.5" where the catalogue says "Claude Sonnet 5.5".
   const withBrand = keys
-    .filter((k) => FAMILIES.some((f) => k.startsWith(f) && k.length > f.length))
-    .map((k) => 'claude' + k);
+    .filter((key) => FAMILIES.some((family) => key.startsWith(family) && key.length > family.length))
+    .map((key) => 'claude' + key);
   return [...new Set([...keys, ...withBrand])];
 }
 
-function distance(a: string, b: string): number {
-  if (a === b) return 0;
-  const isPrefix = a.startsWith(b) || b.startsWith(a);
-  return isPrefix && Math.min(a.length, b.length) >= SHORTEST_PREFIX ? Math.abs(a.length - b.length) : TOO_FAR;
+function distance(wanted: string, candidate: string): number {
+  if (wanted === candidate) return 0;
+  const isPrefix = wanted.startsWith(candidate) || candidate.startsWith(wanted);
+  return isPrefix && Math.min(wanted.length, candidate.length) >= SHORTEST_PREFIX
+    ? Math.abs(wanted.length - candidate.length)
+    : TOO_FAR;
 }
 
 interface Entry {
@@ -61,19 +63,19 @@ function specsOf(keys: string[], catalogue: readonly Entry[]): CatalogModel | nu
   let best: CatalogModel | null = null;
   let gap = TOO_FAR;
   for (const entry of catalogue)
-    for (const a of keys)
-      for (const b of entry.keys) {
-        const d = distance(a, b);
-        if (d < gap) [gap, best] = [d, entry.model];
+    for (const wanted of keys)
+      for (const candidate of entry.keys) {
+        const difference = distance(wanted, candidate);
+        if (difference < gap) [gap, best] = [difference, entry.model];
       }
   if (best) return best;
   // A bare family name ("sonnet", "haiku") means the newest model of that family.
-  const family = FAMILIES.find((f) => keys.some((k) => k === f || k === 'claude' + f));
+  const family = FAMILIES.find((family) => keys.some((key) => key === family || key === 'claude' + family));
   if (!family) return null;
-  const released = (e: Entry) => e.model.released ?? '';
+  const released = (entry: Entry) => entry.model.released ?? '';
   const [newest] = catalogue
-    .filter((e) => e.model.provider === 'anthropic' && e.keys.some((k) => k.includes(family)))
-    .sort((a, b) => released(b).localeCompare(released(a)));
+    .filter((entry) => entry.model.provider === 'anthropic' && entry.keys.some((key) => key.includes(family)))
+    .sort((first, second) => released(second).localeCompare(released(first)));
   return newest?.model ?? null;
 }
 
@@ -112,7 +114,7 @@ export function modelFacts(models: readonly ModelOption[], catalog: CatalogDto |
     // The catalogue's name may be the one the board uses.
     const keys = specs ? [...own, ...keysOf(specs.id, specs.name)] : own;
     const ranks = boards.flatMap(({ board, listed, index }) => {
-      const key = keys.find((k) => index.has(k));
+      const key = keys.find((key) => index.has(key));
       return key ? [rankOn(board, index.get(key)!, listed)] : [];
     });
     return { model, specs, ranks };
@@ -125,7 +127,7 @@ export type ModelOrder = 'agent' | 'best' | 'coding' | 'cheap' | 'ctx';
 function sortKey({ specs, ranks }: ModelFacts, order: Exclude<ModelOrder, 'agent'>): number | null {
   if (order === 'cheap') return specs?.costIn === undefined ? null : specs.costIn + (specs.costOut ?? 0);
   if (order === 'ctx') return specs?.context ? -specs.context : null;
-  const rank = ranks.find((r) => r.board === (order === 'best' ? 'overall' : 'coding'));
+  const rank = ranks.find((rank) => rank.board === (order === 'best' ? 'overall' : 'coding'));
   return rank ? -rank.row.rating : null;
 }
 
@@ -133,5 +135,7 @@ function sortKey({ specs, ranks }: ModelFacts, order: Exclude<ModelOrder, 'agent
 export function sortModels(models: readonly ModelFacts[], order: ModelOrder): readonly ModelFacts[] {
   if (order === 'agent') return models;
   const keyed = models.map((facts) => ({ facts, key: sortKey(facts, order) ?? Infinity }));
-  return keyed.sort((a, b) => (a.key === b.key ? 0 : a.key - b.key)).map(({ facts }) => facts);
+  return keyed
+    .sort((first, second) => (first.key === second.key ? 0 : first.key - second.key))
+    .map(({ facts }) => facts);
 }

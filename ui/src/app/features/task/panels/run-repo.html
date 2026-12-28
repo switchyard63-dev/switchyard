@@ -1,8 +1,8 @@
-@let r = repo();
-<div class="rn" [class.merged]="r.merged">
+@let thisRepo = repo();
+<div class="rn" [class.merged]="thisRepo.merged">
   <div class="rn-h">
-    <sy-dot [status]="r.running ? 'WORKING' : 'IDLE'" />
-    <h3>{{ r.name }}</h3>
+    <sy-dot [status]="thisRepo.running ? 'WORKING' : 'IDLE'" />
+    <h3>{{ thisRepo.name }}</h3>
     <span class="mu">{{ status() }}</span>
     <span class="sp"></span>
     <button
@@ -14,10 +14,10 @@
       Open folder
     </button>
   </div>
-  @if (settings.sourceOf(r.repoId); as source) {
+  @if (settings.sourceOf(thisRepo.repoId); as source) {
     <div class="mu filled">Filled in from {{ source }}. Edit it if needed, then press Start.</div>
   }
-  @if (!r.merged) {
+  @if (!thisRepo.merged) {
     <form #form="syForm" [syForm]="commands()" [send]="save">
       <sy-field look="strong" label="Set up once" hint="runs the first time only, in this task's worktree">
         <textarea
@@ -40,22 +40,22 @@
       <sy-field look="strong" label="Browser address" hint="optional, opened once the app answers">
         <input
           syControl
-          [placeholder]="(r.running && r.runUrl) || 'for example http://localhost:4200'"
+          [placeholder]="(thisRepo.running && thisRepo.runUrl) || 'for example http://localhost:4200'"
           [formField]="commands().url"
         />
       </sy-field>
       <sy-form-problems />
       <div class="rn-b">
-        @if (r.running) {
+        @if (thisRepo.running) {
           <button
             type="button"
             class="out"
             title="Stop it and start it again"
-            (click)="settings.restart(taskId(), r.repoId)"
+            (click)="settings.restart(taskId(), thisRepo.repoId)"
           >
             Restart
           </button>
-          <button type="button" class="out" (click)="settings.stop(taskId(), r.repoId)">Stop</button>
+          <button type="button" class="out" (click)="settings.stop(taskId(), thisRepo.repoId)">Stop</button>
         } @else {
           <button
             type="button"
@@ -66,7 +66,7 @@
           >
             Start
           </button>
-          @if (r.setupDone && commands().setup().value().trim()) {
+          @if (thisRepo.setupDone && commands().setup().value().trim()) {
             <button
               type="button"
               class="ghost"
@@ -80,14 +80,14 @@
         <button
           type="button"
           class="ghost"
-          [disabled]="!(r.runUrl || settings.saved(r.repoId).url)"
+          [disabled]="!(thisRepo.runUrl || settings.saved(thisRepo.repoId).url)"
           title="Open the browser address now"
           (click)="openUrl()"
         >
           Open in browser
         </button>
         <span class="sp"></span>
-        @if (settings.isUnsaved(r.repoId)) {
+        @if (settings.isUnsaved(thisRepo.repoId)) {
           <button type="submit" class="out" [disabled]="commands()().submitting()">Save</button>
         }
       </div>

@@ -32,7 +32,12 @@ export class SettingsDialog {
   protected readonly dialogs = inject(Dialogs);
   protected readonly preferences = inject(Preferences);
   protected readonly toolViews = TOOL_VIEWS.map(([id, label]) => ({ id, label }));
-  protected readonly themes = THEMES.map((t) => ({ id: t.id, label: t.name, note: t.tip, swatch: t.swatch }));
+  protected readonly themes = THEMES.map((theme) => ({
+    id: theme.id,
+    label: theme.name,
+    note: theme.tip,
+    swatch: theme.swatch,
+  }));
   protected readonly files = signal<HookFileDto[]>([]);
   protected readonly hooks = computed(() => this.app.state()?.hooks);
   protected readonly toolViewTip = computed(
@@ -48,11 +53,11 @@ export class SettingsDialog {
   // Each has a Save of its own. A command may be left empty: the plugin then goes back to its default.
   protected readonly copilot = form(signal({ copilotExe: this.saved().copilotExe }));
   protected readonly claude = form(signal({ claudeAcp: this.saved().claudeAcp, claudeExe: this.saved().claudeExe }));
-  protected readonly ide = form(signal({ ideMcpUrl: this.saved().ideMcpUrl }), (p) => webAddress(p.ideMcpUrl));
+  protected readonly ide = form(signal({ ideMcpUrl: this.saved().ideMcpUrl }), (path) => webAddress(path.ideMcpUrl));
   protected readonly unsaved = computed(() => {
     const typed = { ...this.copilot().value(), ...this.claude().value(), ...this.ide().value() };
     const saved = this.saved();
-    return (Object.keys(typed) as (keyof Commands)[]).some((k) => typed[k].trim() !== saved[k].trim());
+    return (Object.keys(typed) as (keyof Commands)[]).some((name) => typed[name].trim() !== saved[name].trim());
   });
 
   protected readonly saveCopilot = () => this.save(this.copilot().value(), this.copilot.copilotExe);
@@ -64,8 +69,8 @@ export class SettingsDialog {
       await this.bridge.call('setSettings', some);
       this.saved.update((all) => ({ ...all, ...some }));
       this.notifications.info('Saved.');
-    } catch (e) {
-      return this.failed(e, field);
+    } catch (error) {
+      return this.failed(error, field);
     }
   }
 
@@ -75,7 +80,7 @@ export class SettingsDialog {
 
   protected async toggle(type: 'hooksInstall' | 'hooksUninstall'): Promise<void> {
     await this.requests.run(type, {}, type === 'hooksInstall' ? 'Hooks installed.' : 'Hooks removed.');
-    const s = await this.requests.run('getState', {});
-    if (s) this.app.receive(s);
+    const state = await this.requests.run('getState', {});
+    if (state) this.app.receive(state);
   }
 }

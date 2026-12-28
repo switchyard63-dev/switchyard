@@ -34,7 +34,7 @@ export class ProjectStats {
   protected readonly app = inject(AppStore);
   private readonly usageStore = inject(UsageStore);
   /** A finished Task's age stands still. */
-  protected readonly now = inject(Clock).forAges(() => this.app.tasks().some((t) => t.status !== 'DONE'));
+  protected readonly now = inject(Clock).forAges(() => this.app.tasks().some((task) => task.status !== 'DONE'));
 
   protected readonly periods = PERIODS;
   protected readonly kinds = KINDS;
@@ -46,8 +46,8 @@ export class ProjectStats {
 
   protected readonly rows = computed(() => withUsage(this.app.tasks(), this.usageStore.byTask()));
   protected readonly totals = computed(() => projectTotals(this.rows()));
-  protected readonly byAgent = computed(() => groupUsage(this.rows(), (r) => r.task.agentLabel));
-  protected readonly byModel = computed(() => groupUsage(this.rows(), (r) => r.usage?.model));
+  protected readonly byAgent = computed(() => groupUsage(this.rows(), (row) => row.task.agentLabel));
+  protected readonly byModel = computed(() => groupUsage(this.rows(), (row) => row.usage?.model));
   protected readonly days = computed(() => dayFigures(this.app.tasks(), this.usageStore.daily()));
 
   private readonly today = computed(() => dayKey(new Date(this.now())));

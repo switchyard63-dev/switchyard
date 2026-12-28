@@ -42,8 +42,8 @@ export class RunRepo implements OnChanges {
   private async sending(work: Promise<void>): Promise<SendResult> {
     try {
       await work;
-    } catch (e) {
-      return this.failed(e);
+    } catch (error) {
+      return this.failed(error);
     }
   }
 

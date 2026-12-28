@@ -12,18 +12,18 @@
     </tr>
   </thead>
   <tbody>
-    @for (r of rows(); track r.day) {
+    @for (row of rows(); track row.day) {
       <tr>
         <th scope="row">
-          <b>{{ r.name }}</b>
+          <b>{{ row.name }}</b>
         </th>
-        <td>{{ r.started || '–' }}</td>
-        <td>{{ r.done || '–' }}</td>
-        <td>{{ r.tokens ? (r.tokens | tokens) : '–' }}</td>
-        <td>{{ r.cost ? (r.cost | money) : '–' }}</td>
-        <td>{{ r.working ? (r.working | duration) : '–' }}</td>
-        <td>{{ r.turns || '–' }}</td>
-        <td>{{ r.toolCalls || '–' }}</td>
+        <td>{{ row.started || '–' }}</td>
+        <td>{{ row.done || '–' }}</td>
+        <td>{{ row.tokens ? (row.tokens | tokens) : '–' }}</td>
+        <td>{{ row.cost ? (row.cost | money) : '–' }}</td>
+        <td>{{ row.working ? (row.working | duration) : '–' }}</td>
+        <td>{{ row.turns || '–' }}</td>
+        <td>{{ row.toolCalls || '–' }}</td>
       </tr>
     } @empty {
       <tr>

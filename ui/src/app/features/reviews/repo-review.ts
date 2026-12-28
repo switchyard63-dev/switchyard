@@ -32,8 +32,8 @@ export class RepoReview {
     return changes?.files.length ? [changes] : null;
   });
   protected readonly summary = computed(() => {
-    const { n, added, removed } = totals(this.changes()?.files ?? []);
-    if (n) return `${n} ${n === 1 ? 'file' : 'files'} · +${added} −${removed}`;
+    const { count, added, removed } = totals(this.changes()?.files ?? []);
+    if (count) return `${count} ${count === 1 ? 'file' : 'files'} · +${added} −${removed}`;
     return this.repo().merged ? '' : 'no file changes';
   });
   protected readonly repoName = (): string => this.repo().name;

@@ -1,10 +1,10 @@
-@for (s of counts(); track s.k) {
-  @let words = s.n + ' ' + name(s.k).toLowerCase();
+@for (entry of counts(); track entry.status) {
+  @let words = entry.count + ' ' + name(entry.status).toLowerCase();
   @if (short()) {
-    <span [class]="'L ' + s.k" aria-hidden="true">{{ s.k }}{{ s.n }}</span
+    <span [class]="'L ' + entry.status" aria-hidden="true">{{ entry.status }}{{ entry.count }}</span
     ><span class="sr-only">{{ words }}</span
     >&ngsp;
   } @else {
-    <span [class]="'L ' + s.k">{{ words }}</span>&ngsp;
+    <span [class]="'L ' + entry.status">{{ words }}</span>&ngsp;
   }
 }

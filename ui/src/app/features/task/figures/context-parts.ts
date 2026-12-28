@@ -22,9 +22,11 @@ export function contextParts(items: readonly ChatItemDto[], used: number | undef
     part('Your messages', 'var(--context-user)', text('user')),
     part('Agent replies', 'var(--context-agent)', text('agent')),
     part('Thinking', 'var(--context-thought)', text('thought')),
-    part('Tool output', 'var(--context-tool)', (i) => (i.kind === 'tool' ? i.title.length + i.output.length : 0)),
-    part('File edits', 'var(--context-edit)', (i) =>
-      i.kind === 'tool' && i.diffs.length ? JSON.stringify(i.diffs).length : 0,
+    part('Tool output', 'var(--context-tool)', (item) =>
+      item.kind === 'tool' ? item.title.length + item.output.length : 0,
+    ),
+    part('File edits', 'var(--context-edit)', (item) =>
+      item.kind === 'tool' && item.diffs.length ? JSON.stringify(item.diffs).length : 0,
     ),
   ].filter((row) => row.values[0]);
   const estimate = rows.reduce((total, row) => total + (row.values[0] ?? 0), 0);

@@ -55,7 +55,7 @@ export class Stats {
   protected readonly history = computed(() => {
     const data = overTime(this.stats()?.samples ?? [], this.metric(), this.usage());
     if (!data) return null;
-    const top = Math.max(data.limit ?? 0, ...data.rows.map((r) => r.values[0] ?? 0));
+    const top = Math.max(data.limit ?? 0, ...data.rows.map((row) => row.values[0] ?? 0));
     const captions = [
       data.rows[0]?.name ?? '',
       data.format(top) + (data.limit ? ' (window)' : ''),
@@ -71,7 +71,7 @@ export class Stats {
   );
   protected readonly turnTimes = computed(() => timePerTurn(this.turns()));
   protected readonly longest = computed(
-    () => 'longest ' + duration(Math.max(0, ...this.turns().map((t) => t.endedAt - t.startedAt))),
+    () => 'longest ' + duration(Math.max(0, ...this.turns().map((turn) => turn.endedAt - turn.startedAt))),
   );
   protected readonly firstTurn = computed(() => `turn ${this.turns().slice(-30)[0]?.n ?? 1}`);
   protected readonly lastTurn = computed(() => `turn ${this.turns().at(-1)?.n ?? 1}`);

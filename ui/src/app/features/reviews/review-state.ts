@@ -3,20 +3,20 @@ import { TaskDto, TaskRepoDto } from '../../core/models/task';
 
 export type RepoState = 'Merged' | 'Pushed' | 'Not pushed' | 'No changes';
 
-export function repoState(r: TaskRepoDto): RepoState {
+export function repoState(repo: TaskRepoDto): RepoState {
   // The plugin also calls a repo merged when there was never anything to push.
-  if (r.merged) return r.pushed ? 'Merged' : 'No changes';
-  if (r.pushed) return 'Pushed';
-  return r.changed > 0 || r.ahead > 0 || r.uncommitted ? 'Not pushed' : 'No changes';
+  if (repo.merged) return repo.pushed ? 'Merged' : 'No changes';
+  if (repo.pushed) return 'Pushed';
+  return repo.changed > 0 || repo.ahead > 0 || repo.uncommitted ? 'Not pushed' : 'No changes';
 }
 
-export const allMerged = (t: TaskDto): boolean => t.repos.every((r) => r.merged);
+export const allMerged = (task: TaskDto): boolean => task.repos.every((repo) => repo.merged);
 /** Whether a merge request may be waiting: something was pushed and has not merged. */
-export const anyPushed = (t: TaskDto): boolean => t.repos.some((r) => r.pushed && !r.merged);
+export const anyPushed = (task: TaskDto): boolean => task.repos.some((repo) => repo.pushed && !repo.merged);
 
-export function taskState(t: TaskDto): 'Merged' | 'In review' | 'Not pushed' {
-  if (allMerged(t)) return 'Merged';
-  return t.repos.some((r) => r.pushed) ? 'In review' : 'Not pushed';
+export function taskState(task: TaskDto): 'Merged' | 'In review' | 'Not pushed' {
+  if (allMerged(task)) return 'Merged';
+  return task.repos.some((repo) => repo.pushed) ? 'In review' : 'Not pushed';
 }
 
 /** What a push or an update did to one repo. */

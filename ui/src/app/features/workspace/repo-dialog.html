@@ -13,19 +13,19 @@
         </div>
       </sy-field>
       <sy-field label="Name (optional)"><input syControl class="w" [formField]="repo.name" /></sy-field>
-      @if (pending(); as p) {
+      @if (pending(); as found) {
         <div class="rd-prep">
-          @if (p.added) {
+          @if (found.added) {
             <b role="alert"
-              >{{ p.added }} is already in this workspace, but it
-              {{ p.kind === 'not_git' ? 'is not a git repository' : 'has no commits' }} yet.</b
+              >{{ found.added }} is already in this workspace, but it
+              {{ found.kind === 'not_git' ? 'is not a git repository' : 'has no commits' }} yet.</b
             >
             <div class="mu">
               That is why tasks cannot start in it. Switchyard can
-              {{ p.kind === 'not_git' ? 'create the repository' : 'make the first commit' }} now and fix the repo,
+              {{ found.kind === 'not_git' ? 'create the repository' : 'make the first commit' }} now and fix the repo,
               without adding it twice.
             </div>
-          } @else if (p.kind === 'not_git') {
+          } @else if (found.kind === 'not_git') {
             <b role="alert">This folder is not a git repository yet.</b>
             <div class="mu">
               Switchyard needs git so each task can work on its own branch. It can create the repository here, on a
@@ -37,13 +37,13 @@
               A task branches from a commit, so there has to be a first one. Switchyard can make it now.
             </div>
           }
-          @if (p.files > 0) {
+          @if (found.files > 0) {
             <label class="rd-chk"
               ><input type="checkbox" [formField]="repo.includeFiles" />
               <span
-                >Put the {{ p.files }} {{ p.files === 1 ? 'file or folder' : 'files and folders' }} already here in the
-                first commit
-                @if (!p.hasGitignore) {
+                >Put the {{ found.files }} {{ found.files === 1 ? 'file or folder' : 'files and folders' }} already here
+                in the first commit
+                @if (!found.hasGitignore) {
                   <span class="mu">
                     (a starter .gitignore is added so node_modules, build output and .env stay out)</span
                   >

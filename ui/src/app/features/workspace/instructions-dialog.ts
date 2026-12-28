@@ -44,8 +44,8 @@ export class InstructionsDialog {
   );
   /** As it was when the dialog opened, then as saved from here. The plugin's own copy arrives separately and may lag, and a retry must not send it again. */
   private readonly saved = signal(this.opened);
-  protected readonly repos = form(signal<RepoSettings[]>(this.opened.map((repo) => ({ ...repo }))), (p) =>
-    applyEach(p, (repo) => {
+  protected readonly repos = form(signal<RepoSettings[]>(this.opened.map((repo) => ({ ...repo }))), (path) =>
+    applyEach(path, (repo) => {
       maxLength(repo.text, this.max, { message: `Keep it to ${this.max} characters.` });
       // Otherwise what is changed while saving would be lost when the dialog closes.
       readonly(repo.text, { when: ({ state }) => state.submitting() });
@@ -54,7 +54,7 @@ export class InstructionsDialog {
     }),
   );
   protected readonly current = signal(this.dialogs.instructionsRepo() ?? this.repos[0]?.id().value());
-  protected readonly shown = computed(() => [...this.repos].find((r) => r.id().value() === this.current()));
+  protected readonly shown = computed(() => [...this.repos].find((repo) => repo.id().value() === this.current()));
 
   /** What the repo on show can branch from. */
   private readonly reading = taskResource<ReplyOf<'repoBranches'> | null>({
@@ -65,7 +65,7 @@ export class InstructionsDialog {
   /** The base branch the repo had on opening stays first, so it can be chosen again, also while the others are not in. */
   protected readonly branches = computed(() => {
     const read = this.reading.value();
-    const first = this.opened.find((r) => r.id === this.current())?.base ?? '';
+    const first = this.opened.find((repo) => repo.id === this.current())?.base ?? '';
     return [...new Set([first, ...(read?.branches ?? [])])].map((id) => ({
       id,
       label: branchLabel(id, read?.onOrigin),
@@ -95,7 +95,7 @@ export class InstructionsDialog {
     const lines: string[] = [];
     const changed = this.changed();
     const keep = (at: number, part: Partial<RepoSettings>) =>
-      this.saved.update((all) => all.map((was, i) => (i === at ? { ...was, ...part } : was)));
+      this.saved.update((all) => all.map((was, index) => (index === at ? { ...was, ...part } : was)));
     for (const { id, name, text, base, at, changes } of changed) {
       try {
         if (changes.base) {
@@ -107,8 +107,8 @@ export class InstructionsDialog {
           keep(at, { text });
         }
         done.push(name);
-      } catch (e) {
-        lines.push(`Could not save ${name}: ${(e as Error).message}`);
+      } catch (error) {
+        lines.push(`Could not save ${name}: ${(error as Error).message}`);
       }
     }
     if (lines.length) {

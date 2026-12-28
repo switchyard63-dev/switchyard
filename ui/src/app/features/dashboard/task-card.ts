@@ -32,7 +32,7 @@ export class TaskCard {
     return status === 'completed' ? 'Done' : 'Running';
   }
 
-  protected repoText(r: TaskRepoDto): string {
-    return r.error ?? `${r.name}: ${r.changed} changed, ${r.ahead} ahead`;
+  protected repoText(repo: TaskRepoDto): string {
+    return repo.error ?? `${repo.name}: ${repo.changed} changed, ${repo.ahead} ahead`;
   }
 }

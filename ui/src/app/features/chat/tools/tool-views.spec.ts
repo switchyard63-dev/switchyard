@@ -128,7 +128,7 @@ describe('Tool calls', () => {
   describe('in Chips', () => {
     it('are counted by kind, and a chip lists its own steps', async () => {
       await show('chips', [read, thought, test, reply]);
-      expect(getAllByRole(page, 'button', { expanded: false }).map((b) => b.textContent?.trim())).toEqual([
+      expect(getAllByRole(page, 'button', { expanded: false }).map((button) => button.textContent?.trim())).toEqual([
         '◔ Read 1',
         '▶ Ran 1',
         '… Thinking 1',
@@ -136,7 +136,7 @@ describe('Tool calls', () => {
       expect(steps()).toHaveLength(0);
       await press('Ran 1');
       expect(isOpen('Ran 1')).toBe(true);
-      expect(steps().map((s) => s.textContent)).toEqual([expect.stringContaining('npm test')]);
+      expect(steps().map((step) => step.textContent)).toEqual([expect.stringContaining('npm test')]);
       await press('Thinking 1');
       expect(isOpen('Ran 1')).toBe(false);
       expect(steps()).toHaveLength(0);
@@ -158,7 +158,10 @@ describe('Tool calls', () => {
         await show(view, [read, { ...test, output: '', status: 'pending', permission }], 'WAITING');
         const question = getByRole(page, 'group', { name: 'Question from Claude Code' });
         expect(question.textContent).toContain('Claude Code wants to run this.');
-        expect(getAllByRole(question, 'button').map((b) => b.textContent?.trim())).toEqual(['Allow once', 'Deny']);
+        expect(getAllByRole(question, 'button').map((button) => button.textContent?.trim())).toEqual([
+          'Allow once',
+          'Deny',
+        ]);
       },
     );
 

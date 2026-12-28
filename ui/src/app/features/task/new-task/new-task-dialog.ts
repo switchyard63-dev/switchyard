@@ -39,9 +39,9 @@ export class NewTaskDialog {
     try {
       const { taskId } = await this.bridge.call('createTask', { ...this.task.request(), start: true });
       this.shell().close();
-      if (this.app.state()?.tasks.some((t) => t.id === taskId)) this.navigation.openTask(taskId);
-    } catch (e) {
-      return this.failed(e);
+      if (this.app.state()?.tasks.some((task) => task.id === taskId)) this.navigation.openTask(taskId);
+    } catch (error) {
+      return this.failed(error);
     }
   };
 }

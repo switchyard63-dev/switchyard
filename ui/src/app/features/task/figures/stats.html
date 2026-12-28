@@ -1,5 +1,5 @@
-@if (stats(); as s) {
-  @let u = usage();
+@if (stats(); as shown) {
+  @let spent = usage();
   <ul class="tiles" aria-label="Totals">
     <li>
       <b>{{ time().working | duration }}</b>&ngsp;<span>agent working</span>
@@ -11,26 +11,26 @@
       <b>{{ turnCount() }}</b>&ngsp;<span>turns</span>
     </li>
     <li>
-      <b>{{ s.toolCalls }}</b>&ngsp;<span>tool calls · {{ tools().time | duration }}</span>
+      <b>{{ shown.toolCalls }}</b>&ngsp;<span>tool calls · {{ tools().time | duration }}</span>
     </li>
     <li>
-      <b>{{ u?.totalTokens ? (u!.totalTokens! | tokens) : '–' }}</b>&ngsp;<span
-        >tokens{{ u?.totalTokens ? '' : ' (not reported)' }}</span
+      <b>{{ spent?.totalTokens ? (spent!.totalTokens! | tokens) : '–' }}</b>&ngsp;<span
+        >tokens{{ spent?.totalTokens ? '' : ' (not reported)' }}</span
       >
     </li>
     <li>
-      <b>{{ u?.cost !== undefined ? (u!.cost! | money: u!.currency) : '–' }}</b>&ngsp;<span
-        >cost{{ u?.cost !== undefined ? '' : ' (not reported)' }}</span
+      <b>{{ spent?.cost !== undefined ? (spent!.cost! | money: spent!.currency) : '–' }}</b>&ngsp;<span
+        >cost{{ spent?.cost !== undefined ? '' : ' (not reported)' }}</span
       >
     </li>
   </ul>
   <div class="mu small">Task open for {{ task().createdAt | elapsed: now() }}</div>
 
   <h2>Context</h2>
-  @if (u?.contextSize) {
+  @if (spent?.contextSize) {
     <div class="total">
-      <b>{{ u!.contextUsed !== undefined ? (u!.contextUsed | tokens) : '?' }}</b> of
-      {{ u!.contextSize! | tokens }} tokens
+      <b>{{ spent!.contextUsed !== undefined ? (spent!.contextUsed | tokens) : '?' }}</b> of
+      {{ spent!.contextSize! | tokens }} tokens
       @if (percent() !== null) {
         <span class="mu">({{ percent() }}%)</span>
       }
@@ -53,8 +53,8 @@
       (valueChange)="metric.set($event)"
     />
   </div>
-  @if (history(); as h) {
-    <sy-chart [label]="h.label" kind="line" [data]="h.data" [captions]="h.captions" />
+  @if (history(); as historyChart) {
+    <sy-chart [label]="historyChart.label" kind="line" [data]="historyChart.data" [captions]="historyChart.captions" />
   } @else {
     <div class="note">{{ noHistory() }}</div>
   }
@@ -83,11 +83,11 @@
         </tr>
       </thead>
       <tbody>
-        @for (k of tools().kinds; track k.kind) {
+        @for (tally of tools().kinds; track tally.kind) {
           <tr>
-            <th scope="row">{{ k.kind }}</th>
+            <th scope="row">{{ tally.kind }}</th>
             <td>
-              <span class="track"><i [style.width.%]="k.percent"></i></span><b>{{ k.count }}</b>
+              <span class="track"><i [style.width.%]="tally.percent"></i></span><b>{{ tally.count }}</b>
             </td>
           </tr>
         }
@@ -99,9 +99,9 @@
   @if (tools().slowest.length) {
     <h3>Slowest</h3>
     <ul>
-      @for (t of tools().slowest; track t.id) {
+      @for (timing of tools().slowest; track timing.id) {
         <li class="slow">
-          <span class="mono" [title]="t.title">{{ t.title }}</span>&ngsp;<b>{{ t.ms | duration }}</b>
+          <span class="mono" [title]="timing.title">{{ timing.title }}</span>&ngsp;<b>{{ timing.ms | duration }}</b>
         </li>
       }
     </ul>

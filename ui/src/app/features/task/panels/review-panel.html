@@ -1,12 +1,16 @@
 @if (comments().length) {
   <ul aria-label="Comments">
-    @for (c of comments(); track c.id) {
+    @for (comment of comments(); track comment.id) {
       <li class="cm">
-        <span class="mono mu">{{ place(c) }}</span><span>{{ c.text }}</span>
-        @if (c.sent) {
+        <span class="mono mu">{{ place(comment) }}</span><span>{{ comment.text }}</span>
+        @if (comment.sent) {
           <span class="ok">sent</span>
         } @else {
-          <button class="ghost" [attr.aria-label]="'Remove the comment on ' + place(c)" (click)="removed.emit(c.id)">
+          <button
+            class="ghost"
+            [attr.aria-label]="'Remove the comment on ' + place(comment)"
+            (click)="removed.emit(comment.id)"
+          >
             Remove
           </button>
         }

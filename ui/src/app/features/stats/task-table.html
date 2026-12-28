@@ -12,25 +12,25 @@
     </tr>
   </thead>
   <tbody>
-    @for (r of rows(); track r.task.id) {
-      @let t = r.task;
-      @let u = r.usage;
+    @for (row of rows(); track row.task.id) {
+      @let task = row.task;
+      @let usage = row.usage;
       <tr class="opens">
         <th scope="row">
-          <button class="cover" (click)="navigation.openTask(t.id)">
-            <b>{{ t.ticket }}</b>&ngsp;<span>{{ t.title }}</span>
+          <button class="cover" (click)="navigation.openTask(task.id)">
+            <b>{{ task.ticket }}</b>&ngsp;<span>{{ task.title }}</span>
           </button>
         </th>
         <td>
-          <sy-dot class="dot" [style.background]="statuses.dot(t) | statusColour" />
-          {{ statuses.label(t) }}
+          <sy-dot class="dot" [style.background]="statuses.dot(task) | statusColour" />
+          {{ statuses.label(task) }}
         </td>
-        <td>{{ t.agentLabel.replace(' CLI', '') }}</td>
-        <td>{{ t.createdAt | elapsed: t.doneAt || now() }}</td>
-        <td>{{ u?.workingMs ? (u!.workingMs | duration) : '–' }}</td>
-        <td>{{ u?.turns || '–' }}</td>
-        <td>{{ u?.totalTokens ? (u!.totalTokens | tokens) : '–' }}</td>
-        <td>{{ u?.cost !== undefined ? (u!.cost! | money) : '–' }}</td>
+        <td>{{ task.agentLabel.replace(' CLI', '') }}</td>
+        <td>{{ task.createdAt | elapsed: task.doneAt || now() }}</td>
+        <td>{{ usage?.workingMs ? (usage!.workingMs | duration) : '–' }}</td>
+        <td>{{ usage?.turns || '–' }}</td>
+        <td>{{ usage?.totalTokens ? (usage!.totalTokens | tokens) : '–' }}</td>
+        <td>{{ usage?.cost !== undefined ? (usage!.cost! | money) : '–' }}</td>
       </tr>
     } @empty {
       <tr>

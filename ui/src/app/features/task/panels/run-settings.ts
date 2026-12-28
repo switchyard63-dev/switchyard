@@ -33,7 +33,7 @@ export class RunSettings {
   private readonly looked = new Set<string>();
 
   saved(repoId: string): RunCommands {
-    const repo = this.app.workspace()?.repos.find((r) => r.id === repoId);
+    const repo = this.app.workspace()?.repos.find((repo) => repo.id === repoId);
     return {
       setup: repo?.setupCommand.trim() ?? '',
       command: repo?.runCommand.trim() ?? '',
@@ -56,12 +56,13 @@ export class RunSettings {
       source: () => this.saved(repoId),
       computation: (saved, before) => {
         const now = { ...saved };
-        for (const f of FIELDS) if (before && before.value[f] !== before.source[f]) now[f] = before.value[f];
+        for (const field of FIELDS)
+          if (before && before.value[field] !== before.source[field]) now[field] = before.value[field];
         return now;
       },
-      equal: (a, b) => FIELDS.every((f) => a[f] === b[f]),
+      equal: (first, second) => FIELDS.every((field) => first[field] === second[field]),
     });
-    return form(commands, (p) => webAddress(p.url), { injector: this.injector });
+    return form(commands, (path) => webAddress(path.url), { injector: this.injector });
   }
 
   private current(repoId: string): RunCommands {
@@ -71,7 +72,7 @@ export class RunSettings {
   isUnsaved(repoId: string): boolean {
     const saved = this.saved(repoId);
     const now = this.current(repoId);
-    return FIELDS.some((f) => now[f].trim() !== saved[f]);
+    return FIELDS.some((field) => now[field].trim() !== saved[field]);
   }
 
   /** The file the commands were filled in from, if they were. */
@@ -86,8 +87,8 @@ export class RunSettings {
 
   /** The repo that Run in the header is about: the primary one if it has a command, otherwise the first that does. */
   mainRepo(task: TaskDto): TaskRepoDto | null {
-    const able = task.repos.filter((r) => this.canRun(r));
-    return able.find((r) => r.isPrimary) ?? able.at(0) ?? null;
+    const able = task.repos.filter((repo) => this.canRun(repo));
+    return able.find((repo) => repo.isPrimary) ?? able.at(0) ?? null;
   }
 
   /** Rejects when it could not be saved. What was typed stays. */
@@ -120,7 +121,7 @@ export class RunSettings {
 
   /** The same from where the form is not on screen, so a failure is shown as a message. */
   startFromAfar(taskId: string, repoId: string): void {
-    this.start(taskId, repoId).catch((e: unknown) => this.notifications.error((e as Error).message));
+    this.start(taskId, repoId).catch((error: unknown) => this.notifications.error((error as Error).message));
   }
 
   restart(taskId: string, repoId: string): void {

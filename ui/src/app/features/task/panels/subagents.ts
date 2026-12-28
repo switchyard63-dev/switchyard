@@ -21,21 +21,21 @@ export class Subagents {
   protected readonly agents = computed(() => {
     const items = this.chat()?.items ?? [];
     return items
-      .filter((i) => i.kind === 'tool' && i.subagent)
+      .filter((item) => item.kind === 'tool' && item.subagent)
       .map((item) => {
-        const kids = items.filter((k) => k.parentId === item.id);
+        const kids = items.filter((call) => call.parentId === item.id);
         const state = item.status === 'failed' ? 'failed' : item.status === 'completed' ? 'done' : 'running';
         const end = item.doneAt ?? (state === 'running' ? this.now() : (item.startedAt ?? 0));
         return { item, kids, state, ms: Math.max(0, end - (item.startedAt ?? end)) };
       });
   });
-  protected readonly active = computed(() => this.agents().filter((a) => a.state === 'running'));
+  protected readonly active = computed(() => this.agents().filter((agent) => agent.state === 'running'));
   /** Newest first, so what just ended sits at the top of the list. */
   protected readonly finished = computed(() =>
     this.agents()
-      .filter((a) => a.state !== 'running')
+      .filter((agent) => agent.state !== 'running')
       .reverse(),
   );
-  protected readonly running = computed(() => this.agents().filter((a) => a.state === 'running').length);
-  protected readonly inner = computed(() => this.agents().reduce((n, a) => n + a.kids.length, 0));
+  protected readonly running = computed(() => this.agents().filter((agent) => agent.state === 'running').length);
+  protected readonly inner = computed(() => this.agents().reduce((total, agent) => total + agent.kids.length, 0));
 }

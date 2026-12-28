@@ -49,8 +49,8 @@ describe('Changes', () => {
   }
   const opensOrShuts = () =>
     getAllByRole(page, 'button')
-      .filter((b) => b.hasAttribute('aria-expanded'))
-      .map((b) => b.textContent?.replace(/[›●]|\s+/g, ' ').trim());
+      .filter((button) => button.hasAttribute('aria-expanded'))
+      .map((button) => button.textContent?.replace(/[›●]|\s+/g, ' ').trim());
 
   it.each<[string, string[]]>([
     ['List', ['web 4 files +15 -8', 'api 1 file +3 -0']],
@@ -122,7 +122,7 @@ describe('Changes', () => {
   it('keeps only the files that match, and says when none do', async () => {
     await show();
     await filter('order');
-    expect(opensOrShuts()?.filter((t) => /^(web|api)/.test(t ?? ''))).toEqual([
+    expect(opensOrShuts()?.filter((label) => /^(web|api)/.test(label ?? ''))).toEqual([
       'web 2 files +13 -1',
       'api 1 file +3 -0',
     ]);

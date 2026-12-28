@@ -58,18 +58,18 @@ export class Chat implements OnChanges {
     void this.chats.start(this.task().id, fresh); // shows its own error
   }
 
-  protected over(e: DragEvent): void {
-    if (!e.dataTransfer?.types.includes('Files')) return;
-    e.preventDefault();
+  protected over(event: DragEvent): void {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
     this.dragging.set(true);
   }
-  protected leave(e: DragEvent): void {
-    const chat = e.currentTarget as HTMLElement;
-    if (!e.relatedTarget || !chat.contains(e.relatedTarget as Node)) this.dragging.set(false);
+  protected leave(event: DragEvent): void {
+    const chat = event.currentTarget as HTMLElement;
+    if (!event.relatedTarget || !chat.contains(event.relatedTarget as Node)) this.dragging.set(false);
   }
-  protected drop(e: DragEvent): void {
-    e.preventDefault();
+  protected drop(event: DragEvent): void {
+    event.preventDefault();
     this.dragging.set(false);
-    this.attachments.add(this.task().id, [...(e.dataTransfer?.files ?? [])]);
+    this.attachments.add(this.task().id, [...(event.dataTransfer?.files ?? [])]);
   }
 }

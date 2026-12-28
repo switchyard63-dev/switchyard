@@ -46,11 +46,11 @@ export class RepoDialog {
   ];
   protected readonly repo = form(
     signal<NewRepo>({ mode: 'add', path: '', name: '', includeFiles: true, projectName: '', parent: '' }),
-    (p) => {
+    (path) => {
       // Otherwise the answer about one folder could arrive with another one in the box.
-      readonly(p.path, { when: ({ state }) => state.submitting() });
-      applyWhen(p, isMode('add'), (existing) => filledIn(existing.path, 'Choose the folder to add.'));
-      applyWhen(p, isMode('new'), (project) => {
+      readonly(path.path, { when: ({ state }) => state.submitting() });
+      applyWhen(path, isMode('add'), (existing) => filledIn(existing.path, 'Choose the folder to add.'));
+      applyWhen(path, isMode('new'), (project) => {
         filledIn(project.projectName, 'Give the project a name.');
         pattern(project.projectName, /^[^\\/:*?"<>|]*$/, {
           message: 'A project name cannot contain \\ / : * ? " < > |',
@@ -78,15 +78,15 @@ export class RepoDialog {
   protected readonly goLabel = computed(() => {
     if (this.repo().submitting()) return 'Working…';
     if (this.repo.mode().value() === 'new') return 'Create project';
-    const p = this.pending();
-    if (!p) return 'Add';
-    const act = p.kind === 'not_git' ? 'Create repository' : 'Make first commit';
-    return p.added ? act : act + ' and add';
+    const found = this.pending();
+    if (!found) return 'Add';
+    const act = found.kind === 'not_git' ? 'Create repository' : 'Make first commit';
+    return found.added ? act : act + ' and add';
   });
 
   protected async browse(folder: FieldTree<string>): Promise<void> {
-    const r = await this.requests.run('pickFolder', {});
-    if (r) folder().value.set(r.path);
+    const picked = await this.requests.run('pickFolder', {});
+    if (picked) folder().value.set(picked.path);
   }
 
   protected readonly add = async (): Promise<SendResult> => {
@@ -109,12 +109,12 @@ export class RepoDialog {
           return;
         }
       }
-      const p = this.pending();
-      const includeFiles = !!p && p.files > 0 && this.repo.includeFiles().value();
-      await this.bridge.call('addRepo', { workspaceId, path: path.trim(), name, prepare: !!p, includeFiles });
+      const found = this.pending();
+      const includeFiles = !!found && found.files > 0 && this.repo.includeFiles().value();
+      await this.bridge.call('addRepo', { workspaceId, path: path.trim(), name, prepare: !!found, includeFiles });
       this.shell().close();
-    } catch (e) {
-      return this.failed(e);
+    } catch (error) {
+      return this.failed(error);
     }
   };
 }

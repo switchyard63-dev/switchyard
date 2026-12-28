@@ -35,7 +35,7 @@ describe('The commands in Settings', () => {
   const said = () =>
     TestBed.inject(Notifications)
       .messages()
-      .map((m) => m.text);
+      .map((message) => message.text);
   async function write(label: string, text: string): Promise<void> {
     field(label).value = text;
     field(label).dispatchEvent(new Event('input'));
@@ -87,7 +87,7 @@ describe('The commands in Settings', () => {
     await save(copilot);
     expect(problemOf(copilot)).toBe('The settings file is locked');
     await save(chat);
-    expect(getAllByRole(field(chat).form!, 'alert').map((e) => e.textContent?.trim())).toEqual([
+    expect(getAllByRole(field(chat).form!, 'alert').map((alert) => alert.textContent?.trim())).toEqual([
       'The settings file is locked',
     ]);
     expect(said()).toEqual([]);

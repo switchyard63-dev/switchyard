@@ -6,24 +6,24 @@
     </div>
     <div class="ins-body">
       <div class="ins-list">
-        @for (r of repos; track r.id().value()) {
+        @for (repo of repos; track repo.id().value()) {
           <button
             type="button"
-            [attr.aria-current]="current() === r.id().value() || null"
-            (click)="current.set(r.id().value())"
+            [attr.aria-current]="current() === repo.id().value() || null"
+            (click)="current.set(repo.id().value())"
           >
-            {{ r.name().value() }}
-            @if (r.text().value().trim()) {
+            {{ repo.name().value() }}
+            @if (repo.text().value().trim()) {
               <i class="ins-dot"></i>
             }
           </button>
         }
       </div>
       <div class="ins-edit">
-        @if (shown(); as r) {
+        @if (shown(); as repo) {
           <sy-field
-            [label]="r.name().value()"
-            [hint]="r.text().value().length + ' / ' + max + '. Stored on this computer only, not added to the repo.'"
+            [label]="repo.name().value()"
+            [hint]="repo.text().value().length + ' / ' + max + '. Stored on this computer only, not added to the repo.'"
           >
             <!-- eslint-disable @angular-eslint/template/no-autofocus -->
             <textarea
@@ -31,13 +31,13 @@
               autofocus
               class="w"
               rows="10"
-              [formField]="r.text"
+              [formField]="repo.text"
               placeholder="One rule per line, for example:&#10;Use the Result pattern for errors, never throw.&#10;Controllers stay thin; logic goes in services.&#10;Every endpoint needs a test."
             ></textarea
             ><!-- eslint-enable @angular-eslint/template/no-autofocus -->
           </sy-field>
           <sy-field label="Base branch" hint="New tasks start from it. Tasks you already have keep theirs.">
-            <select syControl class="w" [formField]="r.base">
+            <select syControl class="w" [formField]="repo.base">
               @for (branch of branches(); track branch.id) {
                 <option [value]="branch.id">{{ branch.label }}</option>
               }

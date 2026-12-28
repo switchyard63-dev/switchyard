@@ -9,7 +9,7 @@ import { NotLoaded } from '../../../shared/ui/not-loaded';
 import { AgentDocDto, AttachmentDto } from '../../../core/models/documents';
 import { TaskDto } from '../../../core/models/task';
 
-type Doc = AgentDocDto | (AttachmentDto & { source: 'you'; repoId?: undefined });
+type TaskDocument = AgentDocDto | (AttachmentDto & { source: 'you'; repoId?: undefined });
 
 /** Everything sent in this Task's chat, newest first, with ways to open it. */
 @Component({
@@ -23,14 +23,14 @@ export class Documents {
   private readonly requests = inject(Requests);
   private readonly taskId = computed(() => this.task().id);
   private readonly refreshes = this.requests.repeating();
-  protected readonly files = taskResource<Doc[]>({ id: this.taskId, empty: [], load: (id) => this.load(id) });
-  protected readonly docs = this.files.value;
+  protected readonly files = taskResource<TaskDocument[]>({ id: this.taskId, empty: [], load: (id) => this.load(id) });
+  protected readonly documents = this.files.value;
   /** Pictures by file. Emptied when the Task changes, so that none of another Task's stands in for one of the same name. */
   protected readonly thumbs = linkedSignal<string, Record<string, string>>({
     source: this.taskId,
     computation: () => ({}),
   });
-  protected readonly now = inject(Clock).forAges(() => this.docs().length > 0);
+  protected readonly now = inject(Clock).forAges(() => this.documents().length > 0);
 
   constructor() {
     const news = inject(TaskNews);
@@ -42,32 +42,32 @@ export class Documents {
   }
 
   /** The files of both, or of one when the other's cannot be read. */
-  private async load(taskId: string): Promise<Doc[] | undefined> {
+  private async load(taskId: string): Promise<TaskDocument[] | undefined> {
     const [mine, theirs] = await Promise.all([
       this.refreshes.run('attachments', { taskId }),
       this.refreshes.run('agentDocs', { taskId }),
     ]);
     if (!mine && !theirs) return undefined;
-    const docs = [...(mine ?? []).map((d) => ({ ...d, source: 'you' as const })), ...(theirs ?? [])].sort(
+    const documents = [...(mine ?? []).map((entry) => ({ ...entry, source: 'you' as const })), ...(theirs ?? [])].sort(
       (a, b) => b.createdAt - a.createdAt,
     );
-    void this.loadPictures(taskId, docs); // shows its own errors
-    return docs;
+    void this.loadPictures(taskId, documents); // shows its own errors
+    return documents;
   }
 
   /** One at a time, and no more once another Task is on screen. */
-  private async loadPictures(taskId: string, docs: readonly Doc[]): Promise<void> {
-    for (const d of docs) {
+  private async loadPictures(taskId: string, documents: readonly TaskDocument[]): Promise<void> {
+    for (const entry of documents) {
       if (this.taskId() !== taskId) return;
-      if (d.source !== 'you' || d.kind !== 'image' || this.thumbs()[d.file]) continue;
-      const url = await this.refreshes.run('attachmentData', { taskId, name: d.name, file: d.file });
-      if (url && this.taskId() === taskId) this.thumbs.update((all) => ({ ...all, [d.file]: url }));
+      if (entry.source !== 'you' || entry.kind !== 'image' || this.thumbs()[entry.file]) continue;
+      const url = await this.refreshes.run('attachmentData', { taskId, name: entry.name, file: entry.file });
+      if (url && this.taskId() === taskId) this.thumbs.update((all) => ({ ...all, [entry.file]: url }));
     }
   }
 
-  protected open(d: Doc, mode: 'ide' | 'system' | 'folder') {
-    if (d.source === 'agent')
-      this.requests.tell('fileOpen', { taskId: this.task().id, repoId: d.repoId, path: d.path, mode });
-    else this.requests.tell('attachmentOpen', { taskId: this.task().id, file: d.file, mode });
+  protected open(entry: TaskDocument, mode: 'ide' | 'system' | 'folder') {
+    if (entry.source === 'agent')
+      this.requests.tell('fileOpen', { taskId: this.task().id, repoId: entry.repoId, path: entry.path, mode });
+    else this.requests.tell('attachmentOpen', { taskId: this.task().id, file: entry.file, mode });
   }
 }

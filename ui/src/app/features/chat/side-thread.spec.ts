@@ -116,7 +116,7 @@ describe('Side threads', () => {
 
   it('keep what is typed with its Task, also when the question is refused after switching', async () => {
     await show();
-    let refuse: (e: Error) => void = () => {};
+    let refuse: (error: Error) => void = () => {};
     bridge.answer('sideAsk', () => new Promise((_, fail) => (refuse = fail)));
     await openOn(0);
     await type(question('I changed the form'), 'why?');
@@ -139,7 +139,7 @@ describe('Side threads', () => {
 
   it('do not put a refused question over what was typed since', async () => {
     await show();
-    let refuse: (e: Error) => void = () => {};
+    let refuse: (error: Error) => void = () => {};
     bridge.answer('sideAsk', () => new Promise((_, fail) => (refuse = fail)));
     await openOn(0);
     await ask(question('I changed the form'), 'why?');

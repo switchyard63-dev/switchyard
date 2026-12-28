@@ -19,8 +19,8 @@
   </div>
   @if (active().length) {
     <div class="sa-sec">Running</div>
-    @for (a of active(); track a.item.id) {
-      <ng-container *ngTemplateOutlet="card; context: { a: a }" />
+    @for (agent of active(); track agent.item.id) {
+      <ng-container *ngTemplateOutlet="card; context: { agent: agent }" />
     }
   } @else {
     <div class="sa-note">Nothing is running right now.</div>
@@ -29,57 +29,59 @@
     <div class="sa-sec">
       Finished <span class="mu">{{ finished().length }}</span>
     </div>
-    @for (a of finished(); track a.item.id) {
-      <ng-container *ngTemplateOutlet="card; context: { a: a }" />
+    @for (agent of finished(); track agent.item.id) {
+      <ng-container *ngTemplateOutlet="card; context: { agent: agent }" />
     }
   }
-  <ng-template #card let-a="a">
-    <div class="sa" [class.open]="open() === a.item.id">
+  <ng-template #card let-agent="agent">
+    <div class="sa" [class.open]="open() === agent.item.id">
       <button
         class="sa-h"
-        [attr.aria-expanded]="open() === a.item.id"
-        (click)="open.set(open() === a.item.id ? null : a.item.id)"
+        [attr.aria-expanded]="open() === agent.item.id"
+        (click)="open.set(open() === agent.item.id ? null : agent.item.id)"
       >
         <i
           class="sa-dot"
-          [class.run]="a.state === 'running'"
-          [class.bad]="a.state === 'failed'"
-          [class.old]="a.state === 'done'"
+          [class.run]="agent.state === 'running'"
+          [class.bad]="agent.state === 'failed'"
+          [class.old]="agent.state === 'done'"
         ></i>
-        @if (a.state === 'failed') {
+        @if (agent.state === 'failed') {
           <span class="bad">Failed</span>
         }
-        <span class="sa-t">{{ a.item.desc || a.item.title || 'Sub-agent' }}</span>
-        @if (a.item.agentType) {
-          <span class="sa-ty">{{ a.item.agentType }}</span>
+        <span class="sa-t">{{ agent.item.desc || agent.item.title || 'Sub-agent' }}</span>
+        @if (agent.item.agentType) {
+          <span class="sa-ty">{{ agent.item.agentType }}</span>
         }
-        <span class="sa-m">{{ a.kids.length }} calls · {{ a.ms | duration }}</span>
+        <span class="sa-m">{{ agent.kids.length }} calls · {{ agent.ms | duration }}</span>
       </button>
-      @if (open() === a.item.id) {
+      @if (open() === agent.item.id) {
         <div class="sa-b">
-          @if (a.item.text) {
+          @if (agent.item.text) {
             <div class="sa-l">Asked to</div>
-            <div class="sa-p">{{ a.item.text }}</div>
+            <div class="sa-p">{{ agent.item.text }}</div>
           }
-          @if (a.kids.length) {
+          @if (agent.kids.length) {
             <div class="sa-l">Tool calls</div>
-            @for (k of a.kids; track k.id) {
+            @for (call of agent.kids; track call.id) {
               <div class="sa-k">
                 <i
                   class="sa-dot s"
-                  [class.run]="k.status === 'in_progress' || k.status === 'pending'"
-                  [class.bad]="k.status === 'failed'"
+                  [class.run]="call.status === 'in_progress' || call.status === 'pending'"
+                  [class.bad]="call.status === 'failed'"
                 ></i>
-                @if (k.status === 'failed') {
+                @if (call.status === 'failed') {
                   <span class="bad">Failed</span>
                 }
-                <span class="mu">{{ k.toolKind }}</span><span class="sa-kt" [title]="k.title">{{ k.title }}</span>
+                <span class="mu">{{ call.toolKind }}</span><span class="sa-kt" [title]="call.title">{{
+                  call.title
+                }}</span>
               </div>
             }
           }
-          @if (a.item.output) {
+          @if (agent.item.output) {
             <div class="sa-l">Handed back</div>
-            <div class="sa-p">{{ a.item.output }}</div>
+            <div class="sa-p">{{ agent.item.output }}</div>
           }
         </div>
       }

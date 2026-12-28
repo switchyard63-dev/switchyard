@@ -32,8 +32,8 @@ describe('Running a Task', () => {
       .answer('stopRun', null)
       .answer('openRunUrl', null)
       .answer('setRepoRun', ({ repoId, command = '', setup = '', url = '' }) => {
-        repos = repos.map((r) =>
-          r.id === repoId ? { ...r, runCommand: command, setupCommand: setup, runUrl: url } : r,
+        repos = repos.map((repo) =>
+          repo.id === repoId ? { ...repo, runCommand: command, setupCommand: setup, runUrl: url } : repo,
         );
         bridge.send('state', state());
         return state();
@@ -104,8 +104,8 @@ describe('Running a Task', () => {
     await openTab(/^Run/);
     await press('Start all');
     await press('Stop all');
-    expect(bridge.callsTo('runRepo').map((c) => c.repoId)).toEqual(['web']);
-    expect(bridge.callsTo('stopRun').map((c) => c.repoId)).toEqual(['api']);
+    expect(bridge.callsTo('runRepo').map((call) => call.repoId)).toEqual(['web']);
+    expect(bridge.callsTo('stopRun').map((call) => call.repoId)).toEqual(['api']);
   });
 
   it('runs the set up commands again when asked', async () => {
@@ -246,7 +246,7 @@ describe('Running a Task', () => {
     await show([saved()], [aTaskRepo({ merged: true })]);
     await openTab('Run');
     const panel = getByRole(page, 'tabpanel');
-    expect(getAllByRole(panel, 'heading').map((h) => h.textContent)).toEqual(['Run', 'web']);
+    expect(getAllByRole(panel, 'heading').map((heading) => heading.textContent)).toEqual(['Run', 'web']);
     expect(within(panel).queryByRole('textbox')).toBeNull();
     expect(getByText(panel, 'merged')).toBeTruthy();
     expect(bridge.callsTo('detectRun')).toEqual([]);

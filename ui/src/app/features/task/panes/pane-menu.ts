@@ -26,10 +26,10 @@ export class PaneMenu {
 
   private readonly full = computed(() => this.layout.paneCount() >= MAX_PANES);
   private readonly others = computed(() =>
-    this.layout.tasksNotShown().map((t) => ({ id: t.id, label: `${t.ticket} ${t.title}` })),
+    this.layout.tasksNotShown().map((task) => ({ id: task.id, label: `${task.ticket} ${task.title}` })),
   );
   protected readonly entries = computed<MenuEntry[]>(() => [
-    ...SPLITS.map((s) => ({ ...s, options: this.others(), disabled: this.full() || !this.others().length })),
+    ...SPLITS.map((split) => ({ ...split, options: this.others(), disabled: this.full() || !this.others().length })),
     { id: 'close', label: 'Close' },
   ]);
   protected readonly note = computed(() => {
@@ -39,7 +39,7 @@ export class PaneMenu {
 
   protected run({ id, option }: MenuChoice): void {
     const pane = this.task().id;
-    const side = SPLITS.find((s) => s.id === id)?.id;
+    const side = SPLITS.find((split) => split.id === id)?.id;
     if (side && option !== undefined) this.commands.split(pane, side, option);
     else if (id === 'close') this.commands.close(pane);
   }

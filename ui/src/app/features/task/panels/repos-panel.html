@@ -1,50 +1,50 @@
-@for (r of task().repos; track r.repoId) {
+@for (repo of task().repos; track repo.repoId) {
   <section class="rc">
     <header class="rc-h">
-      <h2>{{ r.name }}</h2>
-      @if (r.isPrimary) {
+      <h2>{{ repo.name }}</h2>
+      @if (repo.isPrimary) {
         <sy-badge>primary</sy-badge>
       }
       <span class="sp"></span>
       <button
         class="ghost"
         title="Show this task's worktree folder in your file manager"
-        (click)="openFolder(r.repoId, 'worktree')"
+        (click)="openFolder(repo.repoId, 'worktree')"
       >
         Open folder
       </button>
       <button
         class="ghost"
         title="Show the original repo folder in your file manager"
-        (click)="openFolder(r.repoId, 'repo')"
+        (click)="openFolder(repo.repoId, 'repo')"
       >
         Repo
       </button>
-      <button class="ghost" title="Standing instructions for this repo" (click)="dialogs.openInstructions(r.repoId)">
-        {{ instructed().has(r.repoId) ? 'Instructions ●' : 'Instructions' }}
+      <button class="ghost" title="Standing instructions for this repo" (click)="dialogs.openInstructions(repo.repoId)">
+        {{ instructed().has(repo.repoId) ? 'Instructions ●' : 'Instructions' }}
       </button>
     </header>
     <dl>
       <div class="kv">
         <dt class="k">Base</dt>
-        <dd class="v">{{ r.baseBranch }}</dd>
+        <dd class="v">{{ repo.baseBranch }}</dd>
       </div>
-      @if (r.merged) {
+      @if (repo.merged) {
         <div class="kv">
           <dt class="k">Status</dt>
           <dd class="v ok">merged</dd>
         </div>
-      } @else if (r.error) {
+      } @else if (repo.error) {
         <div class="kv">
           <dt class="k">Status</dt>
-          <dd class="v bad">{{ r.error }}</dd>
+          <dd class="v bad">{{ repo.error }}</dd>
         </div>
       } @else {
         <div class="kv">
           <dt class="k">Changes</dt>
           <dd class="v">
-            {{ r.changed }} {{ r.changed === 1 ? 'file' : 'files' }} · {{ r.ahead }} ahead{{
-              r.uncommitted ? ' · uncommitted' : ''
+            {{ repo.changed }} {{ repo.changed === 1 ? 'file' : 'files' }} · {{ repo.ahead }} ahead{{
+              repo.uncommitted ? ' · uncommitted' : ''
             }}
           </dd>
         </div>
@@ -52,16 +52,16 @@
     </dl>
   </section>
 }
-@for (r of task().readOnlyRepos; track r.repoId) {
+@for (repo of task().readOnlyRepos; track repo.repoId) {
   <section class="rc">
     <header class="rc-h">
-      <h2>{{ r.name }}</h2>
+      <h2>{{ repo.name }}</h2>
       <sy-badge>read-only</sy-badge>
     </header>
     <dl>
       <div class="kv">
         <dt class="k">Reading</dt>
-        <dd class="v">{{ r.branch ? 'Branch ' + r.branch : 'Current folder' }}</dd>
+        <dd class="v">{{ repo.branch ? 'Branch ' + repo.branch : 'Current folder' }}</dd>
       </div>
     </dl>
     <div class="rc-n">The agent can read this repo for context. It is never committed or merged.</div>

@@ -1,44 +1,48 @@
-@let c = facts();
-@let t = c.task;
-<button class="cover head" (click)="navigation.openTask(t.id)">
-  <sy-dot class="dot" [class.pulse]="t.status === 'WORKING'" [style.background]="statuses.dot(t) | statusColour" />
-  <b>{{ t.ticket }}</b>&ngsp;<span class="tt">{{ t.title }}</span
-  >&ngsp;<sy-chip>{{ statuses.label(t) }}</sy-chip>
+@let card = facts();
+@let task = card.task;
+<button class="cover head" (click)="navigation.openTask(task.id)">
+  <sy-dot
+    class="dot"
+    [class.pulse]="task.status === 'WORKING'"
+    [style.background]="statuses.dot(task) | statusColour"
+  />
+  <b>{{ task.ticket }}</b>&ngsp;<span class="tt">{{ task.title }}</span
+  >&ngsp;<sy-chip>{{ statuses.label(task) }}</sy-chip>
 </button>
 <div class="about">
-  <span>{{ t.agentLabel.replace(' CLI', '') }}</span>
-  @if (c.model) {
-    <span>· {{ c.model }}</span>
+  <span>{{ task.agentLabel.replace(' CLI', '') }}</span>
+  @if (card.model) {
+    <span>· {{ card.model }}</span>
   }
-  <span>· started {{ t.createdAt | relativeTime: now() }}</span>
+  <span>· started {{ task.createdAt | relativeTime: now() }}</span>
 </div>
 
-<div class="db-now" [class.quiet]="!c.live">
-  @if (c.live) {
-    <sy-spinner class="spin" /><span class="text">{{ c.live }}</span>
+<div class="db-now" [class.quiet]="!card.live">
+  @if (card.live) {
+    <sy-spinner class="spin" /><span class="text">{{ card.live }}</span>
   } @else {
-    <span class="text">{{ c.quiet }}</span>
+    <span class="text">{{ card.quiet }}</span>
   }
 </div>
 
-@if (c.reply) {
-  <p class="db-say">{{ c.reply }}</p>
+@if (card.reply) {
+  <p class="db-say">{{ card.reply }}</p>
 }
 
-@if (c.plan.total) {
+@if (card.plan.total) {
   <div class="plan">
-    <span class="track"><i [style.width.%]="(c.plan.done / c.plan.total) * 100"></i></span
-    ><span>{{ c.plan.done }}/{{ c.plan.total }} steps</span>
+    <span class="track"><i [style.width.%]="(card.plan.done / card.plan.total) * 100"></i></span
+    ><span>{{ card.plan.done }}/{{ card.plan.total }} steps</span>
   </div>
 }
 
-@if (c.recent.length) {
+@if (card.recent.length) {
   <ul class="recent" aria-label="Last steps">
-    @for (r of c.recent; track r.id) {
+    @for (step of card.recent; track step.id) {
       <li>
-        <sy-step-dot [status]="r.status" />
-        <span [class.sr-only]="r.status !== 'failed'">{{ stepState(r.status) }}:</span>&ngsp;<span class="text">{{
-          r.title || r.toolKind
+        <sy-step-dot [status]="step.status" />
+        <span [class.sr-only]="step.status !== 'failed'">{{ stepState(step.status) }}:</span>&ngsp;<span class="text">{{
+          step.title || step.toolKind
         }}</span>
       </li>
     }
@@ -47,27 +51,27 @@
 
 <div class="figures">
   <span
-    ><b>{{ c.turns }}</b> {{ c.turns === 1 ? 'turn' : 'turns' }}</span
+    ><b>{{ card.turns }}</b> {{ card.turns === 1 ? 'turn' : 'turns' }}</span
   >
   <span
-    ><b>{{ c.tokens ? (c.tokens | tokens) : '–' }}</b> tokens</span
+    ><b>{{ card.tokens ? (card.tokens | tokens) : '–' }}</b> tokens</span
   >
   <span
-    ><b>{{ c.cost !== null ? (c.cost | money) : '–' }}</b> cost</span
+    ><b>{{ card.cost !== null ? (card.cost | money) : '–' }}</b> cost</span
   >
-  @if (c.context !== null) {
+  @if (card.context !== null) {
     <span title="Context window used"
-      ><b>{{ c.context }}%</b> context</span
+      ><b>{{ card.context }}%</b> context</span
     >
   }
 </div>
 
 <ul class="repos" aria-label="Repos">
-  @for (r of t.repos; track r.repoId) {
-    <li [class.dirty]="r.changed > 0 || r.uncommitted" [title]="repoText(r)">
+  @for (repo of task.repos; track repo.repoId) {
+    <li [class.dirty]="repo.changed > 0 || repo.uncommitted" [title]="repoText(repo)">
       <span aria-hidden="true"
-        >{{ r.name }}<em>{{ r.error ? '!' : r.changed || '✓' }}</em></span
-      ><span class="sr-only">{{ repoText(r) }}</span>
+        >{{ repo.name }}<em>{{ repo.error ? '!' : repo.changed || '✓' }}</em></span
+      ><span class="sr-only">{{ repoText(repo) }}</span>
     </li>
   }
 </ul>

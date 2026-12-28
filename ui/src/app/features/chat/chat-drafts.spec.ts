@@ -18,8 +18,8 @@ import { Preferences } from '../../core/state/preferences';
 
 // One chat component is reused for every Task, so these tests switch the Task under it, as clicking another tab does.
 describe('Unsent messages', () => {
-  const a = aTask({ id: 'a', ticket: 'TB-1' }),
-    b = aTask({ id: 'b', ticket: 'TB-2' });
+  const first = aTask({ id: 'a', ticket: 'TB-1' }),
+    second = aTask({ id: 'b', ticket: 'TB-2' });
   const ghosts: GhostDto[] = ['ghost-1', 'ghost-2'].map((id) => ({
     id,
     agent: 'copilot',
@@ -51,12 +51,12 @@ describe('Unsent messages', () => {
 
   beforeEach(async () => {
     bridge = new FakeBridge()
-      .answer('getState', anAppState({ tasks: [a, b], ghosts }))
+      .answer('getState', anAppState({ tasks: [first, second], ghosts }))
       .answer('chatGet', chat)
       .answer('chatSend', null);
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     TestBed.inject(Preferences).setToolView('classic');
-    await show(a);
+    await show(first);
   });
 
   async function show(task: ChatSubject): Promise<void> {
@@ -116,9 +116,9 @@ describe('Unsent messages', () => {
 
   it('stay with the Task they were written in', async () => {
     await fillBox();
-    await switchTo(b);
+    await switchTo(second);
     expectEmptyBox();
-    await switchTo(a);
+    await switchTo(first);
     expectFullBox();
   });
 
@@ -136,7 +136,7 @@ describe('Unsent messages', () => {
   it('are still there after the chat has been off the screen, and can be taken out one by one', async () => {
     await fillBox();
     fixture.destroy();
-    await show(a);
+    await show(first);
     expectFullBox();
     await pasteLong(long);
     expect(getAllByRole(page, 'button', { name: 'View' })).toHaveLength(3);
@@ -147,12 +147,12 @@ describe('Unsent messages', () => {
 
   it("are not sent along with another Task's message", async () => {
     await fillBox();
-    await switchTo(b);
+    await switchTo(second);
     await type(box(), 'for B');
     await press('Send');
     expect(bridge.callsTo('chatSend')).toEqual([{ taskId: 'b', text: 'for B', images: [], context: '' }]);
     expectEmptyBox();
-    await switchTo(a);
+    await switchTo(first);
     expectFullBox();
     await press('Send');
     expect(bridge.callsTo('chatSend')[1]).toMatchObject({
@@ -161,18 +161,18 @@ describe('Unsent messages', () => {
       images: [{ name: 'plan.pdf' }],
     });
     expectEmptyBox();
-    await switchTo(b);
-    await switchTo(a);
+    await switchTo(second);
+    await switchTo(first);
     expectEmptyBox();
   });
 
   it('get a file that was still being read when the Task changed', async () => {
     attach(pdf(), notes());
-    await switchTo(b);
+    await switchTo(second);
     await new Promise((done) => setTimeout(done, 50));
     await settle(fixture);
     expectEmptyBox();
-    await switchTo(a);
+    await switchTo(first);
     expect(await findByText(page, 'plan.pdf')).toBeTruthy();
     expect(await findByText(page, 'File notes.txt')).toBeTruthy();
   });
@@ -182,9 +182,9 @@ describe('Unsent messages', () => {
     await press('View');
     await press(/npm test/);
     expect(getByText(page, '12 passed')).toBeTruthy();
-    await switchTo(b);
+    await switchTo(second);
     expect(queryByText(page, '12 passed')).toBeNull();
-    await switchTo(a);
+    await switchTo(first);
     expect(getByText(page, '12 passed')).toBeTruthy();
     expect(getByRole(page, 'button', { name: 'Hide' })).toBeTruthy();
   });
@@ -192,16 +192,16 @@ describe('Unsent messages', () => {
   it('do not open the command menu of another Task', async () => {
     await type(box(), '/mod');
     expect(getByRole(page, 'option', { name: /^\/model/ })).toBeTruthy();
-    await switchTo(b);
+    await switchTo(second);
     expect(queryByRole(page, 'option', { name: /^\/model/ })).toBeNull();
   });
 
   it.each([
-    ['its Task is discarded', a, anAppState({ tasks: [b], ghosts })],
+    ['its Task is discarded', first, anAppState({ tasks: [second], ghosts })],
     [
       'its ghost chat is closed',
       { id: 'ghost-1', agentLabel: 'GitHub Copilot CLI', ghost: true },
-      anAppState({ tasks: [a, b], ghosts: ghosts.slice(1) }),
+      anAppState({ tasks: [first, second], ghosts: ghosts.slice(1) }),
     ],
   ])('are dropped when %s, with any file still being read', async (_when, task, without) => {
     await switchTo(task);
@@ -216,7 +216,7 @@ describe('Unsent messages', () => {
 
   it('survive an ordinary state update and are never saved to disk', async () => {
     await fillBox();
-    bridge.send('state', anAppState({ tasks: [{ ...a, status: 'WORKING' }, b], ghosts }));
+    bridge.send('state', anAppState({ tasks: [{ ...first, status: 'WORKING' }, second], ghosts }));
     await settle(fixture);
     expectFullBox();
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toMatch(/for A only|plan\.pdf|notes\.txt|line/);

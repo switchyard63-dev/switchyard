@@ -1,7 +1,7 @@
-@let r = repo();
+@let thisRepo = repo();
 <div class="rvw-rh">
-  <h3>{{ r.name }}</h3>
-  <span class="mu mono">{{ task().branch }} → {{ r.baseBranch }}</span>
+  <h3>{{ thisRepo.name }}</h3>
+  <span class="mu mono">{{ task().branch }} → {{ thisRepo.baseBranch }}</span>
   <span class="mu">{{ summary() }}</span>
   <span class="sp"></span>
   <sy-state-pill [state]="state()" />
@@ -9,11 +9,14 @@
 @if (changed(); as changes) {
   <sy-changes [bare]="true" [changes]="changes" [repoName]="repoName" (open)="openDiff($event.path)" />
 }
-@if (!r.merged) {
+@if (!thisRepo.merged) {
   <div class="bar">
-    @if (r.pushed) {
-      @if (r.mrUrl) {
-        <button class="ghost" (click)="requests.tell('openMergeRequest', { taskId: task().id, repoId: r.repoId })">
+    @if (thisRepo.pushed) {
+      @if (thisRepo.mrUrl) {
+        <button
+          class="ghost"
+          (click)="requests.tell('openMergeRequest', { taskId: task().id, repoId: thisRepo.repoId })"
+        >
           Open merge request ↗
         </button>
       } @else {
@@ -23,12 +26,12 @@
     <span class="sp"></span>
     <button
       class="ghost"
-      title="Merge the latest {{ r.baseBranch }} into this branch"
-      (click)="actions.update(task().id, r.repoId)"
+      title="Merge the latest {{ thisRepo.baseBranch }} into this branch"
+      (click)="actions.update(task().id, thisRepo.repoId)"
     >
-      Update from {{ r.baseBranch }}
+      Update from {{ thisRepo.baseBranch }}
     </button>
-    @if (r.pushed) {
+    @if (thisRepo.pushed) {
       <button
         class="ghost"
         title="Mark merged when the check cannot see it"
@@ -36,7 +39,7 @@
         (blur)="sure.set(false)"
       >
         @if (sure()) {
-          Sure?<span class="sr-only">&ngsp;Mark {{ r.name }} as merged</span>
+          Sure?<span class="sr-only">&ngsp;Mark {{ thisRepo.name }} as merged</span>
         } @else {
           Mark merged
         }
@@ -44,6 +47,6 @@
     }
   </div>
 }
-@if (note(); as n) {
-  <div class="note" [class.bad]="n.bad">{{ n.text }}</div>
+@if (note(); as outcome) {
+  <div class="note" [class.bad]="outcome.bad">{{ outcome.text }}</div>
 }

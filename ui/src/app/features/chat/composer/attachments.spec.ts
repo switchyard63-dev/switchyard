@@ -39,18 +39,18 @@ describe('What goes with a message', () => {
     await settle(fixture);
   }
   async function enter(over: KeyboardEventInit = {}): Promise<boolean> {
-    const e = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, ...over });
-    box().dispatchEvent(e);
+    const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, ...over });
+    box().dispatchEvent(event);
     await settle(fixture);
-    return e.defaultPrevented;
+    return event.defaultPrevented;
   }
   async function paste(text: string, files: File[] = []): Promise<boolean> {
-    const e = Object.assign(new Event('paste', { cancelable: true }), {
+    const event = Object.assign(new Event('paste', { cancelable: true }), {
       clipboardData: { files, getData: () => text },
     });
-    box().dispatchEvent(e);
+    box().dispatchEvent(event);
     await settle(fixture);
-    return e.defaultPrevented;
+    return event.defaultPrevented;
   }
   function attach(...files: File[]): void {
     const picker = page.querySelector<HTMLInputElement>('input[type=file]')!;
@@ -61,7 +61,7 @@ describe('What goes with a message', () => {
   const errors = () =>
     TestBed.inject(Notifications)
       .messages()
-      .map((m) => m.text);
+      .map((message) => message.text);
 
   describe('as a file', () => {
     it('attaches a picture, a document and a text file, and sends them', async () => {
@@ -121,7 +121,7 @@ describe('What goes with a message', () => {
       Object.defineProperty(large, 'size', { value: 9 * 1024 * 1024 });
       attach(large);
       expect(errors()).toEqual(['large.pdf is larger than 8 MB.']);
-      attach(...[1, 2, 3, 4, 5, 6].map((n) => pdf(n + '.pdf')));
+      attach(...[1, 2, 3, 4, 5, 6].map((number) => pdf(number + '.pdf')));
       await findByText(page, '6.pdf');
       attach(pdf('7.pdf'));
       expect(errors()).toContain('At most 6 files per message.');
@@ -129,8 +129,8 @@ describe('What goes with a message', () => {
 
     it('takes only the first six of more picked at once', async () => {
       await show();
-      attach(...[1, 2, 3, 4].map((n) => pdf(n + '.pdf')));
-      attach(...[5, 6, 7, 8].map((n) => pdf(n + '.pdf'))); // before the first ones have been read
+      attach(...[1, 2, 3, 4].map((number) => pdf(number + '.pdf')));
+      attach(...[5, 6, 7, 8].map((number) => pdf(number + '.pdf'))); // before the first ones have been read
       expect(errors()).toEqual(['At most 6 files per message.']);
       await findByText(page, '6.pdf');
       await settle(fixture);
@@ -148,7 +148,7 @@ describe('What goes with a message', () => {
       });
       attach(pdf('gone.pdf'));
       await settle(fixture);
-      attach(...[1, 2, 3, 4, 5, 6].map((n) => pdf(n + '.pdf')));
+      attach(...[1, 2, 3, 4, 5, 6].map((number) => pdf(number + '.pdf')));
       expect(await findByText(page, '6.pdf')).toBeTruthy();
       reads.mockRestore();
     });

@@ -12,14 +12,17 @@ export interface TaskUsage {
 export function withUsage(tasks: readonly TaskDto[], byTask: Partial<Record<string, TaskUsageDto>>): TaskUsage[] {
   return tasks
     .map((task) => ({ task, usage: byTask[task.id] }))
-    .sort((a, b) => (b.usage?.workingMs ?? 0) - (a.usage?.workingMs ?? 0) || b.task.createdAt - a.task.createdAt);
+    .sort(
+      (first, second) =>
+        (second.usage?.workingMs ?? 0) - (first.usage?.workingMs ?? 0) || second.task.createdAt - first.task.createdAt,
+    );
 }
 
 const add = (rows: readonly TaskUsage[], figure: (usage: TaskUsageDto) => number) =>
   rows.reduce((total, { usage }) => total + (usage ? figure(usage) : 0), 0);
 /** Null when no agent reported a cost, which is not the same as nothing. */
 const costOf = (rows: readonly TaskUsage[]): number | null =>
-  rows.some((r) => r.usage?.cost !== undefined) ? add(rows, (u) => u.cost ?? 0) : null;
+  rows.some((row) => row.usage?.cost !== undefined) ? add(rows, (usage) => usage.cost ?? 0) : null;
 
 export interface ProjectTotals {
   tasks: number;
@@ -37,20 +40,20 @@ export interface ProjectTotals {
 }
 
 export function projectTotals(rows: readonly TaskUsage[]): ProjectTotals {
-  const done = rows.map((r) => r.task).filter((t) => t.status === 'DONE');
-  const cycles = done.filter((t) => t.doneAt > t.createdAt).map((t) => t.doneAt - t.createdAt);
+  const done = rows.map((row) => row.task).filter((task) => task.status === 'DONE');
+  const cycles = done.filter((task) => task.doneAt > task.createdAt).map((task) => task.doneAt - task.createdAt);
   return {
     tasks: rows.length,
     done: done.length,
-    working: add(rows, (u) => u.workingMs),
-    tokens: add(rows, (u) => u.totalTokens),
-    tokensIn: add(rows, (u) => u.inputTokens),
-    tokensOut: add(rows, (u) => u.outputTokens),
+    working: add(rows, (usage) => usage.workingMs),
+    tokens: add(rows, (usage) => usage.totalTokens),
+    tokensIn: add(rows, (usage) => usage.inputTokens),
+    tokensOut: add(rows, (usage) => usage.outputTokens),
     cost: costOf(rows),
-    cycle: cycles.length ? cycles.reduce((a, b) => a + b) / cycles.length : null,
-    turns: add(rows, (u) => u.turns),
-    toolCalls: add(rows, (u) => u.toolCalls),
-    subagents: add(rows, (u) => u.subagents),
+    cycle: cycles.length ? cycles.reduce((first, second) => first + second) / cycles.length : null,
+    turns: add(rows, (usage) => usage.turns),
+    toolCalls: add(rows, (usage) => usage.toolCalls),
+    subagents: add(rows, (usage) => usage.subagents),
   };
 }
 
@@ -74,11 +77,11 @@ export function groupUsage(rows: readonly TaskUsage[], by: (row: TaskUsage) => s
     .map(([name, members]) => ({
       name,
       tasks: members.length,
-      working: add(members, (u) => u.workingMs),
-      tokens: add(members, (u) => u.totalTokens),
+      working: add(members, (usage) => usage.workingMs),
+      tokens: add(members, (usage) => usage.totalTokens),
       cost: costOf(members),
     }))
-    .sort((a, b) => b.tokens - a.tokens || b.tasks - a.tasks);
+    .sort((first, second) => second.tokens - first.tokens || second.tasks - first.tasks);
 }
 
 /** Everything that happened on one local day. */
@@ -100,8 +103,8 @@ export function dayFigures(tasks: readonly TaskDto[], daily: Partial<Record<stri
     for (const day of days) counts.set(day, (counts.get(day) ?? 0) + 1);
     return counts;
   };
-  const started = count(tasks.map((t) => dayKey(new Date(t.createdAt))));
-  const done = count(tasks.filter((t) => t.doneAt).map((t) => dayKey(new Date(t.doneAt))));
+  const started = count(tasks.map((task) => dayKey(new Date(task.createdAt))));
+  const done = count(tasks.filter((task) => task.doneAt).map((task) => dayKey(new Date(task.doneAt))));
   return [...new Set([...Object.keys(daily), ...started.keys(), ...done.keys()])]
     .sort()
     .reverse()

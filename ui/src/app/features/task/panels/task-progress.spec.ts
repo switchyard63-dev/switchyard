@@ -12,22 +12,22 @@ const took = (ms: number) => step('completed', 1000, 1000 + ms);
 
 describe('Progress from the plan of the agent', () => {
   it('counts the steps and finds the one being worked on', () => {
-    const p = planProgress([step('completed'), step('in_progress'), step('pending')], 0, false);
-    expect(p).toMatchObject({ total: 3, done: 1, current: 1, percent: 33, file: null });
+    const progress = planProgress([step('completed'), step('in_progress'), step('pending')], 0, false);
+    expect(progress).toMatchObject({ total: 3, done: 1, current: 1, percent: 33, file: null });
     expect(planProgress([step('completed')], 0, false)).toMatchObject({ done: 1, current: -1, percent: 100 });
   });
 
   it('says how long each step took, or has taken so far', () => {
     const plan = [took(5000), step('in_progress', 10_000), step('pending'), step('completed')];
-    expect(planProgress(plan, 17_000, false).steps.map((s) => s.ms)).toEqual([5000, 7000, null, null]);
+    expect(planProgress(plan, 17_000, false).steps.map((step) => step.ms)).toEqual([5000, 7000, null, null]);
   });
 
   it('guesses the time left from the finished steps', () => {
     const plan = [took(MINUTE), took(3 * MINUTE), step('in_progress', 0.5 * MINUTE), step('pending')];
-    const p = planProgress(plan, MINUTE, false);
-    expect(p.timedSteps).toBe(2);
+    const progress = planProgress(plan, MINUTE, false);
+    expect(progress.timedSteps).toBe(2);
     // Two minutes on average: one and a half for the rest of this step, and two for the next.
-    expect(p.timeLeft).toBe(3.5 * MINUTE);
+    expect(progress.timeLeft).toBe(3.5 * MINUTE);
   });
 
   it('never takes a step that runs over its time to be done', () => {
@@ -58,7 +58,7 @@ describe('Progress from the plan of the agent', () => {
 });
 
 it('Progress from files has no times, but says where each step stands', () => {
-  const p = fileProgress({
+  const progress = fileProgress({
     repoId: 'r1',
     source: 'docs/tickets',
     kind: 'tickets',
@@ -67,12 +67,18 @@ it('Progress from files has no times, but says where each step stands', () => {
       { content: 'Colours', status: 'pending', path: 'docs/tickets/2.md', line: 1 },
     ],
   });
-  expect(p).toMatchObject({
+  expect(progress).toMatchObject({
     total: 2,
     done: 1,
     percent: 50,
     timeLeft: null,
     file: { source: 'docs/tickets', kind: 'tickets' },
   });
-  expect(p.steps[1]).toEqual({ text: 'Colours', state: 'pending', ms: null, path: 'docs/tickets/2.md', line: 1 });
+  expect(progress.steps[1]).toEqual({
+    text: 'Colours',
+    state: 'pending',
+    ms: null,
+    path: 'docs/tickets/2.md',
+    line: 1,
+  });
 });

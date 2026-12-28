@@ -1,31 +1,31 @@
-@let t = totals();
+@let sums = totals();
 <sy-page wide heading="Dashboard · {{ app.workspace()?.name ?? 'Project' }}">
   <sy-chip>{{ cards().length }} ongoing</sy-chip>
 
   <ul class="tiles" aria-label="Totals">
     <li>
-      <b>{{ t.working }}</b>&ngsp;<span>working now</span>
+      <b>{{ sums.working }}</b>&ngsp;<span>working now</span>
     </li>
     <li>
-      <b [class.hot]="t.asking > 0">{{ t.asking }}</b>&ngsp;<span>need an answer or permission</span>
+      <b [class.hot]="sums.asking > 0">{{ sums.asking }}</b>&ngsp;<span>need an answer or permission</span>
     </li>
     <li>
-      <b>{{ t.ready }}</b>&ngsp;<span>ready for your next message</span>
+      <b>{{ sums.ready }}</b>&ngsp;<span>ready for your next message</span>
     </li>
     <li>
-      <b>{{ t.changed }}</b>&ngsp;<span>changed files across {{ t.repos }} repos</span>
+      <b>{{ sums.changed }}</b>&ngsp;<span>changed files across {{ sums.repos }} repos</span>
     </li>
     <li>
-      <b>{{ t.tokens ? (t.tokens | tokens) : '–' }}</b>&ngsp;<span
-        >tokens in these tasks{{ t.cost ? ' · ' + (t.cost | money) : '' }}</span
+      <b>{{ sums.tokens ? (sums.tokens | tokens) : '–' }}</b>&ngsp;<span
+        >tokens in these tasks{{ sums.cost ? ' · ' + (sums.cost | money) : '' }}</span
       >
     </li>
   </ul>
 
   @if (cards().length) {
     <ul class="grid" aria-label="Ongoing tasks">
-      @for (c of cards(); track c.task.id) {
-        <li><sy-task-card [facts]="c" [now]="now()" /></li>
+      @for (card of cards(); track card.task.id) {
+        <li><sy-task-card [facts]="card" [now]="now()" /></li>
       }
     </ul>
   } @else {
