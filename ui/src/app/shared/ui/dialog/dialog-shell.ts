@@ -29,8 +29,6 @@ const isRadio = (el: Element): el is HTMLInputElement => el instanceof HTMLInput
     // On the document, because a click on plain text in the box leaves focus on the body.
     '(document:keydown.escape)': 'escape($event)',
   },
-  // The click is the mouse way to do what Escape does, so the boxes themselves need no focus.
-  // The question is always there, only closed, so that a quick second Escape never finds it half drawn.
   templateUrl: './dialog-shell.html',
   styleUrls: ['./dialog-form.css', './dialog-shell.css'],
 })

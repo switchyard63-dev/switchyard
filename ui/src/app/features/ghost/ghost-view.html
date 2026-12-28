@@ -3,8 +3,7 @@
     <div class="ghosthd">
       <h1 tabindex="-1"><span aria-hidden="true">👻</span> {{ chat.title }}</h1>
       <span class="mu">Not tied to any repo or Task. Disappears when you close it or close the IDE.</span
-      ><span class="sp"></span
-      ><button class="out" (click)="navigation.closeGhost(chat.id)">Close ghost chat</button>
+      ><span class="sp"></span><button class="out" (click)="navigation.closeGhost(chat.id)">Close ghost chat</button>
     </div>
     <sy-chat [task]="chat" />
   </div>

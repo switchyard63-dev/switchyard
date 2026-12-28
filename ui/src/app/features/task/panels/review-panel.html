@@ -6,11 +6,7 @@
         @if (c.sent) {
           <span class="ok">sent</span>
         } @else {
-          <button
-            class="ghost"
-            [attr.aria-label]="'Remove the comment on ' + place(c)"
-            (click)="removed.emit(c.id)"
-          >
+          <button class="ghost" [attr.aria-label]="'Remove the comment on ' + place(c)" (click)="removed.emit(c.id)">
             Remove
           </button>
         }

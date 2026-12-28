@@ -19,8 +19,8 @@
     <div class="dmeta">
       <b [title]="d.path">{{ d.name }}</b><span class="mu"
         ><em class="src" [class.ag]="d.source === 'agent'">{{ d.source === 'agent' ? 'Agent' : 'You' }}</em
-        >{{ d.source === 'agent' && d.repoName ? d.repoName + ' · ' : ' '
-        }}{{ d.createdAt | relativeTime: now() }} · {{ d.size | fileSize }}</span
+        >{{ d.source === 'agent' && d.repoName ? d.repoName + ' · ' : ' ' }}{{ d.createdAt | relativeTime: now() }} ·
+        {{ d.size | fileSize }}</span
       >
     </div>
     <div class="dact">
@@ -36,8 +36,8 @@
     <sy-not-loaded what="the documents" (retry)="files.refresh()" />
   } @else {
     <div class="mu none">
-      Nothing yet. Files you attach in the chat, and documents or images the agent creates (like .md files), are
-      listed here, newest first.
+      Nothing yet. Files you attach in the chat, and documents or images the agent creates (like .md files), are listed
+      here, newest first.
     </div>
   }
 }
