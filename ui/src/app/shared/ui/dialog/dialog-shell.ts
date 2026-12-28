@@ -124,6 +124,12 @@ export class DialogShell {
     (back ? controls.at(-1) : controls[0])?.focus();
   }
 
+  // A method, not an assignment in the template: a listener that gives back false has the event cancelled,
+  // and a cancelled press focuses nothing and opens no drop-down.
+  protected pressed(event: Event, box: HTMLElement): void {
+    this.pressedOutside = this.isOutside(event as MouseEvent, box);
+  }
+
   /** A press that starts inside and ends outside, as when selecting text, is not a click outside. */
   protected clicked(event: MouseEvent, box: HTMLElement): void {
     if (this.pressedOutside && this.isOutside(event, box)) this.dismiss();

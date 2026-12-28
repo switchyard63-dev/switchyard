@@ -11,7 +11,7 @@
   (cancel)="cancelled($event)"
   (keydown.tab)="wrap($event, box)"
   (keydown.shift.tab)="wrap($event, box)"
-  (pointerdown)="pressedOutside = isOutside($event, box)"
+  (pointerdown)="pressed($event, box)"
   (click)="clicked($event, box)"
 >
   <h2 [id]="headingId">{{ heading() }}</h2>
@@ -23,7 +23,7 @@
   [attr.aria-labelledby]="headingId + '-ask'"
   (keydown.tab)="wrap($event, question)"
   (keydown.shift.tab)="wrap($event, question)"
-  (pointerdown)="pressedOutside = isOutside($event, question)"
+  (pointerdown)="pressed($event, question)"
   (click)="clicked($event, question)"
   (close)="question.open || openDialogs.closed(question)"
 >
