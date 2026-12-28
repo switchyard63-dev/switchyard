@@ -30,10 +30,6 @@ export class PinStore {
   private readonly all = signal<Record<string, readonly Pin[] | undefined>>({});
   readonly pins = this.all.asReadonly();
 
-  isPinned(chatId: string, id: string): boolean {
-    return (this.pins()[chatId] ?? []).some((p) => p.id === id);
-  }
-
   /** Pinned again, an answer replaces the earlier copy and will be sent again. */
   pin(chatId: string, p: Omit<Pin, 'sent'>): void {
     this.change(chatId, (pins) => [...pins.filter((x) => x.id !== p.id), { ...p, sent: false }]);

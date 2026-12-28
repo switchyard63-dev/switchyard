@@ -73,9 +73,9 @@ const MORE_CHANGES = {
 export class MockBackend {
   private sub = '';
   /** Repos the mock treats as having no commits yet (id "r9" is one), and what the dialogs asked the backend to prepare. Read by the e2e. */
-  private emptyRepos = new Set<string>(['r9']);
-  prepared: { path: string; includeFiles: boolean; prepare: boolean }[] = [];
-  private s: AppState = {
+  private readonly emptyRepos = new Set<string>(['r9']);
+  readonly prepared: { path: string; includeFiles: boolean; prepare: boolean }[] = [];
+  private readonly s: AppState = {
     ide: 'Browser mock',
     activeWorkspaceId: 'w1',
     workspaces: [
@@ -347,7 +347,7 @@ export class MockBackend {
       ).filter((i) => !(id === 't3' && i.kind === 'plan')), // the Done task has no agent plan, so its Progress comes from ticket files
     });
   }
-  constructor(private emit: <E extends EventName>(e: E, p: Events[E]) => void) {
+  constructor(private readonly emit: <E extends EventName>(e: E, p: Events[E]) => void) {
     this.s.tasks = [
       this.task('t1', 'TB-101', 'Add login', 'WORKING', 'Working', [3, 1, 0]),
       this.task('t2', 'TB-102', 'Order export', 'WAITING', 'Waiting on you', [2, 0, 0]),

@@ -93,20 +93,20 @@ export class PaneTree implements OnChanges {
   readonly path = input('');
   readonly multi = input(false);
 
-  readonly leafId = computed(() => {
+  protected readonly leafId = computed(() => {
     const n = this.node();
     return n.t === 'leaf' ? n.id : null;
   });
-  readonly split = computed(() => {
+  protected readonly split = computed(() => {
     const n = this.node();
     return n.t === 'split' ? n : null;
   });
-  readonly task = computed(() => this.app.tasks().find((t) => t.id === this.leafId()) ?? null);
-  readonly hint = computed(() => {
+  protected readonly task = computed(() => this.app.tasks().find((t) => t.id === this.leafId()) ?? null);
+  protected readonly hint = computed(() => {
     const h = this.drag.dropHint();
     return h && h.leaf === this.leafId() ? h.zone : null;
   });
-  style = previewStyle;
+  protected readonly style = previewStyle;
 
   /** The divider being dragged, and where it has got to. Saved when the drag ends, not on every movement. */
   private readonly resize = signal<{ ratio: number | null } | null>(null);
@@ -124,17 +124,17 @@ export class PaneTree implements OnChanges {
     if (!this.split()) this.resize.set(null);
   }
 
-  down(e: PointerEvent) {
+  protected down(e: PointerEvent) {
     (e.target as HTMLElement).setPointerCapture(e.pointerId); // the browser lets go by itself when the button is released
     this.resize.set({ ratio: null });
   }
-  move(e: PointerEvent, dir: 'h' | 'v', host: HTMLElement) {
+  protected move(e: PointerEvent, dir: 'h' | 'v', host: HTMLElement) {
     if (!this.resize()) return;
     const b = host.getBoundingClientRect();
     const r = dir === 'h' ? (e.clientX - b.left) / b.width : (e.clientY - b.top) / b.height;
     this.resize.set({ ratio: Math.min(MOST / 100, Math.max(LEAST / 100, r)) });
   }
-  up() {
+  protected up() {
     const ratio = this.resize()?.ratio;
     this.resize.set(null);
     if (ratio !== undefined && ratio !== null) this.layout.setRatio(this.path(), ratio);

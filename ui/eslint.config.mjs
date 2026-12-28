@@ -62,6 +62,7 @@ export default defineConfig(
       '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'sy', style: 'camelCase' }],
       '@angular-eslint/prefer-host-metadata-property': 'error',
       '@angular-eslint/prefer-service-decorator': 'error',
+      '@typescript-eslint/prefer-readonly': 'error',
     },
   },
   ...importRules,

@@ -128,9 +128,9 @@ export class SettingsDialog {
   protected readonly themes = THEMES.map((t) => ({ id: t.id, label: t.name, note: t.tip, swatch: t.swatch }));
   protected readonly files = signal<HookFileDto[]>([]);
   protected readonly hooks = computed(() => this.app.state()?.hooks);
-  toolViewTip() {
-    return TOOL_VIEWS.find((v) => v[0] === this.preferences.toolView())?.[2] ?? '';
-  }
+  protected readonly toolViewTip = computed(
+    () => TOOL_VIEWS.find(([id]) => id === this.preferences.toolView())?.[2] ?? '',
+  );
   /** What the plugin was last told, which is what counts as saved. Its own copy only arrives with the next state. */
   private readonly saved = signal<Commands>({
     copilotExe: this.hooks()?.copilotExe ?? 'copilot',
@@ -161,10 +161,12 @@ export class SettingsDialog {
       return this.failed(e, field);
     }
   }
-  async preview() {
+
+  protected async preview(): Promise<void> {
     this.files.set((await this.requests.run('hooksPreview', {})) ?? []);
   }
-  async toggle(type: 'hooksInstall' | 'hooksUninstall') {
+
+  protected async toggle(type: 'hooksInstall' | 'hooksUninstall'): Promise<void> {
     await this.requests.run(type, {}, type === 'hooksInstall' ? 'Hooks installed.' : 'Hooks removed.');
     const s = await this.requests.run('getState', {});
     if (s) this.app.receive(s);

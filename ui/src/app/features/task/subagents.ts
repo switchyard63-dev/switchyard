@@ -3,7 +3,6 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { Clock } from '../../core/state/clock';
 import { DurationPipe } from '../../shared/format/duration';
 import { ChatStore } from '../../core/state/chat-store';
-import { ChatDto, ChatItemDto } from '../../core/models/chat';
 import { TaskDto } from '../../core/models/task';
 
 @Component({
@@ -104,11 +103,11 @@ import { TaskDto } from '../../core/models/task';
 export class Subagents {
   readonly task = input.required<TaskDto>();
   private readonly chats = inject(ChatStore);
-  readonly open = signal<string | null>(null);
-  readonly now = inject(Clock).everySecond(() => this.running() > 0);
+  protected readonly open = signal<string | null>(null);
+  protected readonly now = inject(Clock).everySecond(() => this.running() > 0);
 
-  readonly chat = (): ChatDto | undefined => this.chats.of(this.task().id);
-  readonly agents = computed(() => {
+  protected readonly chat = computed(() => this.chats.of(this.task().id));
+  protected readonly agents = computed(() => {
     const items = this.chat()?.items ?? [];
     return items
       .filter((i) => i.kind === 'tool' && i.subagent)
@@ -119,14 +118,13 @@ export class Subagents {
         return { item, kids, state, ms: Math.max(0, end - (item.startedAt ?? end)) };
       });
   });
-  readonly active = computed(() => this.agents().filter((a) => a.state === 'running'));
+  protected readonly active = computed(() => this.agents().filter((a) => a.state === 'running'));
   /** Newest first, so what just ended sits at the top of the list. */
-  readonly finished = computed(() =>
+  protected readonly finished = computed(() =>
     this.agents()
       .filter((a) => a.state !== 'running')
       .reverse(),
   );
-  readonly running = computed(() => this.agents().filter((a) => a.state === 'running').length);
-  readonly inner = computed(() => this.agents().reduce((n, a) => n + a.kids.length, 0));
+  protected readonly running = computed(() => this.agents().filter((a) => a.state === 'running').length);
+  protected readonly inner = computed(() => this.agents().reduce((n, a) => n + a.kids.length, 0));
 }
-export type { ChatItemDto };
