@@ -39,6 +39,8 @@ input[role='switch'] {
   border: 1px solid var(--bd2);
   border-radius: 10px;
   background: var(--bg);
+  /* Around it: on the switch itself the ring would not show while it is on. */
+  --focus-offset: 1px;
 }
 input[role='switch']::before {
   content: '';

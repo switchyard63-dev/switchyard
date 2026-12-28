@@ -45,7 +45,8 @@ const faintText = () => {
     check(el, text, el instanceof SVGElement ? style.fill : style.color, 1);
   }
   for (const box of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) {
-    if (!box.checkVisibility()) continue;
+    // The value of a box to tick or a radio button is not drawn.
+    if (!box.checkVisibility() || box.type === 'checkbox' || box.type === 'radio') continue;
     if (box.value) check(box, box.value, getComputedStyle(box).color, 1);
     else if (box.placeholder) {
       const hint = getComputedStyle(box, '::placeholder');
