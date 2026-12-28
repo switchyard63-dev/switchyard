@@ -50,6 +50,8 @@ test('the view is chosen in Settings, explained there, and remembered', async ({
   await expect(views.getByRole('radio', { name: 'Summary' })).toBeChecked();
   await expect(settings.getByText(/card per run/)).toBeVisible();
   await closeSettings(page);
+  // Only there: it used to stand below the message box as well.
+  await expect(page.getByRole('radiogroup', { name: 'Command view' })).toHaveCount(0);
 
   await choose(page, 'Classic');
   await expect(cards(page)).toHaveCount(0);

@@ -212,7 +212,10 @@ test.describe('its pages', () => {
       await expect(heading(page, title)).toBeVisible();
       await expect(page).toHaveURL(host.folder + address);
     }
-    if (!devServer) expect(chunks()).toBeGreaterThan(atStart);
+    if (!devServer) {
+      expect(chunks()).toBeGreaterThan(atStart);
+      expect(shipped().filter((file) => /chunk-[^/\\]*\.js$/.test(file)).length).toBeGreaterThan(6);
+    }
 
     await page.goBack();
     await expect(heading(page, 'Reviews')).toBeVisible();
