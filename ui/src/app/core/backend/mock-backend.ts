@@ -673,6 +673,7 @@ export class MockBackend {
         return {
           branches: ['develop', 'main', 'release/2.4', 'feature/checkout'],
           default: 'develop',
+          onOrigin: ['develop', 'main', 'release/2.4', 'feature/checkout'],
           empty: this.emptyRepos.has(String(p['repoId'])),
           files: 4,
         };

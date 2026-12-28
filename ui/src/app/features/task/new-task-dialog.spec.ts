@@ -34,7 +34,13 @@ describe('The plan in New task', () => {
     });
     bridge = new FakeBridge()
       .answer('getState', state)
-      .answer('repoBranches', { branches: ['develop'], default: 'develop', empty: false, files: 0 })
+      .answer('repoBranches', {
+        branches: ['develop'],
+        default: 'develop',
+        onOrigin: ['develop'],
+        empty: false,
+        files: 0,
+      })
       .answer(
         'planTask',
         () =>

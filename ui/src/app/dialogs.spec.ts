@@ -178,7 +178,7 @@ describe('New task', () => {
   });
 
   it('asks about a chosen repo', async () => {
-    bridge.answer('repoBranches', { branches: ['main'] });
+    bridge.answer('repoBranches', { branches: ['main'], onOrigin: ['main'] });
     getByRole(page, 'radio', { name: 'Edit' }).click();
     await settle(fixture);
     await escape();

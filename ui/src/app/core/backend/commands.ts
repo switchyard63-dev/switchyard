@@ -58,7 +58,7 @@ export interface Commands {
   makeFirstCommit: { req: OfWorkspaceRepo & { includeFiles?: boolean }; res: AppState };
   repoBranches: {
     req: OfWorkspaceRepo;
-    res: { branches: string[]; default: string; empty: boolean; files: number };
+    res: { branches: string[]; default: string; onOrigin: string[]; empty: boolean; files: number };
   };
   setRepoInstructions: { req: OfWorkspaceRepo & { text: string }; res: AppState };
   setRepoRun: { req: OfWorkspaceRepo & { command?: string; url?: string; setup?: string }; res: AppState };

@@ -104,6 +104,7 @@ fun main() {
         ProgressFilesTests(),
         RepoSetupTests(),
         AgentDocsTests(),
+        BaseBranchTests(),
     )
     var passed = 0
     val failures = ArrayList<String>()

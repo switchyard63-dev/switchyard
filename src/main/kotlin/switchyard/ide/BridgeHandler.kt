@@ -235,7 +235,7 @@ class BridgeHandler(
     }
 
     private fun registerRepo(workspaceId: String, dir: File, name: String?) {
-        val branch = app.worktrees.currentBranch(dir.path).ifBlank { "main" }
+        val branch = app.worktrees.defaultBase(dir.path)
         val repo = Repo(newId(), name?.takeIf { it.isNotBlank() } ?: dir.name, dir.path, branch)
         app.update { r -> r.copy(workspaces = r.workspaces.map { if (it.id == workspaceId) it.copy(repos = it.repos + repo) else it }) }
     }
@@ -556,10 +556,12 @@ class BridgeHandler(
 
     private suspend fun repoBranches(workspaceId: String, repoId: String): Any? = withContext(Dispatchers.IO) {
         val repo = healBases(workspaceId)?.repo(repoId) ?: error("Unknown Repo.")
-        app.worktrees.fetch(repo.path)
+        // Not waited for longer than this: the list from the last fetch is better than none while git waits on a slow or silent remote.
+        app.worktrees.fetchWithin(repo.path, BRANCH_FETCH_WAIT_MS)
         val info = app.repoSetup.inspect(repo.path)
         mapOf(
             "branches" to app.worktrees.branchChoices(repo.path), "default" to repo.defaultBranch,
+            "onOrigin" to app.worktrees.originBranches(repo.path),
             // A repo with no commits has nothing to branch from: the dialog offers to make a first commit.
             "empty" to (info.kind == switchyard.git.FolderKind.EMPTY), "files" to info.files,
         )
@@ -667,6 +669,7 @@ class BridgeHandler(
     private fun newId(): String = UUID.randomUUID().toString().take(8)
 
     companion object {
+        private const val BRANCH_FETCH_WAIT_MS = 8_000L
         const val ACTIVE_WS = "switchyard.activeWorkspace"
         const val COPILOT_EXE = "switchyard.copilotExe"
         const val CLAUDE_ACP = "switchyard.claudeAcp"

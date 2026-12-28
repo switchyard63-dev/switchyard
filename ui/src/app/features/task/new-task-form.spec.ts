@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { getByLabelText, getByRole, getByText, queryByRole, queryByText } from '@testing-library/dom';
-import { FakeBridge, settle } from '../../../testing/fake-bridge';
+import { FakeBridge, settle, settleHeld } from '../../../testing/fake-bridge';
 import { aRepo, anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
+import { Res } from '../../core/backend/commands';
 import { AppStore } from '../../core/state/app-store';
 import { Dialogs } from '../../core/state/dialogs';
 import { NewTaskDialog } from './new-task-dialog';
@@ -28,6 +29,7 @@ describe('New task', () => {
       .answer('repoBranches', ({ repoId }) => ({
         branches: ['main', 'develop', 'release/2'],
         default: 'develop',
+        onOrigin: ['main', 'develop', 'release/2'],
         empty: empty.has(repoId),
         files: 4,
       }))
@@ -158,6 +160,52 @@ describe('New task', () => {
     expect(bridge.callsTo('planTask').at(-1)?.baseBranches).toEqual({ web: 'release/2' });
     await create();
     expect(bridge.callsTo('createTask')[0]!.baseBranches).toEqual({ web: 'release/2' });
+  });
+
+  describe('the base branch list', () => {
+    const base = () => getByRole<HTMLSelectElement>(page, 'combobox', { name: 'Base branch for web' });
+    const offered = () => [...base().options].map((o) => o.textContent?.trim());
+
+    it('labels origin/ only the branches that are on origin', async () => {
+      bridge.answer('repoBranches', {
+        branches: ['main', 'ui-quality', 'develop'],
+        default: 'develop',
+        onOrigin: ['main'],
+        empty: false,
+        files: 4,
+      });
+      await set('web', 'Edit');
+      expect(offered()).toEqual(['develop', 'origin/main', 'ui-quality']);
+    });
+
+    it('says that it is still reading, and offers what arrives late', async () => {
+      let reply!: (read: Res<'repoBranches'>) => void;
+      bridge.answer('repoBranches', () => new Promise<Res<'repoBranches'>>((done) => (reply = done)));
+      // Not set(): the app is not stable while the read is out.
+      use('web', 'Edit').click();
+      await settleHeld();
+      expect(offered()).toEqual(['develop', 'Reading branches…']);
+      expect(base().options[1]!.disabled).toBe(true);
+      reply({
+        branches: ['main', 'develop'],
+        default: 'develop',
+        onOrigin: ['main', 'develop'],
+        empty: false,
+        files: 4,
+      });
+      await settle(fixture);
+      expect(offered()).toEqual(['origin/develop', 'origin/main']);
+      expect(base().selectedOptions[0]!.textContent?.trim()).toBe('origin/develop');
+    });
+
+    it('says when it could not be read, and reads again when the repo is set to Edit again', async () => {
+      bridge.refuse('repoBranches', 'git is not there');
+      await set('web', 'Edit');
+      expect(offered()).toEqual(['develop', 'Branches could not be read']);
+      await set('web', 'Skip');
+      await set('web', 'Edit');
+      expect(bridge.callsTo('repoBranches')).toHaveLength(2);
+    });
   });
 
   describe('in a repo with no commits', () => {

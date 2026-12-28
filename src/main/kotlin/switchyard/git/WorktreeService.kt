@@ -9,6 +9,7 @@ import switchyard.core.Workspace
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.concurrent.thread
 
 data class NewTaskRequest(
     val ticket: String,
@@ -175,10 +176,23 @@ class WorktreeService(private val git: GitCli = GitCli()) {
     private fun startPoint(repoPath: String, baseBranch: String) = baseRef(repoPath, baseBranch)
 
     /** Branches a Task can start from: the remote's first (what reviewers see), then local ones the remote does not have. */
-    fun branchChoices(path: String): List<String> {
-        val remote = git.run(path, "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin").stdout.lines()
+    fun branchChoices(path: String): List<String> = (originBranches(path) + localBranches(path)).distinct()
+
+    /** The branches origin had at the last fetch. */
+    fun originBranches(path: String): List<String> =
+        git.run(path, "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin").stdout.lines()
             .map { it.trim().removePrefix("origin/") }.filter { it.isNotBlank() && it != "HEAD" && it != "origin" }
-        return (remote + localBranches(path)).distinct()
+
+    /** The base branch for a Repo being added: the remote's default, else main, else master, else the one checked out. */
+    fun defaultBase(path: String): String {
+        val remoteDefault = git.run(path, "symbolic-ref", "-q", "refs/remotes/origin/HEAD").out().removePrefix("refs/remotes/origin/")
+        val branches = branchChoices(path)
+        return listOf(remoteDefault, "main", "master").firstOrNull { it in branches } ?: currentBranch(path).ifBlank { "main" }
+    }
+
+    /** [fetch], but the caller waits at most [waitMillis]. A slower fetch carries on by itself (it is not killed, which could leave lock files). */
+    fun fetchWithin(repoPath: String, waitMillis: Long) {
+        thread(isDaemon = true, name = "switchyard-fetch") { fetch(repoPath) }.join(waitMillis)
     }
 
     private fun rollback(workspace: Workspace, created: List<PlannedWorktree>, branch: String) {

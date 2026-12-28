@@ -115,6 +115,18 @@ export class NewTaskForm {
     return all.filter((b) => b !== this.defaultBranch(repoId));
   }
 
+  /** A branch as the list shows it. It gets origin/ only if origin has it, which is not known until the repo has been read. */
+  branchLabel(repoId: string, branch: string): string {
+    return this.branches()[repoId]?.value()?.onOrigin.includes(branch) ? 'origin/' + branch : branch;
+  }
+
+  /** Why the list holds only the default branch, when it does. Empty once the others are in. */
+  branchesNote(repoId: string): string {
+    const reading = this.branches()[repoId];
+    if (!reading || reading.value()) return '';
+    return reading.failed() ? 'Branches could not be read' : 'Reading branches…';
+  }
+
   /** An edited repo with no commits yet: a Task has nothing to branch from until someone makes the first commit. */
   emptyOf(repoId: string): { files: number } | null {
     const read = this.branches()[repoId]?.value();

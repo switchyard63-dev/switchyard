@@ -14,12 +14,15 @@
           <select
             class="nt-base"
             [id]="'nt-base-' + id"
-            title="The branch this task starts from and is reviewed against (the remote's version)"
+            title="The branch this task starts from and is reviewed against (origin's version where it has one)"
             [formField]="repo.base"
           >
-            <option value="">origin/{{ task.defaultBranch(id) }}</option>
+            <option value="">{{ task.branchLabel(id, task.defaultBranch(id)) }}</option>
             @for (branch of task.otherBranches(id); track branch) {
-              <option [value]="branch">origin/{{ branch }}</option>
+              <option [value]="branch">{{ task.branchLabel(id, branch) }}</option>
+            }
+            @if (task.branchesNote(id); as note) {
+              <option disabled>{{ note }}</option>
             }
           </select>
         } @else {

@@ -819,3 +819,77 @@ class RepoSetupTests {
 
 /** One shared service for the setup tests. */
 private object WorktreeServiceTest2 { val service = switchyard.git.WorktreeService() }
+
+/** Bug: New task seemed to offer only the branch that was checked out when the repo was added. */
+class BaseBranchTests {
+    private val service = switchyard.git.WorktreeService()
+    private val git = Fixtures.git
+
+    /** Origin has only main; the checkout is on the local-only ui-quality, and origin/HEAD was never set. */
+    private fun reportedShape(): File {
+        val parent = Fixtures.tempDir("base")
+        val origin = File(parent, "origin.git").also { it.mkdirs() }
+        check(git.run(origin, "init", "--bare", "-b", "main").ok)
+        val repo = Fixtures.repo(parent, "switchyard")
+        check(git.run(repo, "remote", "add", "origin", origin.path).ok)
+        check(git.run(repo, "push", "origin", "main").ok)
+        check(git.run(repo, "branch", "Check-over").ok)
+        check(git.run(repo, "checkout", "-b", "ui-quality").ok)
+        check(git.run(repo, "worktree", "add", File(parent, "beside").path, "Check-over").ok)
+        return repo
+    }
+
+    fun testMainIsOfferedAndOnlyWhatOriginHasCountsAsOnOrigin() {
+        val repo = reportedShape()
+        assertEquals(listOf("main", "Check-over", "ui-quality"), service.branchChoices(repo.path))
+        assertEquals(listOf("main"), service.originBranches(repo.path))
+        // With origin/HEAD set, its short name is not a branch.
+        check(git.run(repo, "remote", "set-head", "origin", "main").ok)
+        assertEquals(listOf("main"), service.originBranches(repo.path))
+    }
+
+    fun testANewRepoTakesTheRemotesDefaultBranch() {
+        val repo = reportedShape()
+        check(git.run(repo, "push", "origin", "main:trunk").ok)
+        check(git.run(repo, "remote", "set-head", "origin", "trunk").ok)
+        assertEquals("trunk", service.defaultBase(repo.path))
+    }
+
+    fun testWithoutARemoteDefaultANewRepoTakesMain() {
+        assertEquals("main", service.defaultBase(reportedShape().path))
+    }
+
+    fun testWithoutMainANewRepoTakesMaster() {
+        val repo = reportedShape()
+        check(git.run(repo, "branch", "-m", "main", "master").ok)
+        check(git.run(repo, "update-ref", "-d", "refs/remotes/origin/main").ok)
+        assertEquals("master", service.defaultBase(repo.path))
+    }
+
+    fun testWithNeitherANewRepoTakesTheCurrentBranch() {
+        val repo = reportedShape()
+        check(git.run(repo, "branch", "-D", "main").ok)
+        check(git.run(repo, "update-ref", "-d", "refs/remotes/origin/main").ok)
+        // A remote default that points at nothing is not used.
+        check(git.run(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/gone").ok)
+        assertEquals("ui-quality", service.defaultBase(repo.path))
+    }
+
+    /** A fetch that waits for ever (a password window nobody sees, a dead network) must not hold up the list. */
+    fun testASlowFetchIsNotWaitedForButStillFinishes() {
+        if (File.separatorChar != '/') return // uses a small shell wrapper
+        val repo = reportedShape()
+        val done = File(Fixtures.tempDir("slow"), "fetched")
+        val wrapper = File(done.parentFile, "git-slow").apply {
+            writeText("#!/bin/sh\nfor a in \"\$@\"; do if [ \"\$a\" = fetch ]; then sleep 2; touch '${done.path}'; exit 0; fi; done\nexec git \"\$@\"\n")
+            setExecutable(true)
+        }
+        val slow = switchyard.git.WorktreeService(switchyard.git.GitCli(wrapper.path))
+        val started = System.currentTimeMillis()
+        slow.fetchWithin(repo.path, 200)
+        check(System.currentTimeMillis() - started < 1500) { "waited for the fetch" }
+        check("main" in slow.branchChoices(repo.path))
+        while (!done.exists() && System.currentTimeMillis() - started < 10_000) Thread.sleep(50)
+        check(done.exists()) { "the fetch was cut off" }
+    }
+}
