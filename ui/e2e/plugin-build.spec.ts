@@ -132,7 +132,7 @@ test.describe('its files', () => {
       .map((file) => readFileSync(file, 'utf8'))
       .join('\n');
     expect(code.includes('__switchyardReady'), 'the code was read').toBe(true);
-    // Phrases from mock-backend.ts and mock-bridge.ts that appear nowhere else in the source.
+    // Phrases from core/backend/mock/ and mock-bridge.ts that appear nowhere else in the source.
     const fake = ['Browser mock', '__mock', '(mock reply)', 'Order export', 'orders-api'];
     expect(fake.filter((text) => code.includes(text))).toEqual([]);
   });

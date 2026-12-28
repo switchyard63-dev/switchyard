@@ -5,7 +5,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /** What the checks use of the fake backend. */
 export interface MockWindow {
   __mock: {
-    s: {
+    state: {
       workspaces: { repos: { name: string }[] }[];
       tasks: { id: string; title: string }[];
     };

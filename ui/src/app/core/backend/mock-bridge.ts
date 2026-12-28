@@ -1,7 +1,7 @@
 import { Service, signal } from '@angular/core';
 import { Bridge, BridgeStatus } from './bridge';
 import { CommandName, RequestOf, ReplyOf } from './commands';
-import { MockBackend } from './mock-backend';
+import { MockBackend } from './mock/mock-backend';
 
 declare global {
   interface Window {
@@ -14,7 +14,7 @@ declare global {
 @Service({ autoProvided: false })
 export class MockBridge extends Bridge {
   readonly status = signal<BridgeStatus>('ready').asReadonly();
-  private readonly backend = new MockBackend((e, p) => this.emit(e, structuredClone(p)));
+  private readonly backend = new MockBackend((event, payload) => this.emit(event, structuredClone(payload)));
 
   constructor() {
     super();

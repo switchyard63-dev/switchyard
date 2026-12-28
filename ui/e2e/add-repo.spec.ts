@@ -18,7 +18,7 @@ async function add(page: Page, folder: string): Promise<void> {
 }
 const asked = (page: Page) => page.evaluate(() => (window as unknown as MockWindow).__mock.prepared);
 const repos = (page: Page) =>
-  page.evaluate(() => (window as unknown as MockWindow).__mock.s.workspaces[0]!.repos.map((repo) => repo.name));
+  page.evaluate(() => (window as unknown as MockWindow).__mock.state.workspaces[0]!.repos.map((repo) => repo.name));
 
 test('a folder without git says what goes into its first commit', async ({ page }) => {
   await add(page, 'C:/src/nogit-app');

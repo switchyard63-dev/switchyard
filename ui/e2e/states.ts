@@ -93,9 +93,12 @@ export async function addFourthTask(page: Page): Promise<void> {
     interface State {
       tasks: { id: string }[];
     }
-    const mock = (window as unknown as { __mock: { s: State; emit(event: string, payload: unknown): void } }).__mock;
-    mock.s.tasks.push({ ...mock.s.tasks[1], id: 't4', ticket: 'TB-104', title: 'Sort orders' } as { id: string });
-    mock.emit('state', { ...mock.s });
+    const mock = (window as unknown as { __mock: { state: State; emit(event: string, payload: unknown): void } })
+      .__mock;
+    mock.state.tasks.push({ ...mock.state.tasks[1], id: 't4', ticket: 'TB-104', title: 'Sort orders' } as {
+      id: string;
+    });
+    mock.emit('state', { ...mock.state });
   });
 }
 
