@@ -69,6 +69,23 @@ export async function refuse(page: Page, type: string, why: string): Promise<voi
   );
 }
 
+/** Keeps a list of the commands of these types that the page sends from now on, and gives the way to read it. */
+export const watchCommands = async (page: Page, ...types: string[]): Promise<() => Promise<[string, unknown][]>> => {
+  await page.evaluate((watched) => {
+    interface Mock {
+      handle(type: string, payload: unknown): Promise<unknown>;
+    }
+    const seen = window as unknown as { __mock: Mock; __sent: [string, unknown][] };
+    const handle = seen.__mock.handle.bind(seen.__mock);
+    seen.__sent = [];
+    seen.__mock.handle = (type, payload) => {
+      if (watched.includes(type)) seen.__sent.push([type, payload]);
+      return handle(type, payload);
+    };
+  }, types);
+  return () => page.evaluate(() => (window as unknown as { __sent: [string, unknown][] }).__sent);
+};
+
 /** The fake data has three Tasks, and there is room for four panes. */
 export async function addFourthTask(page: Page): Promise<void> {
   await page.evaluate(() => {

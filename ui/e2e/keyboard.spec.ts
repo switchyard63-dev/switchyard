@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './mock-app';
-import { addFourthTask } from './states';
+import { addFourthTask, watchCommands } from './states';
 
 // Real key presses in a real browser. The unit tests use jsdom, which has no arrow keys for radio buttons and no real focus order.
 
@@ -175,23 +175,6 @@ test('a ghost chat is opened and closed from the sidebar with the keys', async (
   await expect(start).toBeFocused();
   await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
 });
-
-/** Keeps a list of the commands of these types that the page sends from now on, and gives the way to read it. */
-const watchCommands = async (page: Page, ...types: string[]): Promise<() => Promise<[string, unknown][]>> => {
-  await page.evaluate((watched) => {
-    interface Mock {
-      handle(type: string, payload: unknown): Promise<unknown>;
-    }
-    const seen = window as unknown as { __mock: Mock; __sent: [string, unknown][] };
-    const handle = seen.__mock.handle.bind(seen.__mock);
-    seen.__sent = [];
-    seen.__mock.handle = (type, payload) => {
-      if (watched.includes(type)) seen.__sent.push([type, payload]);
-      return handle(type, payload);
-    };
-  }, types);
-  return () => page.evaluate(() => (window as unknown as { __sent: [string, unknown][] }).__sent);
-};
 
 test('a changed file is opened and its Task pushed for review with nothing but the keyboard', async ({ page }) => {
   const sent = await watchCommands(page, 'openDiff', 'reviewPush');

@@ -22,7 +22,8 @@
   @for (r of repos(); track r.repo.repoId) {
     <sy-repo-review class="rvw-r" [task]="t" [repo]="r.repo" [changes]="r.changes" />
   }
-  <form class="rvw-f2" [syForm]="review" [send]="push">
+  <!-- A push commits and sends the work away, so Enter in the message is not enough. -->
+  <form class="rvw-f2" [syForm]="review" [send]="push" [enterSends]="false">
     <sy-field label="Commit message and merge request title">
       <input syControl class="w" [formField]="review.message" />
     </sy-field>

@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './mock-app';
 import { openTask } from './screens';
-import { refuse } from './states';
+import { refuse, watchCommands } from './states';
 
 // Real keys and real focus. The unit tests (dialogs.spec.ts) cover what counts as unsaved.
 
@@ -232,7 +232,7 @@ test('a new Task is planned while typing, and Enter creates it once it is comple
   await expect(dialog.getByRole('alert').filter({ hasText: 'The branch already exists' })).toBeVisible();
 });
 
-test('Enter pushes for review, but in a box with several lines starts a new one', async ({ page }) => {
+test('Enter saves run settings, but in a box with several lines starts a new one', async ({ page }) => {
   await page.goto('/');
   await openTask(page);
   await page.getByRole('tab', { name: /^Run/ }).click();
@@ -243,16 +243,33 @@ test('Enter pushes for review, but in a box with several lines starts a new one'
   await expect(commands).toHaveValue('npm start\n');
   await page.getByLabel('Browser address').first().press('Enter');
   await expect(page.getByRole('group', { name: 'Messages' })).toHaveText('Run settings saved.');
+});
 
+test('a push for review leaves the machine, so it needs its button: Enter in the form does nothing', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const asked = await watchCommands(page, 'reviewPush');
   await page.getByRole('button', { name: 'Reviews' }).first().click();
   const task = page.getByRole('article').filter({ hasText: 'Add login' });
   const message = task.getByLabel('Commit message and merge request title');
+  const push = task.getByRole('button', { name: 'Push for review' });
   await message.fill('');
   await message.press('Enter');
-  await expect(message).toHaveAccessibleDescription('Write a commit message.');
+  await expect(message).toHaveAccessibleDescription('');
   await message.fill('Sign in');
   await message.press('Enter');
-  await expect(task.getByRole('button', { name: 'Push again' })).toBeVisible();
+  await task.getByRole('checkbox', { name: /^Squash/ }).press('Enter');
+  await expect(message).toHaveValue('Sign in');
+  expect(await asked()).toEqual([]);
+
+  await message.fill('');
+  await push.press('Enter');
+  await expect(message).toHaveAccessibleDescription('Write a commit message.');
+  await message.fill('Sign in');
+  await push.press('Enter');
+  await expect(task.getByRole('button', { name: 'Push again' })).toBeEnabled();
+  expect(await asked()).toEqual([['reviewPush', { taskId: 't1', message: 'Sign in', squash: false }]]);
 });
 
 test('Enter in Repo instructions starts a new line', async ({ page }) => {
