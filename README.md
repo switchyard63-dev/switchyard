@@ -52,7 +52,11 @@ Every pull request runs the same checks on GitHub Actions (`.github/workflows/ci
 npm run ci:local
 ```
 
-Or one at a time: `npm run format:check`, `npm run lint`, `npm test`, `npm run test:browser` (needs both builds), `npm run test:axe` and `npm run test:contrast` (both need the mock build). `CHROME_PATH` picks another browser.
+Or one at a time: `npm run format:check`, `npm run lint`, `npm test`, `npm run test:browser` (needs both builds). `CHROME_PATH` picks another browser.
+
+`npm run test:browser` is Playwright, in `ui/e2e`. Part of a file name runs only those tests, such as `npm run test:browser -- chat`. Any of them fails when a script on the page fails or the page contacts an outside site. Three parts have a command of their own, and need only the mock build:
+
+`npm run test:keyboard` works the app with real keys.
 
 `npm run test:axe` scans every screen in both themes for WCAG A and AA problems, open menus, dialogs and errors included. There may be none.
 
