@@ -3,6 +3,7 @@ import { getByRole, queryByRole } from '@testing-library/dom';
 import { FakeBridge, settle } from '../../../testing/fake-bridge';
 import { aTask, aTaskRepo, anAppState } from '../../../testing/fixtures';
 import { Bridge } from '../../core/backend/bridge';
+import { Announcer } from '../../core/state/announcer';
 import { TaskReview } from './task-review';
 
 describe('Pushing a Task for review', () => {
@@ -54,6 +55,21 @@ describe('Pushing a Task for review', () => {
     await show('Add login page');
     await push();
     expect(bridge.callsTo('reviewPush')).toEqual([{ taskId: 't1', message: 'Sign in with email', squash: true }]);
+  });
+
+  it('says aloud what came of it, for each repo, as a problem when there is one', async () => {
+    const say = vi.spyOn(TestBed.inject(Announcer), 'say');
+    const repos = [aTaskRepo({ repoId: 'r1', name: 'web' }), aTaskRepo({ repoId: 'r2', name: 'api' })];
+    bridge.send('state', anAppState({ tasks: [aTask({ id: 't1', repos })] }));
+    const result = { repoId: 'r1', outcome: 'PUSHED', message: '', url: 'https://git.dev/1', committed: true } as const;
+    bridge.answer('reviewPush', { results: [result] });
+    await push();
+    expect(say.mock.lastCall).toEqual(['web: Pushed. Merge request created.', 'status']);
+
+    const failed = { repoId: 'r2', outcome: 'FAILED', message: 'Rejected.', url: null, committed: true } as const;
+    bridge.answer('reviewPush', { results: [result, failed] });
+    await push();
+    expect(say.mock.lastCall).toEqual(['web: Pushed. Merge request created. api: Rejected.', 'alert']);
   });
 
   it('asks for a message when it was taken out', async () => {

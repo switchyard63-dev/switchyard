@@ -1,5 +1,7 @@
 import { Service, inject, signal } from '@angular/core';
 import { Bridge } from '../../core/backend/bridge';
+import { Announcer } from '../../core/state/announcer';
+import { AppStore } from '../../core/state/app-store';
 import { Notifications } from '../../core/state/notifications';
 import { Requests } from '../../core/state/requests';
 import { TaskNews } from '../../core/state/task-news';
@@ -18,6 +20,8 @@ export class ReviewActions {
   private readonly requests = inject(Requests);
   private readonly notifications = inject(Notifications);
   private readonly news = inject(TaskNews);
+  private readonly app = inject(AppStore);
+  private readonly announcer = inject(Announcer);
 
   private readonly working = signal(false);
   /** A push or a check is under way. */
@@ -32,7 +36,7 @@ export class ReviewActions {
   async push(taskId: string, how: PushForReview): Promise<void> {
     try {
       const { results } = await this.whileBusy(this.bridge.call('reviewPush', { taskId, ...how }));
-      for (const result of results) this.setNote(result.repoId, pushNote(result));
+      this.show(taskId, new Map(results.map((result) => [result.repoId, pushNote(result)])));
     } finally {
       this.news.report('files', taskId);
     }
@@ -47,16 +51,24 @@ export class ReviewActions {
   /** Merges the latest base branch into the Task's branch. */
   async update(taskId: string, repoId: string): Promise<void> {
     const updated = await this.requests.run('reviewUpdate', { taskId, repoId });
-    if (updated)
-      this.setNote(repoId, {
-        text: [updated.message, updated.conflictFiles.join(', ')].filter(Boolean).join(' '),
-        bad: updated.outcome === 'CONFLICT' || updated.outcome === 'FAILED',
-      });
+    if (updated) {
+      const text = [updated.message, updated.conflictFiles.join(', ')].filter(Boolean).join(' ');
+      const bad = updated.outcome === 'CONFLICT' || updated.outcome === 'FAILED';
+      this.show(taskId, new Map([[repoId, { text, bad }]]));
+    }
     this.news.report('files', taskId);
   }
 
-  private setNote(repoId: string, note: RepoNote): void {
-    this.notes.update((all) => ({ ...all, [repoId]: note }));
+  /** Puts what happened beside each repo, and says it aloud, as nothing else on the page changes with it. */
+  private show(taskId: string, notes: ReadonlyMap<string, RepoNote>): void {
+    if (!notes.size) return;
+    this.notes.update((all) => ({ ...all, ...Object.fromEntries(notes) }));
+    const repos = this.app.state()?.tasks.find((t) => t.id === taskId)?.repos;
+    const nameOf = (id: string) => repos?.find((r) => r.repoId === id)?.name ?? id;
+    this.announcer.say(
+      [...notes].map(([id, note]) => `${nameOf(id)}: ${note.text}`).join(' '),
+      [...notes.values()].some((note) => note.bad) ? 'alert' : 'status',
+    );
   }
 
   private async whileBusy<T>(work: Promise<T>): Promise<T> {
