@@ -31,6 +31,8 @@ jobs:
 
       - name: Clean install
         run: npm ci
+      - name: Version check
+        run: npm run version:check
       - name: Format check
         run: npm run format:check
       - name: Lint

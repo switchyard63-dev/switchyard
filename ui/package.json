@@ -1,6 +1,6 @@
 {
   "name": "switchyard-ui",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "start": "ng serve --port 4200 --configuration mock",
@@ -10,13 +10,14 @@
     "test": "ng test --no-watch",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "version:check": "node ../scripts/check-version.mjs",
     "lint": "eslint src e2e --max-warnings 0",
     "test:browser": "tsc -p e2e && playwright test -c e2e",
     "test:keyboard": "tsc -p e2e && playwright test -c e2e keyboard pages",
     "test:axe": "tsc -p e2e && playwright test -c e2e axe",
     "test:contrast": "playwright test -c e2e contrast focus styles",
     "screenshots": "playwright test -c e2e/screenshots.config.ts",
-    "ci:local": "npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run build:mock && npm run test:browser"
+    "ci:local": "npm ci && npm run version:check && npm run format:check && npm run lint && npm test && npm run build && npm run build:mock && npm run test:browser"
   },
   "dependencies": {
     "@angular/aria": "^22.3.5",
