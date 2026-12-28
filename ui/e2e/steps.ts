@@ -75,3 +75,14 @@ export const styleOf = (target: Locator, property: string) =>
   target.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), property);
 /** What is remembered in this browser under a key. */
 export const remembered = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
+/** Until what was asked for so far is drawn, for a check that something does NOT change. */
+export const drawn = (page: Page) =>
+  page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+
+/** Pastes a text, as from another program. */
+export const pasteText = (target: Locator, text: string) =>
+  target.evaluate((el, pasted) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', pasted);
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  }, text);

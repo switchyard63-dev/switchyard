@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { openTask, screens, type Screen } from './screens';
+import { pasteText } from './steps';
 
 /** The parts of the fake backend these states change. */
 interface MockChat {
@@ -210,11 +211,7 @@ const more: Screen[] = [
       await box.fill('Look at this next');
       await box.press('Enter');
       await expect(page.locator('.qm')).toBeVisible();
-      await box.evaluate((el) => {
-        const clipboardData = new DataTransfer();
-        clipboardData.setData('text/plain', 'a pasted line\n'.repeat(60));
-        el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-      });
+      await pasteText(box, 'a pasted line\n'.repeat(60));
       await page.locator('.pst').getByRole('button', { name: 'View' }).click();
       await box.pressSequentially('/');
       await expect(page.getByRole('listbox', { name: 'Commands' })).toBeVisible();
