@@ -60,6 +60,8 @@ export interface Commands {
     req: OfWorkspaceRepo;
     res: { branches: string[]; default: string; onOrigin: string[]; empty: boolean; files: number };
   };
+  /** New Tasks only: a Task keeps the base it was created with. */
+  setRepoBase: { req: OfWorkspaceRepo & { branch: string }; res: AppState };
   setRepoInstructions: { req: OfWorkspaceRepo & { text: string }; res: AppState };
   setRepoRun: { req: OfWorkspaceRepo & { command?: string; url?: string; setup?: string }; res: AppState };
 

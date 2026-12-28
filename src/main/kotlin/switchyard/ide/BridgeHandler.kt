@@ -54,6 +54,7 @@ class BridgeHandler(
             "createProject" -> createProject(p.s("workspaceId"), p.s("parent"), p.s("name"))
             "makeFirstCommit" -> makeFirstCommit(p.s("workspaceId"), p.s("repoId"), p.bool("includeFiles", false))
             "removeRepo" -> removeRepo(p.s("workspaceId"), p.s("repoId"))
+            "setRepoBase" -> setRepoBase(p.s("workspaceId"), p.s("repoId"), p.s("branch"))
             "setRepoInstructions" -> setRepoInstructions(p.s("workspaceId"), p.s("repoId"), p.sOrNull("text") ?: "")
             "planTask" -> planTask(p)
             "createTask" -> createTask(p)
@@ -265,6 +266,11 @@ class BridgeHandler(
         val clean = text.replace("\r\n", "\n").trim().take(Agents.MAX_INSTRUCTIONS)
         app.update { r -> r.copy(workspaces = r.workspaces.map { w -> if (w.id == workspaceId) w.copy(repos = w.repos.map { x -> if (x.id == repoId) x.copy(instructions = clean) else x }) else w }) }
         return state()
+    }
+
+    private suspend fun setRepoBase(workspaceId: String, repoId: String, branch: String): Any? = withContext(Dispatchers.IO) {
+        app.update { app.worktrees.withBase(it, workspaceId, repoId, branch) }
+        state()
     }
 
     private fun setRepoRun(workspaceId: String, repoId: String, command: String, url: String, setup: String = ""): Any? {

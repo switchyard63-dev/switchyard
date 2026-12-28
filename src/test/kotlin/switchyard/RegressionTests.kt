@@ -6,6 +6,7 @@ import switchyard.core.Repo
 import switchyard.core.RepoWorktree
 import switchyard.core.Registry
 import switchyard.core.RegistryCodec
+import switchyard.core.RegistryStore
 import switchyard.core.SwitchTask
 import switchyard.core.Workspace
 import switchyard.core.AgentDocs
@@ -873,6 +874,50 @@ class BaseBranchTests {
         // A remote default that points at nothing is not used.
         check(git.run(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/gone").ok)
         assertEquals("ui-quality", service.defaultBase(repo.path))
+    }
+
+    /** A Repo saved while ui-quality was checked out, which is ahead of main, with a Task already started from it. */
+    private fun savedOnTheWrongBranch(): Pair<Registry, SwitchTask> {
+        val dir = reportedShape()
+        Fixtures.commitFile(dir, "ui.txt", "ui only\n")
+        val ws = Workspace("w1", "Mine", listOf(Repo("r1", "switchyard", dir.path, "ui-quality")))
+        return Registry(workspaces = listOf(ws)) to startTask(ws, "OLD-1")
+    }
+
+    private fun startTask(ws: Workspace, ticket: String): SwitchTask {
+        val request = switchyard.git.NewTaskRequest(ticket, "", listOf("r1"), "r1")
+        return (service.create(ws, request, ticket, 1L, 100) as switchyard.git.CreateResult.Created).task
+    }
+
+    private fun head(path: String, ref: String = "HEAD") = git.run(path, "rev-parse", ref).out()
+
+    fun testAChangedBaseBranchSurvivesARestart() {
+        val (before, _) = savedOnTheWrongBranch()
+        val file = File(Fixtures.tempDir("registry"), "registry.json").toPath()
+        RegistryStore(file).save(service.withBase(before, "w1", "r1", "main"))
+        assertEquals("main", RegistryStore(file).load().workspace("w1")!!.repo("r1")!!.defaultBranch)
+    }
+
+    fun testANewTaskStartsFromTheNewBaseAndAnExistingOneKeepsItsOwn() {
+        val (before, old) = savedOnTheWrongBranch()
+        val oldHead = head(old.worktrees.single().worktreePath)
+        val after = service.withBase(before.copy(tasks = listOf(old)), "w1", "r1", "main")
+        assertEquals(listOf(old), after.tasks)
+        assertEquals("ui-quality", after.tasks.single().worktrees.single().baseBranch)
+        assertEquals(oldHead, head(old.worktrees.single().worktreePath))
+
+        val new = startTask(after.workspace("w1")!!, "NEW-1").worktrees.single()
+        assertEquals("main", new.baseBranch)
+        assertEquals(head(after.workspace("w1")!!.repo("r1")!!.path, "origin/main"), head(new.worktreePath))
+    }
+
+    fun testABaseBranchTheRepoDoesNotHaveIsRefused() {
+        val (before, _) = savedOnTheWrongBranch()
+        for (branch in listOf("nope", "", "HEAD", "origin/main")) {
+            val refused = runCatching { service.withBase(before, "w1", "r1", branch) }.exceptionOrNull()
+            check(refused is IllegalArgumentException) { "took '$branch'" }
+        }
+        check(runCatching { service.withBase(before, "w1", "gone", "main") }.isFailure) { "took an unknown Repo" }
     }
 
     /** A fetch that waits for ever (a password window nobody sees, a dead network) must not hold up the list. */

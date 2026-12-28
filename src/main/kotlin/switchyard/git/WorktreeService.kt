@@ -1,5 +1,6 @@
 package switchyard.git
 
+import switchyard.core.Registry
 import switchyard.core.Naming
 import switchyard.core.Repo
 import switchyard.core.RepoWorktree
@@ -188,6 +189,15 @@ class WorktreeService(private val git: GitCli = GitCli()) {
         val remoteDefault = git.run(path, "symbolic-ref", "-q", "refs/remotes/origin/HEAD").out().removePrefix("refs/remotes/origin/")
         val branches = branchChoices(path)
         return listOf(remoteDefault, "main", "master").firstOrNull { it in branches } ?: currentBranch(path).ifBlank { "main" }
+    }
+
+    /** [registry] with another base branch saved for a Repo. Only new Tasks read it: a Task keeps the base it was created with. */
+    fun withBase(registry: Registry, workspaceId: String, repoId: String, branch: String): Registry {
+        val repo = requireNotNull(registry.workspace(workspaceId)?.repo(repoId)) { "Unknown Repo." }
+        require(branch in branchChoices(repo.path)) { "${repo.name} has no branch called '$branch'." }
+        return registry.copy(workspaces = registry.workspaces.map { w ->
+            if (w.id != workspaceId) w else w.copy(repos = w.repos.map { if (it.id == repoId) it.copy(defaultBranch = branch) else it })
+        })
     }
 
     /** [fetch], but the caller waits at most [waitMillis]. A slower fetch carries on by itself (it is not killed, which could leave lock files). */

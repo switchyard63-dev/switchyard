@@ -856,6 +856,12 @@ export class MockBackend {
       case 'hooksUninstall':
         this.s.hooks.installed = false;
         return this.s.hooks;
+      case 'setRepoBase': {
+        const r = this.demoRepos().find((x) => x.id === p['repoId']);
+        if (r) r.defaultBranch = String(p['branch']);
+        this.emit('state', this.s);
+        return this.s;
+      }
       case 'setRepoInstructions': {
         const r = this.demoRepos().find((x) => x.id === p['repoId']);
         if (r) r.instructions = String(p['text'] ?? '');
