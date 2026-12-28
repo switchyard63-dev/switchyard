@@ -329,4 +329,19 @@ describe('The side panel', () => {
       expect(address().value).toBe('https://shop.test');
     });
   });
+
+  it('starts the list of changes afresh for another Task, so that a filter cannot hide its files', async () => {
+    const changed = { repoId: 'r1', merged: false, files: [aFile('src/list.ts'), aFile('README.md')] };
+    bridge.answer('getChanges', [changed]);
+    await show();
+    await openTab(/^Changes/);
+    const filter = () => getByRole<HTMLInputElement>(page, 'textbox', { name: 'Filter changed files' });
+    filter().value = 'list';
+    filter().dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(queryByText(page, 'README.md')).toBeNull();
+    await select(aTask({ id: 't2', repos: [aTaskRepo()] }));
+    expect(filter().value).toBe('');
+    expect(getByText(page, 'README.md')).toBeTruthy();
+  });
 });

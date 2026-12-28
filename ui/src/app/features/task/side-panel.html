@@ -50,7 +50,14 @@
         @if (changes.failed()) {
           <sy-not-loaded what="the changes" (retry)="changes.refresh()" />
         } @else {
-          <sy-changes [changes]="changes.value()" [repoName]="repoName" (open)="openDiff($event.repoId, $event.path)" />
+          <!-- One list for each Task: its filter and what is closed in it say nothing about the next Task. -->
+          @for (id of [task().id]; track id) {
+            <sy-changes
+              [changes]="changes.value()"
+              [repoName]="repoName"
+              (open)="openDiff($event.repoId, $event.path)"
+            />
+          }
           <div class="mu">Click a file to open the IDE diff. Click a line number on the right side to comment.</div>
         }
       </ng-template>
