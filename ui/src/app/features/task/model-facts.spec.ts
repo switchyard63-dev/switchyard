@@ -15,7 +15,7 @@ const catalog = (models: CatalogModel[], overall: ArenaRow[] = [], coding: Arena
   models,
   arena: { fetchedAt: 1, date: '', boards: { overall, coding } },
 });
-const specs = (model: ModelOpt, models: CatalogModel[]) => modelFacts([model], catalog(models))[0].specs?.id;
+const specs = (model: ModelOpt, models: CatalogModel[]) => modelFacts([model], catalog(models))[0]!.specs?.id;
 
 describe('the specs of a model', () => {
   it.each([
@@ -45,14 +45,14 @@ describe('the specs of a model', () => {
 describe('the ranks of a model', () => {
   it('are the best of its variants on each board, scored by how many models it beats', () => {
     const board = [ranked('Swift 5', 3), ranked('Swift 5 (high)', 2), ...[1, 4, 5].map((n) => ranked('Other ' + n, n))];
-    const [{ ranks }] = modelFacts([offered('swift-5')], catalog([], board, [ranked('Else', 1)]));
+    const { ranks } = modelFacts([offered('swift-5')], catalog([], board, [ranked('Else', 1)]))[0]!;
     expect(ranks.map((r) => [r.board, r.row.rank, r.score])).toEqual([['overall', 2, 75]]);
-    expect(ranks[0].tip).toMatch(/^Swift 5 \(high\): rank 2 of 5 on the Arena overall board/);
+    expect(ranks[0]?.tip).toMatch(/^Swift 5 \(high\): rank 2 of 5 on the Arena overall board/);
   });
 
   it('are also found under the name the catalogue has for it', () => {
     const models = catalog([listed('swift-five-0', { name: 'Swift Five' })], [ranked('Swift Five', 1)]);
-    expect(modelFacts([offered('swift-five-0')], models)[0].ranks).toHaveLength(1);
+    expect(modelFacts([offered('swift-five-0')], models)[0]!.ranks).toHaveLength(1);
   });
 });
 

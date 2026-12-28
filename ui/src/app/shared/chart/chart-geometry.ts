@@ -79,8 +79,8 @@ function drawLines(data: ChartData, size: PlotSize): PlotLine[] {
   const scale = (size.height - size.top) / scaleOf(data, false);
   return data.series.map((_, series) => {
     const known = data.rows.flatMap((row, i) => {
-      const value = row.values[series];
-      return value === null ? [] : [{ x: xs[i], y: size.height - value * scale }];
+      const value = row.values[series] ?? null;
+      return value === null ? [] : [{ x: xs[i] ?? 0, y: size.height - value * scale }];
     });
     const points = known.map((p) => at(p.x, p.y)).join(' ');
     const ends = [known.at(-1), known[0]].map((p) => at(p?.x ?? 0, size.height));
@@ -90,13 +90,18 @@ function drawLines(data: ChartData, size: PlotSize): PlotLine[] {
 
 export function plot(data: ChartData, kind: 'bars' | 'stacked' | 'line', size: PlotSize): Plot {
   const xs = middles(data.rows, size.width);
-  const edges = xs.map((x, i) => (i ? (xs[i - 1] + x) / 2 : 0));
+  /** A strip goes from halfway to the row before it to halfway to the row after it. */
+  const edgeBefore = (i: number) => {
+    const [before, after] = [xs[i - 1], xs[i]];
+    if (before === undefined) return 0;
+    return after === undefined ? size.width : (before + after) / 2;
+  };
   return {
     bars: kind === 'line' ? [] : drawBars(data, kind === 'stacked', size),
     lines: kind === 'line' ? drawLines(data, size) : [],
     columns: data.rows.map((row, i) => ({
-      x: edges[i],
-      width: (edges[i + 1] ?? size.width) - edges[i],
+      x: edgeBefore(i),
+      width: edgeBefore(i + 1) - edgeBefore(i),
       text: rowText(data, row),
     })),
     limitY: data.limit

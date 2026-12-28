@@ -17,7 +17,7 @@ export function pinnedText(pins: readonly Pin[]): string {
     .map(
       (g) =>
         'Context from a side thread about your earlier message "' +
-        g[0].anchorText.replace(/\s+/g, ' ').trim().slice(0, 80) +
+        (g[0]?.anchorText ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) +
         '":\n' +
         g.map((p) => 'Q: ' + p.q.trim() + '\nA: ' + p.a.trim().slice(0, 1500)).join('\n'),
     )

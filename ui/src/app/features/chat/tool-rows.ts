@@ -71,23 +71,23 @@ export function cleanCommand(title: string): string {
 
 /** The last thing in the first command that looks like a file name, ignoring anything in quotes. */
 function lastFile(cmd: string): string {
-  const first = cmd.split(/&&|;|\|/)[0].replace(/"[^"]*"|'[^']*'/g, ' ');
+  const first = cmd.replace(/(&&|;|\|).*$/s, '').replace(/"[^"]*"|'[^']*'/g, ' ');
   const files = first.split(/\s+/).filter((t) => /^[\w.@~/\\-]+\.[A-Za-z0-9]{1,8}$/.test(t) || /[\\/]/.test(t));
-  return files.length ? base(files[files.length - 1]) : '';
+  return base(files.at(-1) ?? '');
 }
 
 function viaCommand(cmd: string): { k: StepKind; target: string } {
   const c = cmd.trim();
   if (/^(sed\s+(-[a-zA-Z]*i|--in-place)|perl\s+-\w*i)\b/.test(c)) return { k: 'edit', target: lastFile(c) || 'files' };
-  const w = c.match(/^cat\s*>>?\s*(\S+)/) ?? c.match(/\btee\s+(?:-a\s+)?(\S+)/);
-  if (w) return { k: 'new', target: base(w[1]) };
+  const [, written] = c.match(/^cat\s*>>?\s*(\S+)/) ?? c.match(/\btee\s+(?:-a\s+)?(\S+)/) ?? [];
+  if (written) return { k: 'new', target: base(written) };
   if (/^(node|python3?|py|ruby|bash|sh)\s+-?\s*<</.test(c) || /^(node|python3?)\s+-e\b/.test(c))
     return { k: 'run', target: 'a script' };
   if (/^(sed\s+-n|cat|head|tail|less|more|ls|dir|wc|stat|type|tree)\b/.test(c))
     return { k: 'read', target: lastFile(c) || clip(c, 50) };
   if (/^(grep|rg|ag|find|fd|ack)\b/.test(c) || /^git\s+(grep|log|status|diff|show|branch)\b/.test(c)) {
-    const q = c.match(/"([^"]+)"|'([^']+)'/);
-    return { k: 'find', target: clip(q ? (q[1] ?? q[2]) : c.replace(/^\S+(\s+-\S+)*\s*/, '') || c, 50) };
+    const [, inDouble, inSingle] = /"([^"]+)"|'([^']+)'/.exec(c) ?? [];
+    return { k: 'find', target: clip((inDouble ?? inSingle ?? c.replace(/^\S+(\s+-\S+)*\s*/, '')) || c, 50) };
   }
   return { k: 'run', target: clip(c, 60) };
 }
@@ -97,17 +97,17 @@ export function describe(it: ChatItemDto): Step {
   const raw = (it.title || it.toolKind || '').trim();
   const make = (k: StepKind, target: string, verb = VERB[k]): Step => ({ it, k, verb, target: target || raw, raw });
   if (it.subagent) return make('other', it.agentType || it.desc || 'a sub-agent', 'Asked');
-  if (it.diffs.length) {
+  const [firstDiff] = it.diffs;
+  if (firstDiff) {
     const more = it.diffs.length > 1 ? ' +' + (it.diffs.length - 1) + ' more' : '';
-    return make(it.diffs.every((d) => d.isNew) ? 'new' : 'edit', base(it.diffs[0].path) + more);
+    return make(it.diffs.every((d) => d.isNew) ? 'new' : 'edit', base(firstDiff.path) + more);
   }
-  const named = raw.match(
-    /^(Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob|WebFetch|WebSearch|Fetch|Search)\b\s*(.*)$/i,
-  );
-  if (named) {
-    const tool = named[1].toLowerCase(),
-      rest = named[2].replace(/[`"']/g, '').trim();
-    if (tool === 'read') return make('read', base(rest.split(/\s+\(/)[0]));
+  const [, name, args = ''] =
+    /^(Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob|WebFetch|WebSearch|Fetch|Search)\b\s*(.*)$/i.exec(raw) ?? [];
+  if (name) {
+    const tool = name.toLowerCase();
+    const rest = args.replace(/[`"']/g, '').trim();
+    if (tool === 'read') return make('read', base(rest.replace(/\s+\(.*$/, '')));
     if (tool === 'edit' || tool === 'multiedit' || tool === 'notebookedit') return make('edit', base(rest));
     if (tool === 'write') return make('new', base(rest));
     if (tool === 'grep' || tool === 'glob' || tool === 'search') return make('find', clip(rest, 50));
@@ -147,7 +147,7 @@ export function summarise(run: Run): string {
   if (ran) parts.push('ran ' + plural(ran, 'command', 'commands'));
   if (!parts.length) return plural(run.steps.length, 'step', 'steps');
   const s = parts.join(', ');
-  return s[0].toUpperCase() + s.slice(1);
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 export const kindOf = (part: RunPart): ChipKind => (part.step ? part.step.k : 'think');
@@ -163,7 +163,7 @@ export function counts(run: Run): { k: ChipKind; n: number }[] {
     const k = kindOf(p);
     c.set(k, (c.get(k) ?? 0) + 1);
   }
-  return KIND_ORDER.filter((k) => c.has(k)).map((k) => ({ k, n: c.get(k)! }));
+  return KIND_ORDER.map((k) => ({ k, n: c.get(k) ?? 0 })).filter(({ n }) => n > 0);
 }
 
 export const failedCount = (run: Run) => run.steps.filter((s) => s.it.status === 'failed').length;
@@ -177,11 +177,12 @@ export function groupRows(items: ChatItemDto[], minSteps = 2): Row[] {
   const rows: Row[] = [];
   let buf: ChatItemDto[] = [];
   const flush = () => {
-    if (!buf.length) return;
+    const [first] = buf;
+    if (!first) return;
     const parts: RunPart[] = buf.map((it) => (it.kind === 'tool' ? { step: describe(it) } : { thought: it }));
     const steps = parts.flatMap((p) => (p.step ? [p.step] : []));
-    if (steps.length >= minSteps)
-      rows.push({ key: 'run-' + buf[0].id, run: { key: 'run-' + buf[0].id, parts, steps }, last: false });
+    const key = 'run-' + first.id;
+    if (steps.length >= minSteps) rows.push({ key, run: { key, parts, steps }, last: false });
     else for (const it of buf) rows.push({ key: it.id, it, last: false });
     buf = [];
   };
@@ -193,6 +194,7 @@ export function groupRows(items: ChatItemDto[], minSteps = 2): Row[] {
     }
   }
   flush();
-  if (rows.length) rows[rows.length - 1].last = true;
+  const lastRow = rows.at(-1);
+  if (lastRow) lastRow.last = true;
   return rows;
 }

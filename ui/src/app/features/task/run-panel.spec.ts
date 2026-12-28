@@ -96,10 +96,10 @@ describe('Running a Task', () => {
   });
 
   it('starts and stops all repos that can be', async () => {
-    const [web, api, docs] = ['web', 'api', 'docs'].map((name) => aTaskRepo({ repoId: name, name, isPrimary: false }));
+    const repo = (name: string) => aTaskRepo({ repoId: name, name, isPrimary: false });
     await show(
       [saved({ id: 'web' }), saved({ id: 'api' }), aRepo({ id: 'docs' })],
-      [web, { ...api, running: true }, docs],
+      [repo('web'), { ...repo('api'), running: true }, repo('docs')],
     );
     await openTab(/^Run/);
     await press('Start all');

@@ -86,11 +86,11 @@ export function addUp(
   buckets: Bucket[],
   period: Period,
 ): number[] {
-  const position = new Map(buckets.map((b, i) => [b.key, i]));
-  const totals = buckets.map(() => 0);
+  const totals = new Map(buckets.map((b) => [b.key, 0]));
   for (const [day, value] of days) {
-    const i = position.get(dayKey(startOf(dayOf(day), period)));
-    if (i !== undefined) totals[i] += value;
+    const key = dayKey(startOf(dayOf(day), period));
+    const total = totals.get(key);
+    if (total !== undefined) totals.set(key, total + value);
   }
-  return totals;
+  return [...totals.values()];
 }

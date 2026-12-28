@@ -75,7 +75,7 @@ describe('Going to another page', () => {
   it('goes to the heading of the pane in use, and leaves focus alone when only that pane changes', async () => {
     await go(() => navigation.openTask('t1'));
     await go(() => navigation.dropTask('t2', 't1', 'right'));
-    const button = getAllByRole(page, 'button', { name: 'Review and push' })[0];
+    const button = getAllByRole(page, 'button', { name: 'Review and push' })[0]!;
     button.focus();
     await go(() => navigation.focusPane('t1'));
     expect(document.title).toBe('TB-1 Add login · Switchyard');

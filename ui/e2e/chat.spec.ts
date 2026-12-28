@@ -181,7 +181,8 @@ test('a side thread stays out of the main chat until it is added to the next mes
 test('only one of the pickers below the chat is open at a time', async ({ page }) => {
   await openTask(page, 'Order export');
   await page.getByRole('button', { name: 'Allow once' }).click();
-  const [model, effort] = ['Model', 'Effort'].map((name) => page.getByRole('combobox', { name, exact: true }));
+  const picker = (name: string) => page.getByRole('combobox', { name, exact: true });
+  const [model, effort] = [picker('Model'), picker('Effort')];
   await expect(model).toBeEnabled();
   await model.click();
   await expect(page.getByRole('listbox', { name: 'Model' })).toBeVisible();

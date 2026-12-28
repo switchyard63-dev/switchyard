@@ -60,7 +60,7 @@ describe('The message queue', () => {
   it('forgets a message that is taken out', async () => {
     queue.enqueue('a', 'one', []);
     queue.enqueue('a', 'two', []);
-    queue.unqueue('a', queue.queue()['a']![0].id);
+    queue.unqueue('a', queue.queue()['a']![0]!.id);
     await agentIs('READY');
     expect(sent()).toEqual(['two']);
   });
@@ -68,7 +68,7 @@ describe('The message queue', () => {
   it('sends a message now by stopping the turn and putting it first', async () => {
     queue.enqueue('a', 'one', []);
     queue.enqueue('a', 'two', []);
-    await queue.sendNow('a', queue.queue()['a']![1].id);
+    await queue.sendNow('a', queue.queue()['a']![1]!.id);
     expect(bridge.callsTo('chatCancel')).toEqual([{ taskId: 'a' }]);
     expect(waiting()).toEqual(['two', 'one']);
     await agentIs('READY');
@@ -106,7 +106,7 @@ describe('The message queue', () => {
 
     it('tries again on Send now', async () => {
       bridge.answer('chatSend', null).answer('chatGet', aChat({ state: 'WORKING' }));
-      await queue.sendNow('a', queue.queue()['a']![0].id);
+      await queue.sendNow('a', queue.queue()['a']![0]!.id);
       await settled();
       expect(sent()).toEqual(['one', 'one']);
       expect(bridge.callsTo('chatCancel')).toEqual([]); // nothing was running

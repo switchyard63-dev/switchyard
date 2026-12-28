@@ -173,7 +173,7 @@ describe('Tool calls', () => {
         'WAITING',
       );
       await press('Deny');
-      getAllByRole(page, 'button', { name: 'Allow once' })[1].click();
+      getAllByRole(page, 'button', { name: 'Allow once' })[1]!.click();
       expect(bridge.callsTo('chatAnswer')).toEqual([
         { taskId: 't1', requestId: 42, optionId: 'no' },
         { taskId: 't1', requestId: 'q-2', optionId: 'ok' },

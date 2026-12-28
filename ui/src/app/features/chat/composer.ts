@@ -118,16 +118,18 @@ export class Composer {
 
   /** Returns false for a key that the open menu has no use for. */
   private menuKey(e: KeyboardEvent): boolean {
-    const list = this.slash(),
-      at = this.active(),
-      word = this.slashWord();
+    const list = this.slash();
+    const at = this.active();
+    const word = this.slashWord();
+    const marked = list[at];
+    if (!marked) return false;
     if (e.key === 'ArrowDown') this.chosen.set((at + 1) % list.length);
     else if (e.key === 'ArrowUp') this.chosen.set((at - 1 + list.length) % list.length);
     else if (e.key === 'Escape') this.closedAt.set(word?.start ?? -1);
-    else if (e.key === 'Tab') this.pick(list[at]);
+    else if (e.key === 'Tab') this.pick(marked);
     // A command that is typed in full is sent.
-    else if (e.key === 'Enter' && !e.shiftKey && word?.word.toLowerCase() !== list[at].name.toLowerCase())
-      this.pick(list[at]);
+    else if (e.key === 'Enter' && !e.shiftKey && word?.word.toLowerCase() !== marked.name.toLowerCase())
+      this.pick(marked);
     else return false;
     return true;
   }
@@ -178,7 +180,7 @@ export class Composer {
   /** Does what the message says when it is a command of Switchyard's own, and nothing else. */
   private ranOwnCommand(): boolean {
     const { text, files, pastes } = this.draft();
-    const name = /^\/(\S+)$/.exec(text.trim())?.[1].toLowerCase();
+    const name = /^\/(\S+)$/.exec(text.trim())?.[1]?.toLowerCase();
     if (!name || files.length || pastes.length) return false;
     if (this.chat()?.commands?.some((c) => c.name.toLowerCase() === name)) return false;
     if (!this.ownCommands.run(name, this.task(), this.showModels)) return false;

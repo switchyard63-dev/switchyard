@@ -149,7 +149,7 @@ describe('Settings', () => {
 
   it('counts a command as saved only once the plugin has it', async () => {
     const saveCopilot = async () => {
-      getAllByRole(page, 'button', { name: 'Save' })[0].click();
+      getAllByRole(page, 'button', { name: 'Save' })[0]!.click();
       await settle(fixture);
     };
     await write('Copilot CLI command', 'gh copilot');

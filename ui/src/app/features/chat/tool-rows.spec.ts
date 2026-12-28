@@ -18,7 +18,7 @@ const step = (it: ChatItemDto) => {
   return [s.k, s.verb, s.target];
 };
 function runOf(...items: ChatItemDto[]): Run {
-  const run = groupRows(items, 1)[0].run;
+  const run = groupRows(items, 1)[0]!.run;
   if (!run) throw new Error('Expected the items to form a run');
   return run;
 }
@@ -80,7 +80,7 @@ describe('describing a tool call', () => {
   it('shortens a long command', () => {
     const [, , target] = step(tool('npm run ' + 'x'.repeat(100)));
     expect(target).toHaveLength(60);
-    expect(target.endsWith('…')).toBe(true);
+    expect(target?.endsWith('…')).toBe(true);
   });
 
   it('copes with a call that has no title at all', () => expect(step(tool(''))).toEqual(['run', 'Ran', '']));
@@ -93,8 +93,8 @@ describe('groupRows', () => {
   it('folds tool calls and the thoughts between them, and lets a message end the run', () => {
     const rows = groupRows([say('m1'), tool('ls'), think('th'), tool('npm test'), say('m2')]);
     expect(rows.map((r) => r.key)).toEqual(['m1', 'run-ls', 'm2']);
-    expect(rows[1].run?.parts).toHaveLength(3);
-    expect(rows[1].run?.steps).toHaveLength(2);
+    expect(rows[1]!.run?.parts).toHaveLength(3);
+    expect(rows[1]!.run?.steps).toHaveLength(2);
     expect(rows.map((r) => r.last)).toEqual([false, false, true]);
   });
 

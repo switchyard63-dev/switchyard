@@ -39,7 +39,7 @@ describe('Reviews', () => {
   }
 
   it("asks for each Task's changes once when it opens", () => {
-    expect(getByText(fixture.nativeElement, 'TB-1 Fix basket')).toBeTruthy();
+    expect(getByText(fixture.nativeElement as HTMLElement, 'TB-1 Fix basket')).toBeTruthy();
     expect(bridge.callsTo('getChanges')).toEqual([{ taskId: 't1' }, { taskId: 't2' }]);
   });
 
@@ -59,7 +59,7 @@ describe('Reviews', () => {
     bridge.answer('getChanges', [{ repoId: 'r1', merged: false, files: [aFile('src/a.ts'), aFile('src/b.ts')] }]);
     await push(state(moved));
     expect(bridge.callsTo('getChanges').slice(opened)).toEqual([{ taskId: 't2' }]);
-    expect(getByText(fixture.nativeElement, /^2 files ·/)).toBeTruthy();
+    expect(getByText(fixture.nativeElement as HTMLElement, /^2 files ·/)).toBeTruthy();
   });
 
   it('refreshes the figures of a Task whose agent stops working, although no count has moved', async () => {
@@ -86,7 +86,7 @@ describe('Reviews', () => {
     await push(state({ pushed: true }));
     bridge.refuse('reviewCheck', 'No access to the remote');
     const [, second] = getAllByRole(fixture.nativeElement as HTMLElement, 'button', { name: 'Check merge status' });
-    second.click();
+    second!.click();
     await settle(fixture);
     expect(TestBed.inject(Notifications).messages().at(-1)?.text).toBe('No access to the remote');
   });
@@ -94,7 +94,7 @@ describe('Reviews', () => {
   describe('Mark merged', () => {
     const button = (task: number, name: RegExp = /^(Mark merged|Sure\?)/) => {
       const all = getAllByRole(fixture.nativeElement as HTMLElement, 'button', { name });
-      return all[task];
+      return all[task]!;
     };
     const press = async (b: HTMLElement) => {
       b.focus();
@@ -111,7 +111,7 @@ describe('Reviews', () => {
 
     beforeEach(async () => {
       const s = state({ pushed: true });
-      await push({ ...s, tasks: s.tasks.map((t) => ({ ...t, repos: [{ ...t.repos[0], pushed: true }] })) });
+      await push({ ...s, tasks: s.tasks.map((t) => ({ ...t, repos: t.repos.map((r) => ({ ...r, pushed: true })) })) });
       bridge.answer('reviewMarkMerged', null);
     });
 
@@ -151,7 +151,7 @@ describe('Reviews', () => {
 
   it('opens the diff of a file', async () => {
     bridge.answer('openDiff', null);
-    getAllByRole(fixture.nativeElement as HTMLElement, 'button', { name: /a\.ts/ })[1].click();
+    getAllByRole(fixture.nativeElement as HTMLElement, 'button', { name: /a\.ts/ })[1]!.click();
     await settle(fixture);
     expect(bridge.callsTo('openDiff')).toEqual([{ taskId: 't2', repoId: 'r1', path: 'src/a.ts' }]);
   });

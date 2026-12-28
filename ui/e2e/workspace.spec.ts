@@ -12,7 +12,7 @@ test('the four lanes of the board fill one row, and wrap only on a narrow window
   await expect(lanes(page)).toHaveCount(4);
   const rows = async () => new Set((await places(lanes(page))).map((lane) => Math.round(lane.y))).size;
   await expect.poll(rows).toBe(1);
-  const last = (await places(lanes(page)))[3];
+  const last = (await places(lanes(page)))[3]!;
   expect(last.x + last.width).toBeGreaterThan(1800);
   await page.setViewportSize({ width: 1000, height: 700 });
   await expect.poll(rows).toBeGreaterThan(1);

@@ -123,7 +123,8 @@ describe('Unsent messages', () => {
   });
 
   it('stay with the ghost chat they were written in', async () => {
-    const [one, two] = ghosts.map((g) => TestBed.inject(GhostStore).chatOf(g));
+    const chats = TestBed.inject(GhostStore);
+    const [one, two] = [chats.chatOf(ghosts[0]!), chats.chatOf(ghosts[1]!)];
     await switchTo(one);
     await fillBox();
     await switchTo(two);
@@ -139,7 +140,7 @@ describe('Unsent messages', () => {
     expectFullBox();
     await pasteLong(long);
     expect(getAllByRole(page, 'button', { name: 'View' })).toHaveLength(3);
-    getAllByRole(page, 'button', { name: /^Remove/ })[0].click();
+    getAllByRole(page, 'button', { name: /^Remove/ })[0]!.click();
     await settle(fixture);
     expect(getAllByRole(page, 'button', { name: 'View' })).toHaveLength(2);
   });
@@ -200,7 +201,7 @@ describe('Unsent messages', () => {
     [
       'its ghost chat is closed',
       { id: 'ghost-1', agentLabel: 'GitHub Copilot CLI', ghost: true },
-      anAppState({ tasks: [a, b], ghosts: [ghosts[1]] }),
+      anAppState({ tasks: [a, b], ghosts: ghosts.slice(1) }),
     ],
   ])('are dropped when %s, with any file still being read', async (_when, task, without) => {
     await switchTo(task);

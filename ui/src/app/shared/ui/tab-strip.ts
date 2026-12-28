@@ -25,6 +25,6 @@ export class TabStrip {
     }[e.key];
     if (to === undefined) return;
     e.preventDefault();
-    tabs[to].focus();
+    tabs[to]?.focus();
   }
 }

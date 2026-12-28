@@ -56,8 +56,12 @@ export class Stats {
     const data = overTime(this.stats()?.samples ?? [], this.metric(), this.usage());
     if (!data) return null;
     const top = Math.max(data.limit ?? 0, ...data.rows.map((r) => r.values[0] ?? 0));
-    const captions = [data.rows[0].name, data.format(top) + (data.limit ? ' (window)' : ''), data.rows.at(-1)!.name];
-    return { data, captions };
+    const captions = [
+      data.rows[0]?.name ?? '',
+      data.format(top) + (data.limit ? ' (window)' : ''),
+      data.rows.at(-1)?.name ?? '',
+    ];
+    return { data, captions, label: `${data.series[0]?.name} over time` };
   });
   protected readonly noHistory = computed(() => NO_READINGS[this.metric()]);
 

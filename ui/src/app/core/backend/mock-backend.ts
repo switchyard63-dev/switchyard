@@ -377,7 +377,7 @@ export class MockBackend {
       doneAt: id === 't3' ? Date.now() - 86400000 * 2 : 0,
       portOffset: 100,
       unsentComments: id === 't1' ? 2 : 0,
-      repos: this.s.workspaces[0].repos.map((r, i) => ({
+      repos: this.demoRepos().map((r, i) => ({
         repoId: r.id,
         name: r.name,
         worktreePath: r.path + '.switchyard/' + ticket.toLowerCase(),
@@ -389,9 +389,9 @@ export class MockBackend {
         setupDone: false,
         runUrl: null,
         isPrimary: i === 0,
-        changed: n[i],
+        changed: n[i] ?? 0,
         ahead: n[i] ? 1 : 0,
-        uncommitted: n[i] > 1,
+        uncommitted: (n[i] ?? 0) > 1,
         error: null,
       })),
     };
@@ -400,8 +400,13 @@ export class MockBackend {
     return { copilotExe: 'copilot', claudeAcp: '', claudeExe: 'claude', ideMcpUrl: '', subagentModel: this.sub };
   }
   // The browser tests replace this method to watch or refuse a command.
-  async handle<K extends CommandName>(type: K, p: Req<K>): Promise<unknown> {
-    return this.answer({ type, p } as Call);
+  handle<K extends CommandName>(type: K, p: Req<K>): Promise<unknown> {
+    // Anything thrown while answering makes the promise fail, as a refusal by the plugin does.
+    return new Promise((resolve) => resolve(this.answer({ type, p } as Call)));
+  }
+  /** The repos of the first Workspace, which all the example Tasks belong to. */
+  private demoRepos(): RepoDto[] {
+    return this.s.workspaces[0]?.repos ?? [];
   }
   private answer({ type, p }: Call): Res<CommandName> {
     switch (type) {
@@ -417,7 +422,7 @@ export class MockBackend {
           branch:
             String(p['title'] || p['ticket'])
               .trim()
-              .replace(/[^A-Za-z0-9._\/-]+/g, '-')
+              .replace(/[^A-Za-z0-9._/-]+/g, '-')
               .replace(/-{2,}/g, '-')
               .replace(/^-|-$/g, '') || 'task',
           worktrees: p['repoIds'].map((id) => ({
@@ -446,7 +451,7 @@ export class MockBackend {
             }
           : null;
       case 'getChanges':
-        return this.s.workspaces[0].repos.map((r, i) => ({
+        return this.demoRepos().map((r, i) => ({
           repoId: r.id,
           merged: false,
           files:
@@ -851,13 +856,13 @@ export class MockBackend {
         this.s.hooks.installed = false;
         return this.s.hooks;
       case 'setRepoInstructions': {
-        const r = this.s.workspaces[0].repos.find((x) => x.id === p['repoId']);
+        const r = this.demoRepos().find((x) => x.id === p['repoId']);
         if (r) r.instructions = String(p['text'] ?? '');
         this.emit('state', this.s);
         return this.s;
       }
       case 'setRepoRun': {
-        const r = this.s.workspaces[0].repos.find((x) => x.id === p['repoId']);
+        const r = this.demoRepos().find((x) => x.id === p['repoId']);
         if (r) {
           r.runCommand = String(p['command'] ?? '');
           r.setupCommand = String(p['setup'] ?? '');
@@ -954,7 +959,7 @@ export class MockBackend {
         if (r) {
           r.running = type === 'runRepo';
           if (type === 'runRepo') {
-            const rc = this.s.workspaces[0].repos.find((x) => x.id === p['repoId']);
+            const rc = this.demoRepos().find((x) => x.id === p['repoId']);
             if (rc?.setupCommand?.trim()) r.setupDone = true;
           }
           r.runUrl = r.running
@@ -991,29 +996,37 @@ function mockStats(n = 9): StatsDto {
   let t = now - 62 * 60_000,
     ctx = 8000,
     tot = 0;
-  const dur = [140, 95, 260, 80, 410, 170, 120, 300, 90].slice(0, n),
-    wait = [0, 20, 45, 0, 120, 0, 15, 60, 0],
-    inn = [9000, 7000, 16000, 6000, 24000, 11000, 8000, 19000, 5000];
-  for (let i = 0; i < dur.length; i++) {
-    const end = t + dur[i] * 1000,
-      out = Math.round(inn[i] * 0.16);
-    ctx += Math.round((inn[i] + out) * 0.55);
-    tot += inn[i] + out;
+  const plan = [
+    { seconds: 140, waited: 0, tokensIn: 9000 },
+    { seconds: 95, waited: 20, tokensIn: 7000 },
+    { seconds: 260, waited: 45, tokensIn: 16000 },
+    { seconds: 80, waited: 0, tokensIn: 6000 },
+    { seconds: 410, waited: 120, tokensIn: 24000 },
+    { seconds: 170, waited: 0, tokensIn: 11000 },
+    { seconds: 120, waited: 15, tokensIn: 8000 },
+    { seconds: 300, waited: 60, tokensIn: 19000 },
+    { seconds: 90, waited: 0, tokensIn: 5000 },
+  ];
+  for (const [i, { seconds, waited, tokensIn }] of plan.slice(0, n).entries()) {
+    const end = t + seconds * 1000,
+      out = Math.round(tokensIn * 0.16);
+    ctx += Math.round((tokensIn + out) * 0.55);
+    tot += tokensIn + out;
     turns.push({
       n: i + 1,
       startedAt: t,
       endedAt: end,
-      waitedMs: wait[i] * 1000,
-      inputTokens: inn[i],
+      waitedMs: waited * 1000,
+      inputTokens: tokensIn,
       outputTokens: out,
-      totalTokens: inn[i] + out,
+      totalTokens: tokensIn + out,
       tools: 2 + (i % 5),
       ctxUsed: ctx,
     });
     for (let k = 1; k <= 3; k++)
       samples.push([
-        t + (dur[i] * 1000 * k) / 3,
-        ctx - Math.round(((3 - k) / 3) * (inn[i] * 0.3)),
+        t + (seconds * 1000 * k) / 3,
+        ctx - Math.round(((3 - k) / 3) * (tokensIn * 0.3)),
         tot - Math.round(((3 - k) / 3) * out),
         0.05 * (i + 1) + k * 0.01,
       ]);

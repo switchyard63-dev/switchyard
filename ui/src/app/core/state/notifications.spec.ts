@@ -26,7 +26,7 @@ describe('Notifications', () => {
     notifications.error('No access to the remote');
     vi.advanceTimersByTime(3_600_000);
     expect(notifications.messages()).toMatchObject([{ kind: 'error', text: 'No access to the remote' }]);
-    notifications.dismiss(notifications.messages()[0].id);
+    notifications.dismiss(notifications.messages()[0]!.id);
     expect(texts()).toEqual([]);
   });
 

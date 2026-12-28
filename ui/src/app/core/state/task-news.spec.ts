@@ -40,7 +40,7 @@ describe('News about a Task', () => {
   it.each(['edit', 'delete', 'move', 'execute', 'other'])(
     'comes when a call that may change files ends: %s',
     (kind) => {
-      const [call] = calls(kind);
+      const call = calls(kind)[0]!;
       push({ state: 'WORKING', turnStartedAt: 5, items: [{ ...call, status: 'in_progress' }] });
       expect(since()).toEqual([]);
       push({ state: 'WORKING', turnStartedAt: 5, items: [call] });

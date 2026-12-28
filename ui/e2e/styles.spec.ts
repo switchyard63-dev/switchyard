@@ -13,7 +13,7 @@ const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
 const shared = read('styles.css');
 
 /** What stands before every `{`, and what the innermost blocks hold. */
-const rules = [...shared.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+const rules = [...shared.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector = '', body = '']) => ({
   selector: selector.trim(),
   body: body.trim(),
 }));
@@ -50,10 +50,10 @@ test('the shared stylesheet has only these classes', () => {
 
 test('every variable that is used without a fallback is set somewhere', () => {
   const all = files.map(read).join('\n');
-  const set = new Set([...all.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name));
-  const used = new Set([...all.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map(([, name]) => name));
+  const set = new Set([...all.matchAll(/(--[\w-]+)\s*:/g)].map(([, name = '']) => name));
+  const used = new Set([...all.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map(([, name = '']) => name));
   expect([...used].filter((name) => !set.has(name))).toEqual([]);
-  const named = new Set([...all.matchAll(/var\(\s*(--[\w-]+)/g)].map(([, name]) => name));
+  const named = new Set([...all.matchAll(/var\(\s*(--[\w-]+)/g)].map(([, name = '']) => name));
   // The colours of a status are put together from its name.
   expect(
     [...set].filter((name) => !named.has(name) && !name.startsWith('--status-')),

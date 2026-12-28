@@ -44,8 +44,8 @@ describe('bars', () => {
 describe('lines', () => {
   it('run through the middle of each row, and enclose the area down to the bottom edge', () => {
     const [line] = plot(chart([row(5), row(10)]), 'line', size).lines;
-    expect(line.points).toBe('25.0,35.0 75.0,10.0');
-    expect(line.area).toBe('25.0,35.0 75.0,10.0 75.0,60.0 25.0,60.0');
+    expect(line?.points).toBe('25.0,35.0 75.0,10.0');
+    expect(line?.area).toBe('25.0,35.0 75.0,10.0 75.0,60.0 25.0,60.0');
   });
 
   it('are spaced by time where the rows have one, and leave out what is not known', () => {
@@ -55,13 +55,13 @@ describe('lines', () => {
       { ...row(10), at: 2000 },
       { ...row(5), at: 5000 },
     ];
-    expect(plot(chart(rows), 'line', size).lines[0].points).toBe('0.0,10.0 25.0,10.0 100.0,35.0');
+    expect(plot(chart(rows), 'line', size).lines[0]!.points).toBe('0.0,10.0 25.0,10.0 100.0,35.0');
   });
 
   it('are drawn to the scale of the limit when that is higher', () => {
     const { lines, limitY } = plot(chart([row(5), row(10)], { limit: 20 }), 'line', size);
     expect(limitY).toBe(10);
-    expect(lines[0].points).toBe('25.0,47.5 75.0,35.0');
+    expect(lines[0]!.points).toBe('25.0,47.5 75.0,35.0');
   });
 });
 

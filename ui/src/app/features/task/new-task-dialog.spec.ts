@@ -80,11 +80,11 @@ describe('The plan in New task', () => {
     type('Add checkout page', 'Old');
     await pass(300);
     type('Add checkout page', 'New');
-    held[0].reply('Old');
+    held[0]!.reply('Old');
     await pass(0);
     expect(shown()).toBe('First');
     await pass(300);
-    held[1].reply('New');
+    held[1]!.reply('New');
     await pass(0);
     expect(shown()).toBe('New');
   });
@@ -93,10 +93,10 @@ describe('The plan in New task', () => {
     type('Add checkout page', 'Old');
     await pass(300);
     type('Add checkout page', 'New');
-    held[0].fail('Old is taken');
+    held[0]!.fail('Old is taken');
     await pass(300);
     expect(queryByRole(page, 'alert')).toBeNull();
-    held[1].fail('New is taken');
+    held[1]!.fail('New is taken');
     await pass(0);
     expect(getByRole(page, 'alert').textContent?.trim()).toBe('New is taken');
     expect(shown()).toBeUndefined();
@@ -108,7 +108,7 @@ describe('The plan in New task', () => {
     type('TB-101', '');
     await pass(0);
     expect(shown()).toBeUndefined();
-    held[0].reply('Old');
+    held[0]!.reply('Old');
     await pass(300);
     expect(shown()).toBeUndefined();
   });

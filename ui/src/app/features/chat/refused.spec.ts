@@ -114,7 +114,7 @@ describe('When the plugin refuses it,', () => {
     const comment = () =>
       page.querySelector<HTMLTextAreaElement>('textarea[aria-label^="What should the agent change"]');
     const openOn = async (file: 0 | 1) => {
-      const change = page.querySelectorAll<HTMLElement>('sy-tool-diff')[file];
+      const change = page.querySelectorAll<HTMLElement>('sy-tool-diff')[file]!;
       getByRole(change, 'button', { name: 'Comment' }).click();
       await settle(fixture);
     };

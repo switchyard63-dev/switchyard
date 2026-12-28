@@ -160,7 +160,7 @@ export class InstructionsDialog {
     const saved = this.saved();
     return this.repos()
       .value()
-      .flatMap((r, i) => (r.text.trim() === saved[i].trim() ? [] : [i]));
+      .flatMap((repo, at) => (repo.text.trim() === saved[at]?.trim() ? [] : [{ ...repo, at }]));
   });
   protected readonly unsaved = computed(() => this.changed().length > 0);
 
@@ -169,11 +169,10 @@ export class InstructionsDialog {
     if (workspaceId === undefined) return;
     const done: string[] = [];
     const lines: string[] = [];
-    for (const i of this.changed()) {
-      const { id, name, text } = this.repos().value()[i];
+    for (const { id, name, text, at } of this.changed()) {
       try {
         await this.bridge.call('setRepoInstructions', { workspaceId, repoId: id, text });
-        this.saved.update((all) => all.map((was, at) => (at === i ? text : was)));
+        this.saved.update((all) => all.map((was, i) => (i === at ? text : was)));
         done.push(name);
       } catch (e) {
         lines.push(`Could not save ${name}: ${(e as Error).message}`);

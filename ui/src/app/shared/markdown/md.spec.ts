@@ -4,7 +4,7 @@ import { Block, inline, parseMd } from './md';
 function only(raw: string): Block {
   const blocks = parseMd(raw);
   expect(blocks).toHaveLength(1);
-  return blocks[0];
+  return blocks[0]!;
 }
 const kinds = (raw: string) => parseMd(raw).map((b) => b.k);
 
@@ -36,7 +36,7 @@ describe('inline', () => {
     'leaves %s as plain text',
     (s) => {
       expect(inline(s).map((x) => x.k)).toEqual(['text']);
-      expect(inline(s)[0].v).toBe(s);
+      expect(inline(s)[0]!.v).toBe(s);
     },
   );
 

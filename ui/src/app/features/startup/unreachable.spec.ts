@@ -10,7 +10,7 @@ describe('Unreachable', () => {
     TestBed.configureTestingModule({ providers: [{ provide: Bridge, useValue: bridge }] });
     const fixture = TestBed.createComponent(Unreachable);
     await settle(fixture);
-    getByRole(fixture.nativeElement, 'button', { name: 'Retry' }).click();
+    getByRole(fixture.nativeElement as HTMLElement, 'button', { name: 'Retry' }).click();
     expect(bridge.retries).toBe(1);
   });
 });

@@ -112,7 +112,7 @@ describe('buildTree', () => {
     ]);
     expect(paths(tree.files)).toEqual(['top.ts']);
     expect(tree.dirs.map((d) => d.label)).toEqual(['docs', 'src/app/orders']);
-    const orders = tree.dirs[1];
+    const orders = tree.dirs[1]!;
     expect(orders.key).toBe('src/app/orders');
     expect(paths(orders.files)).toEqual(['src/app/orders/list.ts']);
     expect(orders.dirs).toMatchObject([{ key: 'src/app/orders/edit', label: 'edit' }]);
@@ -120,21 +120,21 @@ describe('buildTree', () => {
   });
 
   it('keeps folders of the same name apart by key', () => {
-    const [root] = buildTree([aFile('x/a/same/1.ts'), aFile('x/b/same/2.ts')]).dirs;
+    const root = buildTree([aFile('x/a/same/1.ts'), aFile('x/b/same/2.ts')]).dirs[0]!;
     expect(root.dirs.map((d) => d.key)).toEqual(['x/a/same', 'x/b/same']);
   });
 
   it('adds up what is inside a folder at any depth', () => {
-    const [src] = buildTree([
+    const src = buildTree([
       aFile('src/a.ts', { added: 4 }),
       aFile('src/deep/b.ts', { kind: 'A', added: 2, removed: 1 }),
-    ]).dirs;
+    ]).dirs[0]!;
     expect(src.totals).toEqual({ n: 2, added: 6, removed: 1 });
     expect(src.counts).toEqual([
       { k: 'A', n: 1 },
       { k: 'M', n: 1 },
     ]);
-    expect(src.dirs[0].totals).toEqual({ n: 1, added: 2, removed: 1 });
+    expect(src.dirs[0]!.totals).toEqual({ n: 1, added: 2, removed: 1 });
   });
 
   it('is empty for no files', () => expect(buildTree([])).toEqual({ dirs: [], files: [] }));

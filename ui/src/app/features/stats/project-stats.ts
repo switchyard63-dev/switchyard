@@ -59,7 +59,7 @@ export class ProjectStats {
   });
   protected readonly usageChart = computed(() => {
     const data = usageChart(this.days(), this.buckets(), this.period(), this.metric());
-    const what = `${data.series[0].name} per ${this.period()}`;
+    const what = `${data.series[0]?.name} per ${this.period()}`;
     return { data, label: `${what}, ${this.rangeText()}`, captions: [peakOf(data), what.toLowerCase(), ''] };
   });
 

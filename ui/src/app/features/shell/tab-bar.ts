@@ -55,7 +55,7 @@ export class TabBar {
       () => {
         const tabs = this.strip().nativeElement.querySelectorAll<HTMLElement>('[role=tab]');
         // Board comes first, so the Task that followed the closed one is now at + 1.
-        tabs[Math.min(at + 1, tabs.length - 1)].focus();
+        tabs[Math.min(at + 1, tabs.length - 1)]?.focus();
       },
       { injector: this.injector },
     );

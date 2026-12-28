@@ -27,7 +27,7 @@ describe('InstructionsDialog', () => {
     TestBed.inject(AppStore).receive(state);
     dialogs.openInstructions();
     fixture = TestBed.createComponent(InstructionsDialog);
-    page = fixture.nativeElement;
+    page = fixture.nativeElement as HTMLElement;
     await settle(fixture);
   });
 

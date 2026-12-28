@@ -31,7 +31,7 @@ describe('Discarding a Task', () => {
     navigation = TestBed.inject(Navigation);
     navigation.openTask(a.id);
     fixture = TestBed.createComponent(TaskView);
-    page = fixture.nativeElement;
+    page = fixture.nativeElement as HTMLElement;
     // Focus only moves inside a page, so the component has to be in one.
     document.body.append(page);
     await select(a);
@@ -156,8 +156,8 @@ describe('TaskView', () => {
       const fixture = TestBed.createComponent(TaskView);
       fixture.componentRef.setInput('task', aTask());
       await settle(fixture);
-      expect(getByRole(fixture.nativeElement, 'heading', { name: 'TB-1 Add login' })).toBeTruthy();
-      expect(getByRole(fixture.nativeElement, 'button', { name: 'Stop' })).toBeTruthy();
+      expect(getByRole(fixture.nativeElement as HTMLElement, 'heading', { name: 'TB-1 Add login' })).toBeTruthy();
+      expect(getByRole(fixture.nativeElement as HTMLElement, 'button', { name: 'Stop' })).toBeTruthy();
       expect(vi.getTimerCount()).toBeGreaterThan(before);
       fixture.destroy();
     }

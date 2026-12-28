@@ -95,7 +95,7 @@ export class GhostList {
       if (!closing || this.ghosts.ghosts().some((g) => g.id === closing.id)) return;
       this.closing = null;
       if (document.activeElement !== document.body) return; // the person has moved on
-      if (left.length) left[Math.min(closing.at, left.length - 1)].nativeElement.focus();
+      if (left.length) left[Math.min(closing.at, left.length - 1)]?.nativeElement.focus();
       else this.closedLast.emit();
     });
   }

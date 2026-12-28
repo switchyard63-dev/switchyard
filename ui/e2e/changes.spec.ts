@@ -61,7 +61,7 @@ test.describe('in the Changes tab', () => {
       ['web-ui', 'Documentation', 'exporting.md'],
       ['web-ui', 'Config', 'package.json'],
       ['orders-api', 'Code', 'ExportController.cs'],
-    ])
+    ] as const)
       await expect(files(group(page, name, kind)).filter({ hasText: file }), `${file} is ${kind}`).toHaveCount(1);
   });
 

@@ -28,7 +28,7 @@ describe('Ghost chats', () => {
     ghosts.useAgent('claude');
     expect(await ghosts.create()).toBe('g1');
     expect(bridge.callsTo('ghostOpen')).toEqual([{ agent: 'claude' }]);
-    expect(ghosts.chatOf(ghosts.ghosts()[0])).toMatchObject({ id: 'g1', title: 'Explain git stash', ghost: true });
+    expect(ghosts.chatOf(ghosts.ghosts()[0]!)).toMatchObject({ id: 'g1', title: 'Explain git stash', ghost: true });
   });
 
   it('are listed by the time they can be opened, although the plugin answers before it pushes the state', async () => {

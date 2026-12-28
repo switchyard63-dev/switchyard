@@ -29,10 +29,9 @@ export function overTime(
   metric: SessionMetric,
   usage: UsageDto | null,
 ): ChartData | null {
-  const column = { context: 1, tokens: 2, cost: 3 }[metric];
   const rows = samples.flatMap((sample): ChartRow[] => {
-    const [at] = sample;
-    const value = sample[column];
+    const [at, context, used, cost] = sample;
+    const value = { context, tokens: used, cost }[metric];
     // No tokens means the agent has not reported any yet, not that it used none.
     return value === null || (metric === 'tokens' && !value) ? [] : [{ name: clock(at), values: [value], at }];
   });
@@ -56,11 +55,11 @@ export function tokensPerTurn(turns: TurnStat[]): ChartData | null {
       rows: turns.slice(-TURNS_SHOWN).map((t) => ({ name: `Turn ${t.n}`, values: [t.inputTokens, t.outputTokens] })),
     };
   if (!turns.some((t) => t.ctxUsed !== null)) return null;
-  const grown = turns.map((t, i) => Math.max(0, (t.ctxUsed ?? 0) - (turns[i - 1]?.ctxUsed ?? 0)));
+  const grown = (t: TurnStat, i: number) => Math.max(0, (t.ctxUsed ?? 0) - (turns[i - 1]?.ctxUsed ?? 0));
   return {
     ...chart,
     series: [{ name: 'Added' }],
-    rows: turns.map((t, i) => ({ name: `Turn ${t.n}`, values: [grown[i]] })).slice(-TURNS_SHOWN),
+    rows: turns.map((t, i) => ({ name: `Turn ${t.n}`, values: [grown(t, i)] })).slice(-TURNS_SHOWN),
   };
 }
 

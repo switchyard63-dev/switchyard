@@ -83,7 +83,10 @@ describe('The side panel', () => {
       await openTab(/^Progress\s+1\/3$/);
       expect(getByRole(page, 'heading', { name: 'Step 2 of 3' })).toBeTruthy();
       expect(getByRole(page, 'progressbar', { name: 'Steps done' }).getAttribute('aria-valuenow')).toBe('1');
-      const [first, second] = getAllByRole(getByRole(page, 'list', { name: 'Steps' }), 'listitem');
+      const [first, second] = getAllByRole(getByRole(page, 'list', { name: 'Steps' }), 'listitem') as [
+        HTMLElement,
+        HTMLElement,
+      ];
       expect(first.textContent).toContain('Done:');
       expect(second.getAttribute('aria-current')).toBe('step');
       expect(second.querySelector('button')).toBeNull();
@@ -124,7 +127,7 @@ describe('The side panel', () => {
       expect(held).toHaveLength(1);
       fixture.componentRef.setInput('task', aTask({ id: 't2' }));
       await settleHeld();
-      held[0](files);
+      held[0]!(files);
       await settle(fixture);
       expect(queryByText(page, 'Fix the links')).toBeNull();
       expect(getByText(page, /^No plan yet/)).toBeTruthy();

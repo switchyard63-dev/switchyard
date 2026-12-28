@@ -33,7 +33,10 @@ export type ChartKind = 'bars' | 'stacked' | 'line' | 'share';
 
 /** The figures of one row in words: "Turn 3: 4.0k in, 500 out". */
 export function rowText({ series, format }: ChartData, row: ChartRow): string {
-  const figures = row.values.map((v, s) => `${v === null ? 'no' : format(v)} ${series[s].name.toLowerCase()}`);
+  const figures = series.map(({ name }, s) => {
+    const value = row.values[s] ?? null;
+    return `${value === null ? 'no' : format(value)} ${name.toLowerCase()}`;
+  });
   return `${row.name}: ${figures.join(', ')}`;
 }
 
