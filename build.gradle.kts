@@ -25,10 +25,13 @@ dependencies {
 intellijPlatform {
     pluginConfiguration {
         changeNotes = """
-            <b>0.4.0</b>
+            <b>0.5.0</b>
             <ul>
               <li><b>Repos tab:</b> switch each repo between Edit, Read only and Skip, restart the agent, or mark a task done without merging.</li>
               <li><b>Tasks:</b> a new task can reuse a local branch that was deleted on origin, and Run reuses the main checkout's node_modules instead of reinstalling.</li>
+            </ul>
+            <b>0.4.0</b>
+            <ul>
               <li><b>Repos:</b> new tasks start from the remote's default branch, a base branch can be changed, and a read-only repo can be read from a chosen branch.</li>
               <li><b>Reliability:</b> tasks no longer mix, failed messages and saves are reported, and there is a Retry when the IDE cannot be reached.</li>
               <li><b>Accessibility:</b> everything works by keyboard, controls are named for screen readers, and text contrast is better.</li>
