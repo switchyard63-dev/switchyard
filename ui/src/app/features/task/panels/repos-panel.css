@@ -78,3 +78,9 @@ dl {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+.rc-b {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

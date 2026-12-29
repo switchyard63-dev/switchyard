@@ -33,6 +33,28 @@ class RepoModeAndModulesTests {
 
     private fun branchOf(dir: String) = git.run(dir, "rev-parse", "--abbrev-ref", "HEAD").out()
 
+    // ---- marking a Task done ------------------------------------------------------------------------------------------
+
+    /** A Task can be moved to Done without merging: nothing is merged, and the worktrees and branch stay. */
+    fun testMarkingATaskDoneMergesAndRemovesNothing() {
+        val e = env()
+        val task = created(e, "r1", "r2").copy(status = switchyard.core.TaskStatus.WORKING)
+        val done = task.markedDone(500L)
+        assertEquals(switchyard.core.TaskStatus.DONE, done.status)
+        assertEquals(500L, done.doneAt)
+        assertEquals(task.worktrees, done.worktrees)
+        assertEquals(task.branch, done.branch)
+        check(done.worktrees.none { it.merged }, "nothing was merged")
+        check(done.worktrees.all { File(it.worktreePath).isDirectory }, "worktrees stay")
+    }
+
+    /** Marking a Task that is already Done again keeps the time it finished. */
+    fun testMarkingADoneTaskAgainKeepsItsFinishTime() {
+        val e = env()
+        val once = created(e, "r1").markedDone(500L)
+        assertEquals(500L, once.markedDone(900L).doneAt)
+    }
+
     // ---- reusing a local branch --------------------------------------------------------------------------------------
 
     /** Bug: "branch already exists" stopped a new ticket when the old local branch was still there after its remote copy was deleted. */

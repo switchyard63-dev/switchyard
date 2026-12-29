@@ -83,6 +83,7 @@ class BridgeHandler(
             "sideAsk" -> sideAsk(p.s("taskId"), p.s("anchorId"), p.sOrNull("text").orEmpty())
             "sideClose" -> { app.chat.sideClose(p.s("taskId"), p.s("anchorId")); null }
             "setDesignDir" -> setDesignDir(p.s("taskId"), p.sOrNull("path").orEmpty())
+            "markTaskDone" -> markTaskDone(p.s("taskId"))
             "setTaskRepoMode" -> setTaskRepoMode(p.s("taskId"), p.s("repoId"), p.s("mode"))
             "chatCancel" -> { app.chat.cancel(p.s("taskId")); null }
             "chatAnswer" -> { app.chat.answer(p.s("taskId"), p["requestId"], p.sOrNull("optionId")); null }
@@ -176,6 +177,18 @@ class BridgeHandler(
      * Changes how one Repo takes part in a Task: "edit" (a worktree on the Task's branch), "read" (the agent may read it, no worktree) or
      * "skip" (not part of the Task). Going from edit to anything else keeps the branch, so going back loses nothing.
      */
+    /** Moves a Task to Done without merging or deleting anything: the agent, terminal and runs stop, and the branches and worktrees stay as they are. */
+    private suspend fun markTaskDone(taskId: String): Any? = withContext(Dispatchers.IO) {
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        if (task.status != TaskStatus.DONE) {
+            terminal.close(task.id)
+            app.chat.stop(task.id)
+            task.worktrees.forEach { terminal.stopRun(task.id, it.repoId) }
+            app.replaceTask(task.markedDone(System.currentTimeMillis()))
+        }
+        state()
+    }
+
     private suspend fun setTaskRepoMode(taskId: String, repoId: String, mode: String): Any? = withContext(Dispatchers.IO) {
         require(mode == "edit" || mode == "read" || mode == "skip") { "Unknown mode." }
         val task = app.registry().task(taskId) ?: error("Unknown Task.")

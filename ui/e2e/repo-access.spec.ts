@@ -42,3 +42,18 @@ test('a refused change says why and leaves the repo as it was', async ({ page })
   await expect(page.getByRole('group', { name: 'Messages' })).toContainText('not committed');
   await expect(access(panel).nth(1).getByRole('button', { name: 'Edit' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('Restart agent restarts the chat, and Mark done needs a second click and merges nothing', async ({ page }) => {
+  await page.goto('/');
+  await openTask(page, 'Order export');
+  const panel = await openTab(page, 'Repos');
+  const sent = await watchCommands(page, 'chatRestart', 'markTaskDone');
+  await panel.getByRole('button', { name: 'Restart agent' }).click();
+  await panel.getByRole('button', { name: 'Mark done' }).click();
+  expect(await sent()).toEqual([['chatRestart', { taskId: 't2' }]]);
+  await panel.getByRole('button', { name: 'Cancel' }).click();
+  await panel.getByRole('button', { name: 'Mark done' }).click();
+  await panel.getByRole('button', { name: 'Yes, mark done' }).click();
+  expect(await sent()).toEqual([['chatRestart', { taskId: 't2' }], ['markTaskDone', { taskId: 't2' }]]);
+  await expect(panel.getByRole('button', { name: 'Mark done' })).toHaveCount(0);
+});

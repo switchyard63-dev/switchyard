@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { TaskDto } from '../../../core/models/task';
 import { AppStore } from '../../../core/state/app-store';
 import { Dialogs } from '../../../core/state/layout/dialogs';
@@ -31,6 +31,18 @@ export class ReposPanel {
     { id: 'read', label: 'Read only' },
     { id: 'skip', label: 'Skip' },
   ];
+
+  /** True while "Mark done" waits for its second click. */
+  protected readonly confirmingDone = signal(false);
+
+  protected async restartAgent(): Promise<void> {
+    await this.requests.run('chatRestart', { taskId: this.task().id }, 'Agent restarted.');
+  }
+
+  protected async markDone(): Promise<void> {
+    this.confirmingDone.set(false);
+    await this.requests.run('markTaskDone', { taskId: this.task().id }, 'Task moved to Done. Nothing was merged.');
+  }
 
   protected setMode(repoId: string, mode: RepoMode): void {
     this.requests.tell('setTaskRepoMode', { taskId: this.task().id, repoId, mode }, 'Updated. Restart the agent to apply it.');

@@ -183,6 +183,24 @@
     </div>
   </dl>
 </section>
+@if (task().status !== 'DONE' && !task().ghost) {
+  <section class="rc">
+    <header class="rc-h"><h2>Agent and status</h2></header>
+    <div class="rc-n">
+      Restart the agent after changing a repo's access, so it sees the new setup. Mark done moves the Task to Done
+      without merging; the branches and worktrees stay.
+    </div>
+    <div class="rc-b">
+      <button class="out" (click)="restartAgent()">Restart agent</button>
+      @if (confirmingDone()) {
+        <button class="pri" (click)="markDone()">Yes, mark done</button>
+        <button class="ghost" (click)="confirmingDone.set(false)">Cancel</button>
+      } @else {
+        <button class="out" (click)="confirmingDone.set(true)">Mark done</button>
+      }
+    </div>
+  </section>
+}
 @if (task().status !== 'DONE') {
   <sy-discard-task [task]="task()" />
 }

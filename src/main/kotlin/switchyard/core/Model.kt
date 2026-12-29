@@ -97,6 +97,9 @@ data class SwitchTask(
     /** A folder of design images/mock-ups the agent should look at. Empty when none. */
     val designDir: String = "",
 ) {
+    /** The Task set to Done as it is: nothing is merged, and the branches and worktrees stay. A Task that is already Done keeps the time it was finished. */
+    fun markedDone(now: Long): SwitchTask = if (status == TaskStatus.DONE) this else copy(status = TaskStatus.DONE, doneAt = now)
+
     fun worktree(repoId: String): RepoWorktree? = worktrees.firstOrNull { it.repoId == repoId }
     val primaryWorktree: RepoWorktree? get() = worktree(primaryRepoId)
 }

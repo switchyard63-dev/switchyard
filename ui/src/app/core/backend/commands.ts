@@ -78,6 +78,8 @@ export interface Commands {
   /** An empty path removes the folder. */
   setDesignDir: { req: OfTask & { path: string }; res: AppState };
   /** Switches one repo of a Task between editing it, reading it, and leaving it out. Refused for the primary repo. */
+  /** Moves a Task to Done without merging or deleting anything. The agent and runs stop. */
+  markTaskDone: { req: OfTask; res: AppState };
   setTaskRepoMode: { req: OfTaskRepo & { mode: RepoMode }; res: AppState };
   designOpen: { req: OfTask & { url: string }; res: null };
   /** Null when the worktrees hold no tickets or checklist. */

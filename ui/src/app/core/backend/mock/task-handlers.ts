@@ -8,6 +8,17 @@ export function taskHandlers(store: MockStore): Handlers {
   return {
     planTask,
     fileProgress: ({ taskId }) => (taskId === 't3' ? sampleFileProgress() : null),
+    markTaskDone: ({ taskId }) => {
+      const task = store.state.tasks.find((other) => other.id === taskId);
+      if (!task) throw new Error('No such task');
+      if (task.status !== 'DONE') {
+        task.status = 'DONE';
+        task.statusLabel = 'Done';
+        task.doneAt = Date.now();
+      }
+      store.emit('state', store.state);
+      return store.state;
+    },
     setTaskRepoMode: ({ taskId, repoId, mode }) => {
       const task = store.state.tasks.find((other) => other.id === taskId);
       if (!task) throw new Error('No such task');
