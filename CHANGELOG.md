@@ -1,6 +1,10 @@
 # Changelog
 
 ## 0.4.0
+- Repos tab: each repo of a task can be switched between Edit, Read only and Skip (the primary repo stays editable). Moving a repo out of Edit removes its worktree but keeps the branch, and is refused while it has uncommitted changes. Restart the agent to apply a change.
+- Repos tab: Restart agent, and Mark done, which moves a task to Done without merging or deleting anything.
+- A new task can reuse a local branch whose copy on origin has been deleted. It is refused only if that branch is checked out in another worktree, or still exists on origin.
+- Run no longer reinstalls packages for every task: node_modules is linked from the main checkout when package.json and the lockfile are identical, and the normal install runs otherwise.
 - A newly added repo starts new tasks from the remote's default branch (else main, else master), not from whatever was checked out. Branch lists put "origin/" only on branches that origin has.
 - A read-only repo can be read from a chosen branch: the task gets its own checkout of it, and your folder is not switched or touched. The task's Repos tab says what is being read.
 - The base branch of a repo already added can be changed, in Repo options (was "Repo instructions"). New tasks start from it; tasks you already have keep theirs.
