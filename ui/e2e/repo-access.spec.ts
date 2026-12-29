@@ -7,7 +7,9 @@ test.use({ viewport: { width: 1500, height: 900 } });
 const access = (panel: import('@playwright/test').Locator) =>
   panel.getByRole('group', { name: 'How this Task uses the repo' });
 
-test('every repo of a Task can be switched between Edit, Read only and Skip, except the primary one', async ({ page }) => {
+test('every repo of a Task can be switched between Edit, Read only and Skip, except the primary one', async ({
+  page,
+}) => {
   await page.goto('/');
   await openTask(page, 'Add login');
   const panel = await openTab(page, 'Repos');
@@ -23,7 +25,11 @@ test('every repo of a Task can be switched between Edit, Read only and Skip, exc
   await expect(panel.getByText('skipped', { exact: true })).toHaveCount(1);
   await expect(access(panel)).toHaveCount(before);
 
-  await panel.getByText('skipped', { exact: true }).locator('xpath=ancestor::section').getByRole('button', { name: 'Read only' }).click();
+  await panel
+    .getByText('skipped', { exact: true })
+    .locator('xpath=ancestor::section')
+    .getByRole('button', { name: 'Read only' })
+    .click();
   await expect(panel.getByText('skipped', { exact: true })).toHaveCount(0);
   await expect(panel.getByText('read-only', { exact: true })).toHaveCount(2);
   const commands = await sent();
@@ -35,7 +41,11 @@ test('every repo of a Task can be switched between Edit, Read only and Skip, exc
 
 test('a refused change says why and leaves the repo as it was', async ({ page }) => {
   await page.goto('/');
-  await refuse(page, 'setTaskRepoMode', 'shop-api has changes that are not committed. Commit or discard them first, so nothing is lost.');
+  await refuse(
+    page,
+    'setTaskRepoMode',
+    'shop-api has changes that are not committed. Commit or discard them first, so nothing is lost.',
+  );
   await openTask(page, 'Add login');
   const panel = await openTab(page, 'Repos');
   await access(panel).nth(1).getByRole('button', { name: 'Skip' }).click();
@@ -54,6 +64,9 @@ test('Restart agent restarts the chat, and Mark done needs a second click and me
   await panel.getByRole('button', { name: 'Cancel' }).click();
   await panel.getByRole('button', { name: 'Mark done' }).click();
   await panel.getByRole('button', { name: 'Yes, mark done' }).click();
-  expect(await sent()).toEqual([['chatRestart', { taskId: 't2' }], ['markTaskDone', { taskId: 't2' }]]);
+  expect(await sent()).toEqual([
+    ['chatRestart', { taskId: 't2' }],
+    ['markTaskDone', { taskId: 't2' }],
+  ]);
   await expect(panel.getByRole('button', { name: 'Mark done' })).toHaveCount(0);
 });

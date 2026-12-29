@@ -25,10 +25,13 @@ export function taskHandlers(store: MockStore): Handlers {
       const edited = task.repos.find((repo) => repo.repoId === repoId);
       if (edited?.isPrimary) throw new Error(`${edited.name} is this Task's primary repo, so it has to stay editable.`);
       if (edited?.uncommitted && mode !== 'edit') {
-        throw new Error(`${edited.name} has changes that are not committed. Commit or discard them first, so nothing is lost.`);
+        throw new Error(
+          `${edited.name} has changes that are not committed. Commit or discard them first, so nothing is lost.`,
+        );
       }
       const known = store.demoRepos().find((repo) => repo.id === repoId);
-      const name = edited?.name ?? task.readOnlyRepos.find((repo) => repo.repoId === repoId)?.name ?? known?.name ?? repoId;
+      const name =
+        edited?.name ?? task.readOnlyRepos.find((repo) => repo.repoId === repoId)?.name ?? known?.name ?? repoId;
       const path = known?.path ?? '';
       task.repos = task.repos.filter((repo) => repo.repoId !== repoId);
       task.readOnlyRepos = task.readOnlyRepos.filter((repo) => repo.repoId !== repoId);

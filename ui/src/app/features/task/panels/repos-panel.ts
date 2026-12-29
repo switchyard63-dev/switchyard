@@ -45,7 +45,11 @@ export class ReposPanel {
   }
 
   protected setMode(repoId: string, mode: RepoMode): void {
-    this.requests.tell('setTaskRepoMode', { taskId: this.task().id, repoId, mode }, 'Updated. Restart the agent to apply it.');
+    this.requests.tell(
+      'setTaskRepoMode',
+      { taskId: this.task().id, repoId, mode },
+      'Updated. Restart the agent to apply it.',
+    );
   }
 
   protected openFolder(repoId: string, which: 'worktree' | 'repo'): void {
