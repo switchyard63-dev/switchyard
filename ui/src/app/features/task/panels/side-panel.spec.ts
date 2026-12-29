@@ -260,7 +260,7 @@ describe('The side panel', () => {
     });
     await openTab('Repos');
     const headings = getAllByRole(getByRole(page, 'tabpanel'), 'heading').map((heading) => heading.textContent);
-    expect(headings).toEqual(['web', 'legacy', 'Design folder', 'Database', 'Task']);
+    expect(headings).toEqual(['web', 'legacy', 'Design folder', 'Database', 'Task', 'Agent and status']);
     expect(getByText(page, 'shop-dev')).toBeTruthy();
     await press('Instructions ●');
     expect(TestBed.inject(Dialogs).instructionsRepo()).toBe('r1');
@@ -278,16 +278,73 @@ describe('The side panel', () => {
 
     it('says that the agent reads its current folder', async () => {
       const { terms, definitions, text } = await card('');
-      expect(terms).toEqual(['Reading']);
+      expect(terms).toEqual(['Access', 'Reading']);
       expect(definitions).toEqual(['Current folder']);
       expect(text).not.toMatch(/worktree/);
     });
 
     it('names the branch that the agent reads', async () => {
       const { terms, definitions, text } = await card('release/2.0');
-      expect(terms).toEqual(['Reading']);
+      expect(terms).toEqual(['Access', 'Reading']);
       expect(definitions).toEqual(['Branch release/2.0']);
       expect(text).not.toMatch(/worktree/);
+    });
+  });
+
+  describe('the controls of the Repos tab', () => {
+    const owned = aTask({ repos: [aTaskRepo({ isPrimary: true })] });
+    const section = (name: string) => getByRole(page, 'heading', { name }).closest('section')!;
+    const panel = () => getByRole(page, 'tabpanel');
+    async function click(within: HTMLElement, name: string): Promise<void> {
+      getByRole(within, 'button', { name }).click();
+      await settle(fixture);
+    }
+
+    it('switches a repo between Edit, Read only and Skip, and keeps the primary repo editable', async () => {
+      bridge.answer('setTaskRepoMode', anAppState());
+      await show({
+        ...owned,
+        readOnlyRepos: [{ repoId: 'r9', name: 'legacy', path: '/legacy', branch: '' }],
+        otherRepos: [{ repoId: 'r8', name: 'old', path: '/old' }],
+      });
+      await openTab('Repos');
+      expect(getByRole(section('web'), 'button', { name: 'Skip' }).hasAttribute('disabled')).toBe(true);
+      expect(getByRole(section('legacy'), 'button', { name: 'Read only' }).getAttribute('aria-pressed')).toBe('true');
+      expect(getByRole(section('old'), 'button', { name: 'Skip' }).getAttribute('aria-pressed')).toBe('true');
+      await click(section('legacy'), 'Edit');
+      await click(section('old'), 'Read only');
+      await click(section('old'), 'Skip');
+      expect(bridge.callsTo('setTaskRepoMode')).toEqual([
+        { taskId: 't1', repoId: 'r9', mode: 'edit' },
+        { taskId: 't1', repoId: 'r8', mode: 'read' },
+      ]);
+    });
+
+    it('restarts the agent', async () => {
+      bridge.answer('chatRestart', aChat());
+      await show(owned);
+      await openTab('Repos');
+      await click(panel(), 'Restart agent');
+      expect(bridge.callsTo('chatRestart')).toEqual([{ taskId: 't1' }]);
+    });
+
+    it('moves the Task to Done only after a second click, and can be cancelled', async () => {
+      bridge.answer('markTaskDone', anAppState());
+      await show(owned);
+      await openTab('Repos');
+      await click(panel(), 'Mark done');
+      await click(panel(), 'Cancel');
+      await click(panel(), 'Mark done');
+      expect(bridge.callsTo('markTaskDone')).toEqual([]);
+      await click(panel(), 'Yes, mark done');
+      expect(bridge.callsTo('markTaskDone')).toEqual([{ taskId: 't1' }]);
+    });
+
+    it('offers neither Restart agent nor Mark done once the Task is done', async () => {
+      await show({ ...owned, status: 'DONE' });
+      await openTab('Repos');
+      expect(queryByRole(panel(), 'button', { name: 'Mark done' })).toBeNull();
+      expect(queryByRole(panel(), 'button', { name: 'Restart agent' })).toBeNull();
     });
   });
 

@@ -1,24 +1,25 @@
 // Newer Node versions have a localStorage of their own, which is missing without --localstorage-file and hides the one jsdom provides.
 // Then the tests get a plain in-memory one, which is all the app asks of it.
+/** The items are its own properties, as a real Storage shows them when it is spread into an object. */
 class MemoryStorage implements Storage {
-  private readonly items = new Map<string, string>();
+  [name: string]: unknown;
   get length(): number {
-    return this.items.size;
+    return Object.keys(this).length;
   }
   clear(): void {
-    this.items.clear();
+    for (const key of Object.keys(this)) delete this[key];
   }
   getItem(key: string): string | null {
-    return this.items.get(key) ?? null;
+    return Object.hasOwn(this, key) ? (this[key] as string) : null;
   }
   key(index: number): string | null {
-    return [...this.items.keys()][index] ?? null;
+    return Object.keys(this)[index] ?? null;
   }
   removeItem(key: string): void {
-    this.items.delete(key);
+    delete this[key];
   }
   setItem(key: string, value: string): void {
-    this.items.set(key, String(value));
+    this[key] = String(value);
   }
 }
 const usable = (): boolean => {
