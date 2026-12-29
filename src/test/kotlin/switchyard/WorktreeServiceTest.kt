@@ -67,12 +67,12 @@ class WorktreeServiceTest {
         }
     }
 
-    fun testCreateRefusesAnExistingBranchWithoutTouchingTheDisk() {
+    fun testCreateRefusesABranchCheckedOutElsewhereWithoutTouchingTheDisk() {
         val e = env(2)
-        git.run(e.repos[1], "branch", "Add-login")
+        git.run(e.repos[1], "checkout", "-q", "-b", "Add-login")
         val r = service.create(e.workspace, request("r1", "r2"), "t1", 1L, 100)
         check(r is CreateResult.Failed, "expected failure")
-        check((r as CreateResult.Failed).message.contains("already exists"), r.message)
+        check((r as CreateResult.Failed).message.contains("checked out"), r.message)
         check(!File(e.repos[0].parentFile, "repo1.switchyard").exists(), "nothing should have been created in repo1")
     }
 

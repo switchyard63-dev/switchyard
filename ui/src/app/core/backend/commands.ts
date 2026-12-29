@@ -43,6 +43,9 @@ interface NewTask {
  * Every command the UI sends, with what it carries and what comes back. This describes BridgeHandler.kt, which is the authority: change the two together.
  * A command that fails rejects with a message to show, so failure is not part of any reply. The plugin also answers a few commands the UI has no use for; they are not listed.
  */
+/** How a Task uses one repo. */
+export type RepoMode = 'edit' | 'read' | 'skip';
+
 export interface Commands {
   getState: { req: Empty; res: AppState };
 
@@ -74,6 +77,8 @@ export interface Commands {
   discardTask: { req: OfTask; res: AppState };
   /** An empty path removes the folder. */
   setDesignDir: { req: OfTask & { path: string }; res: AppState };
+  /** Switches one repo of a Task between editing it, reading it, and leaving it out. Refused for the primary repo. */
+  setTaskRepoMode: { req: OfTaskRepo & { mode: RepoMode }; res: AppState };
   designOpen: { req: OfTask & { url: string }; res: null };
   /** Null when the worktrees hold no tickets or checklist. */
   fileProgress: { req: OfTask; res: FileProgressDto | null };

@@ -83,6 +83,7 @@ class BridgeHandler(
             "sideAsk" -> sideAsk(p.s("taskId"), p.s("anchorId"), p.sOrNull("text").orEmpty())
             "sideClose" -> { app.chat.sideClose(p.s("taskId"), p.s("anchorId")); null }
             "setDesignDir" -> setDesignDir(p.s("taskId"), p.sOrNull("path").orEmpty())
+            "setTaskRepoMode" -> setTaskRepoMode(p.s("taskId"), p.s("repoId"), p.s("mode"))
             "chatCancel" -> { app.chat.cancel(p.s("taskId")); null }
             "chatAnswer" -> { app.chat.answer(p.s("taskId"), p["requestId"], p.sOrNull("optionId")); null }
             "chatSetModel" -> { withContext(Dispatchers.IO) { ensureChatReady(p.s("taskId")); app.chat.setModel(p.s("taskId"), p.s("modelId")) }?.let { error(it) }; null }
@@ -169,6 +170,41 @@ class BridgeHandler(
         if (dir.isNotEmpty()) require(File(dir).isDirectory) { "$dir is not a folder." }
         app.replaceTask(task.copy(designDir = dir))
         return state()
+    }
+
+    /**
+     * Changes how one Repo takes part in a Task: "edit" (a worktree on the Task's branch), "read" (the agent may read it, no worktree) or
+     * "skip" (not part of the Task). Going from edit to anything else keeps the branch, so going back loses nothing.
+     */
+    private suspend fun setTaskRepoMode(taskId: String, repoId: String, mode: String): Any? = withContext(Dispatchers.IO) {
+        require(mode == "edit" || mode == "read" || mode == "skip") { "Unknown mode." }
+        val task = app.registry().task(taskId) ?: error("Unknown Task.")
+        val ws = app.registry().workspace(task.workspaceId) ?: error("Unknown Workspace.")
+        val repo = ws.repo(repoId) ?: error("Unknown Repo.")
+        val current = if (task.worktree(repoId) != null) "edit" else if (repoId in task.readOnlyRepoIds) "read" else "skip"
+        if (mode == current) return@withContext state()
+        require(repoId != task.primaryRepoId) { "${repo.name} is this Task's primary repo, so it has to stay editable." }
+        var next = task
+        if (current == "read") {
+            // A read-only repo that was given its own branch has a checkout folder, which goes when the repo stops being read-only.
+            val gone = task.readOnlyCheckouts.filter { it.repoId == repoId }
+            if (gone.isNotEmpty()) app.worktrees.removeReadOnlyCheckouts(task.copy(readOnlyCheckouts = gone))
+            next = next.copy(readOnlyCheckouts = next.readOnlyCheckouts.filter { it.repoId != repoId })
+        }
+        if (current == "edit") {
+            val wt = task.worktree(repoId)!!
+            require(!wt.merged) { "${repo.name} is already merged in this Task." }
+            terminal.stopRun(taskId, repoId)
+            app.worktrees.dropWorktree(repo, wt)?.let { error(it) }
+            next = next.copy(worktrees = next.worktrees.filter { it.repoId != repoId })
+        }
+        if (mode == "edit") {
+            val wt = app.worktrees.addWorktree(ws, next, repoId).getOrElse { error(it.message ?: "Could not make the worktree.") }
+            next = next.copy(worktrees = next.worktrees + wt)
+        }
+        val readOnly = next.readOnlyRepoIds.filter { it != repoId } + if (mode == "read") listOf(repoId) else emptyList()
+        app.replaceTask(next.copy(readOnlyRepoIds = readOnly))
+        state()
     }
 
     private fun ideMcpUrl(): String = props.getValue(IDE_MCP_URL, "")
@@ -300,7 +336,16 @@ class BridgeHandler(
             val port = if (alreadyUp) terminal.portOf(taskId, repoId)
             else RunPorts.basePort(repo.runUrl, repo.runCommand)?.let { base -> withContext(Dispatchers.IO) { RunPorts.choose(base, terminal.portsInUse()) } }
             // Setup commands run once per Task and Repo (again on request), and only when a new run tab is being opened.
-            val setupLines = if (!alreadyUp && (!wt.setupDone || redoSetup)) RunPlanner.split(repo.setupCommand) else emptyList()
+            var setupLines = if (!alreadyUp && (!wt.setupDone || redoSetup)) RunPlanner.split(repo.setupCommand) else emptyList()
+            // A package install is slow, so the worktree borrows the main checkout's node_modules when both come from the same lockfile.
+            // "Redo setup" unlinks first, so it gives the worktree its own real install.
+            if (!alreadyUp) {
+                val windows = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
+                if (redoSetup) withContext(Dispatchers.IO) { switchyard.git.NodeModulesShare.unlinkAll(java.io.File(wt.worktreePath)) }
+                else if (withContext(Dispatchers.IO) { app.worktrees.shareNodeModules(repo.path, wt.worktreePath, windows) }.isNotEmpty()) {
+                    setupLines = setupLines.filterNot { switchyard.git.NodeModulesShare.isInstallCommand(it) }
+                }
+            }
             val plan = RunPlanner.planAll(java.io.File(wt.worktreePath), setupLines, RunPlanner.split(repo.runCommand), System.getProperty("os.name").startsWith("Windows", ignoreCase = true), port)
             plan.error?.let { error(it) }
             val url = if (port != null) RunPorts.addressFor(repo.runUrl, port) else repo.runUrl

@@ -25,6 +25,24 @@
       </button>
     </header>
     <dl>
+    <div class="kv">
+      <dt class="k">Access</dt>
+      <dd class="v">
+        <span class="seg" role="group" aria-label="How this Task uses the repo">
+          @for (m of modes; track m.id) {
+            <button
+              type="button"
+              [class.on]="m.id === 'edit'"
+              [disabled]="repo.isPrimary || repo.merged"
+              [attr.aria-pressed]="m.id === 'edit'"
+              (click)="m.id !== 'edit' && setMode(repo.repoId, m.id)"
+            >
+              {{ m.label }}
+            </button>
+          }
+        </span>
+      </dd>
+    </div>
       <div class="kv">
         <dt class="k">Base</dt>
         <dd class="v">{{ repo.baseBranch }}</dd>
@@ -59,12 +77,59 @@
       <sy-badge>read-only</sy-badge>
     </header>
     <dl>
+    <div class="kv">
+      <dt class="k">Access</dt>
+      <dd class="v">
+        <span class="seg" role="group" aria-label="How this Task uses the repo">
+          @for (m of modes; track m.id) {
+            <button
+              type="button"
+              [class.on]="m.id === 'read'"
+              [disabled]="false"
+              [attr.aria-pressed]="m.id === 'read'"
+              (click)="m.id !== 'read' && setMode(repo.repoId, m.id)"
+            >
+              {{ m.label }}
+            </button>
+          }
+        </span>
+      </dd>
+    </div>
       <div class="kv">
         <dt class="k">Reading</dt>
         <dd class="v">{{ repo.branch ? 'Branch ' + repo.branch : 'Current folder' }}</dd>
       </div>
     </dl>
     <div class="rc-n">The agent can read this repo for context. It is never committed or merged.</div>
+  </section>
+}
+@for (repo of task().otherRepos ?? []; track repo.repoId) {
+  <section class="rc off">
+    <header class="rc-h">
+      <h2>{{ repo.name }}</h2>
+      <sy-badge>skipped</sy-badge>
+    </header>
+    <dl>
+    <div class="kv">
+      <dt class="k">Access</dt>
+      <dd class="v">
+        <span class="seg" role="group" aria-label="How this Task uses the repo">
+          @for (m of modes; track m.id) {
+            <button
+              type="button"
+              [class.on]="m.id === 'skip'"
+              [disabled]="false"
+              [attr.aria-pressed]="m.id === 'skip'"
+              (click)="m.id !== 'skip' && setMode(repo.repoId, m.id)"
+            >
+              {{ m.label }}
+            </button>
+          }
+        </span>
+      </dd>
+    </div>
+    </dl>
+    <div class="rc-n">The agent does not see this repo. Switch it on to edit it or read it.</div>
   </section>
 }
 <section class="rc">

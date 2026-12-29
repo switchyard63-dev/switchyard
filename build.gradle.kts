@@ -25,6 +25,14 @@ dependencies {
 intellijPlatform {
     pluginConfiguration {
         changeNotes = """
+            <b>0.4.0</b>
+            <ul>
+              <li><b>Repos:</b> new tasks start from the remote's default branch, a base branch can be changed, and a read-only repo can be read from a chosen branch.</li>
+              <li><b>Reliability:</b> tasks no longer mix, failed messages and saves are reported, and there is a Retry when the IDE cannot be reached.</li>
+              <li><b>Accessibility:</b> everything works by keyboard, controls are named for screen readers, and text contrast is better.</li>
+              <li><b>Privacy:</b> links in replies no longer load site icons from Google.</li>
+              <li><b>Pages:</b> back and forward work, pages update when something happens, and charts can be shown as tables.</li>
+            </ul>
             <b>0.3.0</b>
             <ul>
               <li><b>Themes:</b> Spectrum Neon (new default) and Classic, picked in Settings.</li>

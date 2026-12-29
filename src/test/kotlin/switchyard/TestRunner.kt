@@ -50,7 +50,7 @@ object Fixtures {
         dir.mkdirs()
         val r = git.run(dir, "init", "-b", "main")
         check(r.ok, "git init failed: ${r.stderr}")
-        for (cfg in listOf("user.name" to "Test", "user.email" to "test@example.com", "commit.gpgsign" to "false")) {
+        for (cfg in listOf("user.name" to "Test", "user.email" to "test@example.com", "commit.gpgsign" to "false", "core.autocrlf" to "false")) {
             check(git.run(dir, "config", cfg.first, cfg.second).ok)
         }
         for ((path, text) in files) {
@@ -106,6 +106,7 @@ fun main() {
         AgentDocsTests(),
         BaseBranchTests(),
         ReadOnlyBranchTests(),
+        RepoModeAndModulesTests(),
     )
     var passed = 0
     val failures = ArrayList<String>()

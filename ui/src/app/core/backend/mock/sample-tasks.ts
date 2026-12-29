@@ -56,6 +56,7 @@ function extrasOf(id: string) {
     designDir: has ? 'C:/design/shop' : '',
     databaseHint: has ? 'shop-dev' : '',
     readOnlyRepos: has ? [{ repoId: 'r9', name: 'shop-db', path: 'C:/repos/shop-db', branch: '' }] : [],
+    otherRepos: [],
     unsentComments: has ? 2 : 0,
   };
 }

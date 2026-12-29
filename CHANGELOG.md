@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 - A newly added repo starts new tasks from the remote's default branch (else main, else master), not from whatever was checked out. Branch lists put "origin/" only on branches that origin has.
 - A read-only repo can be read from a chosen branch: the task gets its own checkout of it, and your folder is not switched or touched. The task's Repos tab says what is being read.
 - The base branch of a repo already added can be changed, in Repo options (was "Repo instructions"). New tasks start from it; tasks you already have keep theirs.

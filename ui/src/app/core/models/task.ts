@@ -41,6 +41,8 @@ export interface TaskDto {
     /** Empty when the Repo's own folder is read. */
     branch: string;
   }[];
+  /** Workspace repos this Task does not use: neither edited nor read. Each can be switched on from the Repos tab. */
+  otherRepos?: { repoId: string; name: string; path: string }[];
   source: 'CHAT' | 'HOOKS' | 'POLLING';
   createdAt: number;
   /** 0 until the Task is done. */

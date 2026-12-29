@@ -4,6 +4,7 @@ import { AppStore } from '../../../core/state/app-store';
 import { Dialogs } from '../../../core/state/layout/dialogs';
 import { Requests } from '../../../core/state/requests';
 import { DiscardTask } from './discard-task';
+import { RepoMode } from '../../../core/backend/commands';
 import { Badge } from '../../../shared/ui/status/badge';
 
 /** The Repos tab: what the Task is made of, and the button that throws it away. */
@@ -24,6 +25,16 @@ export class ReposPanel {
   protected readonly instructed = computed(
     () => new Set(this.app.workspace()?.repos.flatMap((repo) => (repo.instructions.trim() ? [repo.id] : []))),
   );
+
+  protected readonly modes: { id: RepoMode; label: string }[] = [
+    { id: 'edit', label: 'Edit' },
+    { id: 'read', label: 'Read only' },
+    { id: 'skip', label: 'Skip' },
+  ];
+
+  protected setMode(repoId: string, mode: RepoMode): void {
+    this.requests.tell('setTaskRepoMode', { taskId: this.task().id, repoId, mode }, 'Updated. Restart the agent to apply it.');
+  }
 
   protected openFolder(repoId: string, which: 'worktree' | 'repo'): void {
     this.requests.tell('openFolder', { taskId: this.task().id, repoId, which });

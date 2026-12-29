@@ -128,17 +128,19 @@ class WorktreeService(private val git: GitCli = GitCli()) {
         }
 
         val created = ArrayList<PlannedWorktree>()
+        val reused = HashSet<String>()
         for (p in plan.worktrees) {
             val repo = workspace.repo(p.repoId)!!
             val target = File(p.path)
             target.parentFile?.mkdirs()
             // Start from the remote's version of the base so the branch matches what a reviewer will see; fall back to the local branch when there is no remote.
             fetch(repo.path)
-            val r = git.run(repo.path, "worktree", "add", "--no-track", "-b", plan.branch, p.path, startPoint(repo.path, p.baseBranch))
-            if (!r.ok) {
-                rollback(workspace, created, plan.branch)
-                return CreateResult.Failed("${repo.name}: ${r.message()}")
+            val r = addWorktreeOnBranch(repo, p, plan.branch)
+            if (!r.first.ok) {
+                rollback(workspace, created, plan.branch, reused)
+                return CreateResult.Failed("${repo.name}: ${r.first.message()}")
             }
+            if (r.second) reused.add(p.repoId)
             created.add(p)
         }
         val checkedOut = ArrayList<ReadOnlyCheckout>()
@@ -176,19 +178,23 @@ class WorktreeService(private val git: GitCli = GitCli()) {
         return CreateResult.Created(task)
     }
 
-    private fun validateForCreate(repo: Repo, p: PlannedWorktree, branch: String): String? {
+    private fun validateForCreate(repo: Repo, p: PlannedWorktree, branch: String, allowRemoteBranch: Boolean = false): String? {
         val dir = File(repo.path)
         if (!dir.isDirectory) return "${repo.name}: folder not found (${repo.path})."
         if (git.run(dir, "rev-parse", "--is-inside-work-tree").out() != "true") return "${repo.name}: not a git repository."
         if (!hasRef(dir, "HEAD")) {
             return "${repo.name}: this repository has no commits yet, so there is nothing to branch from. Make a first commit (Repos tab, or remove and add the repo again)."
         }
+        git.run(dir, "worktree", "prune") // a worktree folder deleted by hand would still count as holding its branch
         fetch(repo.path)
         if (!hasRef(dir, "refs/heads/${p.baseBranch}") && !hasRef(dir, "refs/remotes/origin/${p.baseBranch}")) {
             return "${repo.name}: base branch '${p.baseBranch}' does not exist."
         }
-        if (hasRef(dir, "refs/heads/$branch")) return "${repo.name}: branch '$branch' already exists."
-        if (hasRef(dir, "refs/remotes/origin/$branch")) return "${repo.name}: branch '$branch' already exists on origin. Pick another title."
+        // A local branch of that name is reused (its remote copy may have been deleted after a merge), unless another folder has it checked out.
+        if (hasRef(dir, "refs/heads/$branch")) {
+            checkedOutAt(dir, branch)?.let { return "${repo.name}: branch '$branch' is already checked out in $it. Switch that folder to another branch, or pick another title." }
+        }
+        if (!allowRemoteBranch && hasRef(dir, "refs/remotes/origin/$branch")) return "${repo.name}: branch '$branch' already exists on origin. Pick another title."
         if (File(p.path).exists()) return "${repo.name}: ${p.path} already exists."
         return null
     }
@@ -208,6 +214,18 @@ class WorktreeService(private val git: GitCli = GitCli()) {
         "refs/remotes/origin/$branch".takeIf { hasRef(File(path), it) } ?: "refs/heads/$branch"
 
     private fun hasRef(dir: File, ref: String) = git.run(dir, "rev-parse", "--verify", "--quiet", ref).ok
+
+    /** The folder that has [branch] checked out (the repo itself or one of its worktrees), or null when none does. */
+    private fun checkedOutAt(dir: File, branch: String): String? {
+        var path: String? = null
+        for (line in git.run(dir, "worktree", "list", "--porcelain").stdout.lines()) {
+            when {
+                line.startsWith("worktree ") -> path = line.removePrefix("worktree ").trim()
+                line.trim() == "branch refs/heads/$branch" -> return path
+            }
+        }
+        return null
+    }
 
     /** Brings `origin` up to date. Quietly does nothing when there is no remote or it cannot be reached. */
     fun fetch(repoPath: String): Boolean =
@@ -248,13 +266,52 @@ class WorktreeService(private val git: GitCli = GitCli()) {
         thread(isDaemon = true, name = "switchyard-fetch") { fetch(repoPath) }.join(waitMillis)
     }
 
-    private fun rollback(workspace: Workspace, created: List<PlannedWorktree>, branch: String) {
+    /** Makes the worktree on [branch]: a new branch from the base, or the existing local branch as it is. Second is true when the branch was reused. */
+    private fun addWorktreeOnBranch(repo: Repo, p: PlannedWorktree, branch: String): Pair<GitResult, Boolean> {
+        val dir = File(repo.path)
+        if (hasRef(dir, "refs/heads/$branch")) return git.run(dir, "worktree", "add", p.path, branch) to true
+        return git.run(dir, "worktree", "add", "--no-track", "-b", branch, p.path, startPoint(repo.path, p.baseBranch)) to false
+    }
+
+    /** Branches that were already there are kept: only the ones this attempt made are deleted. */
+    private fun rollback(workspace: Workspace, created: List<PlannedWorktree>, branch: String, keep: Set<String> = emptySet()) {
         for (p in created.asReversed()) {
             val repo = workspace.repo(p.repoId) ?: continue
             removeWorktree(repo.path, p.path)
-            git.run(repo.path, "branch", "-D", branch)
+            if (p.repoId !in keep) git.run(repo.path, "branch", "-D", branch)
         }
     }
+
+    /**
+     * Gives a Task that already exists a worktree in [repoId], on the Task's branch (an existing local branch is reused, which is
+     * what makes switching a Repo away and back lossless). The base branch is the Repo's default unless [baseBranch] says otherwise.
+     */
+    fun addWorktree(workspace: Workspace, task: SwitchTask, repoId: String, baseBranch: String? = null): Result<RepoWorktree> {
+        val repo = workspace.repo(repoId) ?: return Result.failure(IllegalStateException("That Repo is not in this Workspace."))
+        if (task.worktree(repoId) != null) return Result.failure(IllegalStateException("${repo.name} already has a worktree in this Task."))
+        val p = PlannedWorktree(repo.id, repo.name, Naming.worktreePath(repo.path, task.slug).toString(), baseBranch ?: repo.defaultBranch)
+        validateForCreate(repo, p, task.branch, allowRemoteBranch = true)?.let { return Result.failure(IllegalStateException(it)) }
+        File(p.path).parentFile?.mkdirs()
+        val r = addWorktreeOnBranch(repo, p, task.branch)
+        if (!r.first.ok) return Result.failure(IllegalStateException("${repo.name}: ${r.first.message()}"))
+        return Result.success(RepoWorktree(repo.id, p.path, p.baseBranch))
+    }
+
+    /**
+     * Takes a Repo's worktree away from a Task. The branch is kept, with everything committed on it, so the Repo can come back later.
+     * Returns why it was refused (uncommitted changes would be lost), or null when the worktree is gone.
+     */
+    fun dropWorktree(repo: Repo, wt: RepoWorktree): String? {
+        if (File(wt.worktreePath).isDirectory && git.run(wt.worktreePath, "status", "--porcelain").out().isNotEmpty()) {
+            return "${repo.name} has changes that are not committed. Commit or discard them first, so nothing is lost."
+        }
+        if (!removeWorktree(repo.path, wt.worktreePath)) return "${repo.name}: could not remove ${wt.worktreePath}."
+        return null
+    }
+
+    /** Links the worktree's `node_modules` to the main checkout's when both were installed from the same lockfile. Returns the folders linked. */
+    fun shareNodeModules(repoPath: String, worktreePath: String, windows: Boolean): List<String> =
+        NodeModulesShare.link(git, File(repoPath), File(worktreePath), windows)
 
     // ---- Status and changes ----------------------------------------------------------------
 
@@ -444,6 +501,8 @@ class WorktreeService(private val git: GitCli = GitCli()) {
     /** Removes the worktree folder and its git bookkeeping. The branch is kept. Refuses a folder that is, or holds, the Repo's own. */
     fun removeWorktree(repoPath: String, worktreePath: String): Boolean {
         if (worktreePath.isBlank() || File(repoPath).canonicalFile.toPath().startsWith(File(worktreePath).canonicalFile.toPath())) return false
+        // A linked node_modules goes first: deleting the worktree must never follow it into the main checkout.
+        NodeModulesShare.unlinkAll(File(worktreePath))
         val r = git.run(repoPath, "worktree", "remove", "--force", worktreePath)
         git.run(repoPath, "worktree", "prune")
         val dir = File(worktreePath)
