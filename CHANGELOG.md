@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0
+- Work in progress. So far: the unit tests run on newer Node versions, and the Repos tab has unit tests for its Access switch, Restart agent and Mark done.
+
 ## 0.4.0
 - Repos tab: each repo of a task can be switched between Edit, Read only and Skip (the primary repo stays editable). Moving a repo out of Edit removes its worktree but keeps the branch, and is refused while it has uncommitted changes. Restart the agent to apply a change.
 - Repos tab: Restart agent, and Mark done, which moves a task to Done without merging or deleting anything.
