@@ -1,3 +1,40 @@
+// Newer Node versions have a localStorage of their own, which is missing without --localstorage-file and hides the one jsdom provides.
+// Then the tests get a plain in-memory one, which is all the app asks of it.
+class MemoryStorage implements Storage {
+  private readonly items = new Map<string, string>();
+  get length(): number {
+    return this.items.size;
+  }
+  clear(): void {
+    this.items.clear();
+  }
+  getItem(key: string): string | null {
+    return this.items.get(key) ?? null;
+  }
+  key(index: number): string | null {
+    return [...this.items.keys()][index] ?? null;
+  }
+  removeItem(key: string): void {
+    this.items.delete(key);
+  }
+  setItem(key: string, value: string): void {
+    this.items.set(key, String(value));
+  }
+}
+const usable = (): boolean => {
+  try {
+    return typeof localStorage?.clear === 'function';
+  } catch {
+    return false;
+  }
+};
+if (!usable()) {
+  const storage = new MemoryStorage();
+  for (const target of [globalThis, globalThis.window]) {
+    if (target) Object.defineProperty(target, 'localStorage', { value: storage, configurable: true, writable: true });
+  }
+}
+
 // Spec files can share one page, and the app remembers choices in localStorage, so nothing saved by one test may reach the next.
 beforeEach(() => localStorage.clear());
 
