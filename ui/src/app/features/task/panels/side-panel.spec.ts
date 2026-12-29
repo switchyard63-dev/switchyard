@@ -279,14 +279,14 @@ describe('The side panel', () => {
     it('says that the agent reads its current folder', async () => {
       const { terms, definitions, text } = await card('');
       expect(terms).toEqual(['Access', 'Reading']);
-      expect(definitions).toEqual(['Current folder']);
+      expect(definitions).toEqual([expect.stringContaining('Read only'), 'Current folder']);
       expect(text).not.toMatch(/worktree/);
     });
 
     it('names the branch that the agent reads', async () => {
       const { terms, definitions, text } = await card('release/2.0');
       expect(terms).toEqual(['Access', 'Reading']);
-      expect(definitions).toEqual(['Branch release/2.0']);
+      expect(definitions).toEqual([expect.stringContaining('Read only'), 'Branch release/2.0']);
       expect(text).not.toMatch(/worktree/);
     });
   });
